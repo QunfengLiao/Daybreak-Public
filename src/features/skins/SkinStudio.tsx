@@ -84,7 +84,7 @@ export default function SkinStudio({ editor }: { editor: ReturnType<typeof useSk
       const result = await readPhoto(file)
       if (id !== request.current) return
       update({ photo: {
-        ...result, opacity: photo?.opacity || 50,
+        ...result, opacity: photo?.opacity ?? 50,
         presentation: layout ?? { mode: 'personal', cover: false },
       } })
       setAdjust(true)
