@@ -21,17 +21,18 @@ import FocusPage from './features/focus/FocusPage'
 import JournalPage from './features/journal/JournalPage'
 import LifePage from './features/life/LifePage'
 import { useLife } from './features/life/useLife'
-import Notebook, { useNotebook } from './features/notebook/Notebook'
+import NotebookSettings, { useNotebook } from './features/notebook/Notebook'
+import WeekReview from './features/notebook/WeekReview'
 import BookCover from './features/notebook/BookCover'
 import SkinStudio, { useSkinEditor } from './features/skins/SkinStudio'
 import { photoStyle } from './features/skins/appearance'
 import { usePhotoPalette } from './features/skins/palette'
 
 const sections = [
-  ['plans', '计划', ListChecks],
-  ['focus', '专注', Timer],
-  ['journal', '日记', BookOpen],
-  ['life', '生活', CalendarHeart],
+  ['plans', '日程', ListChecks, '安排每日计划'],
+  ['focus', '心流', Timer, '专注计时与环境声'],
+  ['journal', '手记', BookOpen, '写日记与收集照片'],
+  ['life', '岁时', CalendarHeart, '重要日子与提醒'],
 ] as const
 type Section = (typeof sections)[number][0]
 
@@ -209,6 +210,7 @@ export default function App() {
     next: () => turner.current?.(1),
   }
   const cover = { book, today, first }
+  const coverPhoto = targets.cover?.src ?? book.data.cover
   const linkedCover = {
     ...cover,
     linked: targets.cover,
@@ -254,13 +256,23 @@ export default function App() {
         </div>
       )}
       <header className={'desk-nav' + (closed ? ' covered' : '')} inert={closed}>
-        <Masthead />
+        <div className="desk-home">
+          <Masthead />
+          <Button className="cover-trigger" variant="ghost" aria-label="封面" title="封面" onClick={closeBook}>
+            <span className="mini-cover" aria-hidden>
+              {coverPhoto && <img src={coverPhoto} alt="" />}
+            </span>
+            <span className="tool-label">封面</span>
+          </Button>
+        </div>
         <nav className="tabs" aria-label="手帐分区">
-          {sections.map(([id, label, Icon]) => (
+          {sections.map(([id, label, Icon, description]) => (
             <button
               key={id}
               className="tab"
               data-page={id}
+              title={description}
+              aria-description={description}
               aria-current={panel === id ? 'page' : undefined}
               onClick={() => setPanel(id)}
             >
@@ -281,13 +293,29 @@ export default function App() {
           ))}
         </nav>
         <div className="desk-tools">
-          <Notebook
-            {...cover}
-            coverPhoto={targets.cover?.src ?? book.data.cover}
-            skin={appearance.skin}
-            dark={dark}
+          <WeekReview
+            today={today}
+            first={first}
             sessions={clock.data.records}
-            onCloseBook={closeBook}
+            onVisit={(day, section) => {
+              setHistory(section === 'focus' ? day : '')
+              select(day)
+              setPanel(section)
+            }}
+          />
+          <span className="tool-divider" aria-hidden />
+          <SkinStudio editor={editor} />
+          <Button
+            variant="ghost"
+            aria-label={dark ? '切换到浅色' : '切换到深色'}
+            title={dark ? '切换到浅色' : '切换到深色'}
+            onClick={toggle}
+          >
+            {dark ? <Sun /> : <Moon />}
+          </Button>
+          <NotebookSettings
+            book={book}
+            today={today}
             hasDraft={planner.hasDraft || !!clock.active || !!life.editing || dirty.length > 0}
             updateBlock={
               clock.active ? '请先结束本次专注，再重启更新。'
@@ -299,21 +327,7 @@ export default function App() {
                     Object.values(planner.statuses).includes('saving')
                   ? '正在保存手帐，请稍候。' : ''
             }
-            onVisit={(day, section) => {
-              setHistory(section === 'focus' ? day : '')
-              select(day)
-              setPanel(section)
-            }}
           />
-          <SkinStudio editor={editor} />
-          <Button
-            variant="ghost"
-            aria-label={dark ? '切换到浅色' : '切换到深色'}
-            title={dark ? '切换到浅色' : '切换到深色'}
-            onClick={toggle}
-          >
-            {dark ? <Sun /> : <Moon />}
-          </Button>
         </div>
       </header>
       <div className="book">

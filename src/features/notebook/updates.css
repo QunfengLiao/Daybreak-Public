@@ -1,6 +1,4 @@
-.notebook .folio-tabs:has(.update-tab) {max-width:320px}
-.notebook .folio-tabs .update-tab {gap:5px}
-.year-trigger,.update-tab {position:relative}
+.settings-trigger,.update-tab {position:relative}
 .update-dot {
   width:7px;height:7px;border-radius:50%;background:var(--clay);
   position:absolute;right:4px;top:4px;box-shadow:0 0 0 2px var(--key)
@@ -23,11 +21,6 @@
 .update-meter progress {min-width:0;flex:1;height:7px;accent-color:var(--accent)}
 .update-meter span {font-variant-numeric:tabular-nums}
 @media(max-width:450px) {
-  .notebook .folio-tabs:has(.update-tab) .key {padding-inline:6px;font-size:13px}
-  .notebook>.insert-heading:has(.update-tab) {gap:5px}
   .update-sheet {margin-top:16px}
   .update-detail {padding-block:15px}
-}
-@media(max-width:355px) {
-  .notebook .folio-tabs:has(.update-tab) .key {padding-inline:3px;font-size:12px}
 }

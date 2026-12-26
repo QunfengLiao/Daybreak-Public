@@ -32,9 +32,11 @@ button:disabled { cursor:not-allowed }
 .desk-nav.covered { visibility:hidden }
 .brand { gap:9px; color:var(--ink); white-space:nowrap }
 .brand span { font:670 clamp(24px,2.4vw,32px)/1.15 var(--font-serif); letter-spacing:-.055em }
-.tabs, .desk-tools { display:flex; align-items:center }
+.tabs,.desk-home,.desk-tools { display:flex; align-items:center }
+.desk-home { gap:clamp(7px,1.35vw,22px) }
 .desk-tools { justify-self:end; gap:6px }
-.desk-tools .key { padding-inline:8px; color:var(--muted); gap:6px }
+.desk-nav .key { min-width:40px; padding-inline:8px; color:var(--muted); gap:6px }
+.tool-divider { width:var(--hair); height:19px; background:var(--line); margin:0 2px }
 .tabs { gap:3px; padding:3px; isolation:isolate }
 .tab { position:relative; padding-inline:clamp(13px,1.68vw,34px); display:flex; align-items:center; justify-content:center; height:38px; gap:7px; color:var(--muted); font-size:15px; letter-spacing:.06em }
 .tab[aria-current] { font-weight:640; color:var(--accent) }
@@ -86,11 +88,13 @@ button:disabled { cursor:not-allowed }
 @media (max-width:600px) { .finish-notice>span { width:100%; text-align:center } }
 .boot-failed { top:50%; bottom:auto; translate:-50% -50% }
 @media(max-width:1160px) {
-  .desk-tools .key { padding-inline:5px; gap:4px; font-size:13px }
+  .desk-nav .key { padding-inline:5px; gap:4px; font-size:13px }
+  .desk-tools { gap:3px }
   .tab { padding-inline:12px; font-size:14px }
 }
 @media(max-width:990px) {
-  .desk-tools .key { font-size:0; gap:0; width:40px }
+  .desk-nav .key { gap:0; width:40px; padding-inline:0 }
+  .desk-nav .tool-label { display:none }
   .tab { padding-inline:10px }
   .brand-icon { width:29px; height:29px }
   .desk-nav { gap:8px }
@@ -103,8 +107,8 @@ button:disabled { cursor:not-allowed }
   .tab { flex:1; font-size:14px; height:39px; padding:0; gap:5px }
   .tab .lucide { width:16px }
   .desk-tools { gap:0 }
-  .desk-tools .key { height:44px; width:44px }
-  .desk-tools .key.key-ghost:hover:not(:active) { background:transparent }
+  .desk-nav .key { height:44px; width:44px }
+  .desk-nav .key.key-ghost:hover:not(:active) { background:transparent }
   .brand { gap:6px }
   .brand span { font-size:22px }
   .book { padding:1px 1px 6px }
@@ -112,10 +116,18 @@ button:disabled { cursor:not-allowed }
   .spread { display:block }
   .chapter { padding-top:var(--inset-y); padding-bottom:var(--inset-y) }
 }
-@media(max-width:375px) {
+@media(max-width:399px) {
   .brand-icon { display:none }
-  .desk-tools .key { width:40px }
+}
+@media(max-width:375px) {
+  .desk-nav .key { width:40px }
+  .desk-home { gap:0 }
+  .tool-divider { margin:0 }
   .desk-nav { padding-inline:3px }
+}
+@media(max-width:340px) {
+  .brand span { font-size:20px }
+  .desk-nav { column-gap:4px }
 }
 @media(max-height:660px) {
   :root { --inset-y:15px }

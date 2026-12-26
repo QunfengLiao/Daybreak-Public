@@ -101,7 +101,7 @@ export default function CycleSettings({ data, today, save, masked, onMask, prote
         </span>
         <Switch aria-label="隐藏入口名称" checked={masked} onCheckedChange={onMask} />
       </label>
-      <p>生活页改称「个人记录」。只隐藏名称，不限制查看。</p>
+      <p>「岁时」里的入口改称「个人记录」。只隐藏名称，不限制查看。</p>
       {navigator.userAgent.includes('Windows') && (
         <>
           <label className="private-label">

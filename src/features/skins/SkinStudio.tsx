@@ -186,7 +186,7 @@ export default function SkinStudio({ editor }: { editor: ReturnType<typeof useSk
                 </div>
                 <p className="mode-hint" role="status">
                   {layout.mode === 'personal' ? '相框跟随照片比例，手帐从照片取色，页脚插画变淡。'
-                    : layout.mode === 'postcard' ? '只替换计划页的明信片，保留原来的纸张和背景。'
+                    : layout.mode === 'postcard' ? '只替换日程里的明信片，保留原来的纸张和背景。'
                     : photo.presentation ? '照片铺满日程的配图页，也用作桌面背景。文字区保留纸色。' : '正在沿用旧版桌面背景。调整后，照片也会铺满日程的配图页。'}
                 </p>
                 <PhotoCrop

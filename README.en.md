@@ -18,10 +18,10 @@ Star the one thing you want to get done this morning. Start a focus timer and wa
 
 | What you want to do | Where to start |
 | --- | --- |
-| Get a thought out of your head | **Plans** · Press `N` to add a task. Press Enter to keep writing. |
-| Read another chapter | **Focus** · Choose a duration, add the sound of rain and keep a small timer on top. |
-| Find a memory from a trip | **Journal** · Search by date or keyword, or browse your week in the yearbook. |
-| Remember a birthday | **Life** · Track birthdays on the Gregorian or Chinese lunar calendar, count days together or count down to a trip. |
+| Get a thought out of your head | **日程 (Plans)** · Press `N` to add a task. Press Enter to keep writing. |
+| Read another chapter | **心流 (Focus)** · Choose a duration, add the sound of rain and keep a small timer on top. |
+| Find a memory from a trip | **手记 (Journal)** · Search by date or keyword, or open 周回顾 (Weekly Review) in the toolbar. |
+| Remember a birthday | **岁时 (Important Dates)** · Track birthdays on the Gregorian or Chinese lunar calendar, count days together or count down to a trip. |
 
 ## Make a card worth keeping
 
@@ -69,7 +69,7 @@ The trial has its own persistent notebook. The regular `pnpm run desktop` comman
 
 ## What stays on your device
 
-Your entries and photos stay on this computer. The database and backup exports are not encrypted. Daily Photography contacts Flickr only if you enable it. The installed app checks GitHub for updates and downloads available packages by default. To turn this off, open **年度手帐 → 更新**. See [privacy and network access](PRIVACY.md).
+Your entries and photos stay on this computer. The database and backup exports are not encrypted. Daily Photography contacts Flickr only if you enable it. The installed app checks GitHub for updates and downloads available packages by default. To turn this off, open **设置 → 软件更新**. See [privacy and network access](PRIVACY.md).
 
 ## Contribute
 

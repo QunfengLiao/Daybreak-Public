@@ -7,7 +7,7 @@ Daybreak 可以离线使用，不需要 Daybreak 账号。计划、日记、专�
 | 操作 | 默认状态 | 会发生什么 |
 | --- | --- | --- |
 | 写计划、专注计时、写日记、计算日期 | 本机处理 | 手帐内容写入本机 SQLite。专注环境声从应用内置录音播放，不连接录音网站，也无需麦克风。明信片选择、个人相册、自建分组、每周安排和环境声偏好由本机 WebView 保存，不随手帐备份导出。 |
-| 检查更新 | 正式安装版默认开启 | 打开手帐后检查 GitHub Releases，按系统和架构选择更新包，下载并验签。重启安装需要用户确认。在「年度手帐 → 更新」可关闭自动检查与下载。便携版和独立体验版不接收此自动更新。 |
+| 检查更新 | 正式安装版默认开启 | 打开手帐后检查 GitHub Releases，按系统和架构选择更新包，下载并验签。重启安装需要用户确认。在「设置 → 软件更新」可关闭自动检查与下载。便携版和独立体验版不接收此自动更新。 |
 | 每日摄影 | 默认关闭 | 选择后从 Flickr 下载公开目录中指定的照片，预存约一周。未命中缓存且离线时显示插画。在相框下方的明信片册可切回本地配图。 |
 | 保存日签、复制图片或备份 | 用户操作 | 保存到所选位置或系统剪贴板。程序不会替你在社交平台发帖。同步盘和跨设备剪贴板可能由系统或其他程序同步。 |
 | 桌面通知、系统快捷键、Windows Hello | 按需开启 | 由操作系统处理。专注通知不显示计划标题。Windows Hello 用于控制个人记录页面的访问。 |
@@ -26,6 +26,6 @@ Daybreak 可以离线使用，不需要 Daybreak 账号。计划、日记、专�
 
 Daybreak stores notebook entries locally. There is no Daybreak account or built-in cloud sync. **The local database and exported backups are not encrypted.** Windows Hello, where available, gates access to a screen. It does not encrypt the underlying files.
 
-The installed app checks GitHub Releases and downloads available updates by default. You can disable this in **年度手帐 → 更新**. Daily Photography is optional and downloads images from Flickr. Neither feature needs journal entries, task titles or personal photos. Hosts may see connection metadata and requested files.
+The installed app checks GitHub Releases and downloads available updates by default. You can disable this in **设置 → 软件更新**. Daily Photography is optional and downloads images from Flickr. Neither feature needs journal entries, task titles or personal photos. Hosts may see connection metadata and requested files.
 
 Sharing creates a local image or a clipboard copy. You decide where to send it. Check your preview and your operating system’s clipboard and folder sync settings. Keep original photos separately. Backups omit some data, including drafts, active timers, personal cycle records and the postcard album.

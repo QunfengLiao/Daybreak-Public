@@ -32,7 +32,7 @@ Daybreak 是一本可离线使用的每日手帐。桌面端用 React 和 TypeSc
 | [src-tauri/](src-tauri/) | 原生程序、SQLite、系统能力和安装包配置。Rust 依赖在 `Cargo.toml` 和 `Cargo.lock`，应用标识、窗口、安全策略与更新地址在 [tauri.conf.json](src-tauri/tauri.conf.json) |
 | [controls/](controls/) | 共享控件和独立试用页。[controls/src/](controls/src/) 的 `App.tsx` 负责演示，`tokens.css` 维护颜色、字阶和间距。[components/ui/](controls/src/components/ui/) 维护输入、按钮和浮层，`controls/src/lib/` 放样式工具，`controls/assets/` 放字体和许可。共享改动会影响桌面端 |
 | [assets/](assets/) | 应用图标源稿 [daybreak.svg](assets/daybreak.svg)。平台图标在 [src-tauri/icons/](src-tauri/icons/)，其中 [android/](src-tauri/icons/android/) 和 [ios/](src-tauri/icons/ios/) 按平台和尺寸存放资源 |
-| [src/assets/](src/assets/) · [public/](public/) | 客户端导入的字体、插画和提示音在 `src/assets/`。随构建原样复制的许可声明和明信片成品在 `public/` |
+| [src/assets/](src/assets/) · [public/](public/) | 客户端导入的字体、插画和提示音在 `src/assets/`，实地录音在 [ambience/](src/assets/ambience/)，来源见[素材说明](docs/assets.md)。随构建原样复制的许可声明和明信片成品在 `public/` |
 | [scripts/](scripts/) | 开发启动、素材生成、桌面回归、打包与发版。`desktop.mjs` 调用 Tauri，`toolchain.mjs` 处理本机工具链，`edition.mjs` 区分体验版，`ui-test.mjs` 组织窗口测试 |
 | [tests/](tests/) | 按功能组织的 Vitest 测试。Rust 测试在 [src-tauri/src/tests.rs](src-tauri/src/tests.rs) 和各模块的测试块中 |
 | [docs/](docs/) | 工程计划、架构与数据契约、升级指南、发版说明。详细流程留在对应文档，入口见上表 |
@@ -44,12 +44,12 @@ Daybreak 是一本可离线使用的每日手帐。桌面端用 React 和 TypeSc
 
 | 功能目录 | 从哪里改 | 关联代码 |
 | --- | --- | --- |
-| [plans/](src/features/plans/) | `DayPlans.tsx` 计划页，`usePlanner.ts` 编辑与提交，`drafts.ts` 草稿，`Tomorrow.tsx` 安排明天，`QuickAdd.tsx` 快速记录 | `plans.rs`、`storage.rs`、`continuity.rs`、`capture.rs` |
+| [plans/](src/features/plans/) | `DayPlans.tsx` 日程页，`photo-page.css` 管照片背景和明信片收放布局，`usePlanner.ts` 编辑与提交，`drafts.ts` 草稿，`Tomorrow.tsx` 安排明天，`QuickAdd.tsx` 快速记录 | `plans.rs`、`storage.rs`、`continuity.rs`、`capture.rs` |
 | [focus/](src/features/focus/) | `timer.ts` 计算时间，`useFocus.ts` 管理计时与记录，`ambience.ts` 和 `useAmbience.ts` 负责离线环境声，`MiniClock.tsx` 和 `useMini.ts` 负责小窗 | `src/platform/mini.ts`、`mini.rs` |
 | [journal/](src/features/journal/) | `JournalPage.tsx` 编辑正文、照片和自动保存，`JournalIndex.tsx` 查找历史日记 | `src/platform/pages.ts`、`src/platform/notebook.ts`、`pages.rs` |
-| [life/](src/features/life/) | `LifePage.tsx` 和 `OccasionEditor.tsx` 管重要日子，`dates.ts`、`lunar.ts`、`holidays.ts` 管日期与调休，`CycleDialog.tsx` 管个人记录 | `pages.rs`、`privacy.rs`。月历展示另看 `src/components/Calendar.tsx` |
-| [notebook/](src/features/notebook/) | `Notebook.tsx` 组织年度手帐、周回顾、备份和更新。`BookCover.tsx` 管封面，`Places.tsx` 管常用入口，`DeviceBackup.tsx` 管本机备份 | `archive.rs` 处理年册与备份文件，`backup.rs` 管自动备份，`places.rs` 管常用路径 |
-| [postcards/](src/features/postcards/) | `gallery.ts` 管选图，`groups.ts` 和 `week.ts` 管分组及按周安排，`Album.tsx`、`Collection.tsx` 和 `GroupEditor.tsx` 管浏览与编辑，`cache.ts` 管缓存 | 计划页相框在 [plans/Postcard.tsx](src/features/plans/Postcard.tsx)，摄影来源见 `photography.json`，下载校验在 `photography.rs` |
+| [life/](src/features/life/) | `LifePage.tsx` 和 `OccasionEditor.tsx` 管重要日子，`dates.ts`、`lunar.ts`、`holidays.ts` 管日期与调休，`CycleDialog.tsx` 管月信和隐藏名称后的个人记录 | `pages.rs`、`privacy.rs`。月历展示另看 `src/components/Calendar.tsx` |
+| [notebook/](src/features/notebook/) | `Notebook.tsx` 管设置、备份和更新，`WeekReview.tsx` 管周回顾，`YearReview.tsx` 保留待年底评估，当前不挂载。`BookCover.tsx` 管封面，`Places.tsx` 管常用入口，`DeviceBackup.tsx` 管本机备份 | `archive.rs` 处理年册与备份文件，`backup.rs` 管自动备份，`places.rs` 管常用路径 |
+| [postcards/](src/features/postcards/) | `gallery.ts` 管选图，`groups.ts` 和 `week.ts` 管分组及按周安排，`Album.tsx`、`Collection.tsx` 和 `GroupEditor.tsx` 管浏览与编辑，`cache.ts` 管缓存 | 日程页相框在 [plans/Postcard.tsx](src/features/plans/Postcard.tsx)，摄影来源见 `photography.json`，下载校验在 `photography.rs` |
 | [share/](src/features/share/) | `Studio.tsx` 编辑日签，`paint.ts` 与 `lettering.ts` 绘制和排版，`export.ts` 导出 | `poster.rs` 校验并保存 PNG。测试默认隐私、分页、取消和同名文件 |
 | [skins/](src/features/skins/) | `SkinStudio.tsx` 编辑皮肤，`PhotoCrop.tsx` 裁切照片，`appearance.ts` 管外观设置 | `src/App.tsx` 应用主题，`pages.rs` 校验保存内容 |
 

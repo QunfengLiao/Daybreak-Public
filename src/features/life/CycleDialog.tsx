@@ -100,7 +100,7 @@ export default function CycleDialog({ today }: { today: string }) {
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
   const epoch = useRef(0)
-  const label = masked ? '个人记录' : '经期记录'
+  const label = masked ? '个人记录' : '月信'
 
   async function request(action: PrivacyAction) {
     const token = ++epoch.current
@@ -148,10 +148,10 @@ export default function CycleDialog({ today }: { today: string }) {
 
   return (
     <PaperPage
-      title={open && verified ? '经期记录' : label}
+      title={open && verified ? '月信' : label}
       contentClassName="cycle-dialog"
       closeLabel="关闭个人记录"
-      description={open && verified ? '本机保存，未加密。日历、年册和备份均不收录。' : ''}
+      description={open && verified ? '经期信息仅存本机，未加密。日历和备份均不收录。' : ''}
       open={open}
       onOpenChange={(show) => {
         if (!show) return close()
@@ -166,7 +166,7 @@ export default function CycleDialog({ today }: { today: string }) {
               {label}
               {state.due && <i aria-label="有提醒" />}
             </strong>
-            <small>{state.enabled ? '通过系统验证后查看' : masked ? '仅在本机查看' : '记录起止日期，设置提醒'}</small>
+            <small>{state.enabled ? '通过系统验证后查看' : masked ? '仅在本机查看' : '记录经期起止，设置提醒'}</small>
           </span>
           <ChevronRight />
         </button>
@@ -302,7 +302,7 @@ function CalendarEditor({ today, close, masked, setMasked, protectedEntry, verif
       ) : (
         <>
           <Segmented<Section>
-            label="经期记录分区"
+            label="月信分区"
             value={section}
             options={sections}
             onChange={setSection}

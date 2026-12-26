@@ -24,7 +24,7 @@ export function useDeviceBackup(today: string) {
           : action === 'status' ? '未能读取备份记录，请重试。'
           : '备份未完成，请检查保存位置和可用空间。'
         setError(message)
-        if (action === 'check') toast.error(message, { description: '可在「年度手帐」的备份页重试。' })
+        if (action === 'check') toast.error(message, { description: '可在「设置 → 备份与恢复」重试。' })
         if (action !== 'status') {
           const saved = await backupSettings('status', today).catch(() => null)
           if (saved) setSettings(saved)

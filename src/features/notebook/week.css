@@ -1,5 +1,3 @@
-.notebook .folio-tabs { max-width:320px; min-width:0 }
-.notebook .folio-tabs .key { padding-inline:10px }
 .week-review { --week-columns:1.2fr 1fr 1.35fr 1fr }
 .week-review .year-totals { grid-template-columns:var(--week-columns) }
 .week-review .year-totals>div:first-child { text-align:left; padding-left:10px }
@@ -20,7 +18,6 @@
 .week-actions { margin-top:12px; border-top:var(--hair) solid var(--line); padding-top:9px }
 .week-actions .key { color:var(--accent); padding-inline:8px }
 @media(max-width:480px) {
-  .notebook .folio-tabs .key { padding-inline:5px; font-size:13px }
   .week-index time { display:block; padding-left:2px }
   .week-index time span { display:block; font-size:11px }
   .week-review { --week-columns:.73fr .95fr 1.2fr .95fr }
@@ -33,8 +30,7 @@
   .week-review h3 { font-size:15px }
 }
 @media(max-width:355px) {
-  .notebook .folio-tabs .key { padding-inline:3px; font-size:12px }
-  .notebook>.insert-heading { gap:4px }
+  .week-dialog>.insert-heading { gap:4px }
   .week-review .folio-row { gap:4px }
   .notebook .week-review h3 { font-size:13px }
 }

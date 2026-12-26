@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { CalendarRange, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '../../../controls/src/components/ui/fields'
 import { yearActivity, type Activity } from '../../platform/notebook'
 import { duration, type Session } from '../focus/timer'
 import { localDate, shift, weekOf } from '../plans/calendar'
+import { FolioDialog } from './FolioDialog'
 import { summarizeWeek } from './week'
 import './week.css'
 
@@ -18,7 +19,31 @@ function shortDate(day: string) {
   return (date.getMonth() + 1) + '月' + date.getDate() + '日'
 }
 
-export default function WeekReview({ first, today, sessions, onVisit }: Props) {
+export default function WeekReview({ onVisit, ...props }: Props) {
+  const [open, setOpen] = useState(false)
+  return (
+    <FolioDialog
+      className="notebook week-dialog"
+      title="周回顾"
+      closeLabel="关闭周回顾"
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <Button variant="ghost" className="review-trigger" aria-label="周回顾" title="周回顾">
+          <CalendarRange />
+          <span className="tool-label">周回顾</span>
+        </Button>
+      }
+    >
+      <WeekDetails {...props} onVisit={(day, section) => {
+        setOpen(false)
+        onVisit(day, section)
+      }} />
+    </FolioDialog>
+  )
+}
+
+function WeekDetails({ first, today, sessions, onVisit }: Props) {
   const [anchor, setAnchor] = useState(today)
   const [rows, setRows] = useState<Activity[]>()
   const [error, setError] = useState(false)

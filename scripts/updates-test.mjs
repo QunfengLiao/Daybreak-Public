@@ -104,8 +104,10 @@ async function connect(previousPort) {
 
 const button = label => page.getByRole('button', { name: label, exact: true })
 async function openUpdates() {
-  await button('年度手帐').click()
-  await button('更新').click()
+  const downloaded = await page.locator('.settings-trigger .update-dot').isVisible()
+  await button('设置').click()
+  if (downloaded) assert.equal(await button('软件更新').getAttribute('aria-pressed'), 'true')
+  else await button('软件更新').click()
 }
 const screenshot = name => page.screenshot({ path: join(results, name + '.png'), scale: 'css' })
 
@@ -168,8 +170,8 @@ try {
   console.log('✓ missing feed, rollback, prerelease, wrong repository, mismatched version and changed bytes')
   offer(next, nextPackage.signature, nextPackage.bytes)
   await auto.click()
-  await button('关闭手帐设置').click()
-  await page.locator('.year-trigger .update-dot').waitFor({ timeout: 30000 })
+  await button('关闭设置').click()
+  await page.locator('.settings-trigger .update-dot').waitFor({ timeout: 30000 })
   await openUpdates()
   await button('重启并更新').waitFor()
   await screenshot('ready')
@@ -180,7 +182,7 @@ try {
   }
   await page.setViewportSize({ width: 1060, height: 800 })
   await auto.click()
-  await button('关闭手帐设置').click()
+  await button('关闭设置').click()
   await button('开始专注').click()
   await button('暂停').click()
   await button('继续').waitFor()
@@ -190,7 +192,7 @@ try {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
   await page.locator('html[data-theme="dark"]').waitFor()
   await screenshot('blocked-dark')
-  await button('关闭手帐设置').click()
+  await button('关闭设置').click()
   await button('结束并记录').click()
   await button('不记录').click()
   await button('开始专注').waitFor()

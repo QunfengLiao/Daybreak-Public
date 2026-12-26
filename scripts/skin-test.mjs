@@ -293,16 +293,8 @@ export async function skinChecks({ runWindow, screenshot, button }) {
         stamps.add(signature)
       }
       await screenshot(p, 'plate-' + key)
-      await button(p,'年度手帐').click()
-      const year = p.locator('.year-print .bookplate')
-      await year.waitFor()
-      assert.equal(await year.getAttribute('data-print'), key)
-      if (key === 'editorial') {
-        assert.equal(await year.locator('time').innerText(), await p.locator('.year-sheet h3 strong').innerText())
-      }
-      if (['forest','lilac','editorial'].includes(key)) await screenshot(p, 'year-' + key)
-      await p.keyboard.press('Escape')
-      await year.waitFor({state:'hidden'})
+      assert.equal(await button(p,'年度手帐').count(),0)
+      assert.equal(await p.locator('.year-sheet').count(),0)
       if (['forest','coast','petal','lilac','editorial'].includes(key)) {
         await p.setViewportSize({width:1480, height:570})
         await button(p, key === 'forest' ? '切换到浅色' : '切换到深色').click()
