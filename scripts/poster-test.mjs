@@ -46,6 +46,7 @@ export async function posterChecks({ runWindow, button, visit, screenshot }) {
       assert.equal(data.readUInt32BE(20), height)
       await writeFile(join(folder, name + '.png'), data)
       console.log('✓ poster', name)
+      return data
     }
     // Record actual glyph runs, independent of hidden editor controls.
     const record = () =>
@@ -100,7 +101,7 @@ export async function posterChecks({ runWindow, button, visit, screenshot }) {
     await p.getByText(/计划都完成了/).waitFor()
     await screenshot(p, 'share-plan-entry')
     await button(p, '分享计划').click()
-    await poster('01-finished')
+    const preview = await poster('01-finished')
     assert(!(await ink()).includes('私人事项'))
     await screenshot(p, 'share-plan')
     // Replace just the final clipboard write, with an in-memory PNG comparison.
@@ -110,15 +111,7 @@ export async function posterChecks({ runWindow, button, visit, screenshot }) {
         configurable: true,
         value: {
           async write(items) {
-            const blob = await items[0].getType('image/png')
-            const preview = document.querySelector('.share-preview canvas').toDataURL()
-            const reader = new FileReader()
-            reader.readAsDataURL(blob)
-            await new Promise((ok, err) => {
-              reader.onload = ok
-              reader.onerror = err
-            })
-            window.verifiedCopy = preview === reader.result && blob.type === 'image/png'
+            window.copiedPoster = await items[0].getType('image/png')
           },
         },
       })
@@ -126,8 +119,21 @@ export async function posterChecks({ runWindow, button, visit, screenshot }) {
     })
     assert(supportsClipboard, 'WebView2 does not expose image clipboard support')
     await cmd('复制图片')
-    await share.getByText(/图片已复制/).waitFor()
-    assert.equal(await p.evaluate(() => window.verifiedCopy), true)
+    await share.getByText(/图片已复制/).waitFor({ timeout: 15000 })
+    // Compare against the PNG we actually saved. Re-encoding a second canvas
+    // inside the mock clipboard write can delay the application's completion.
+    const copied = await p.evaluate(async () => {
+      const blob = window.copiedPoster
+      if (blob?.type !== 'image/png') return null
+      const reader = new FileReader()
+      return new Promise((resolve, reject) => {
+        reader.onload = () => resolve(reader.result)
+        reader.onerror = () => reject(reader.error)
+        reader.readAsDataURL(blob)
+      })
+    })
+    assert(copied?.startsWith('data:image/png;base64,'), 'Clipboard must contain a PNG')
+    assert(preview.equals(Buffer.from(copied.split(',')[1], 'base64')), 'Copied image differs from the preview')
     await share.locator('summary').click()
     for (const text of subjects.slice(0, 3)) await share.getByLabel(text, { exact: true }).check()
     await poster('02-list')
