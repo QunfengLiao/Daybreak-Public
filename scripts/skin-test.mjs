@@ -52,8 +52,10 @@ async function photoChecks(p, button, screenshot) {
       const size = await strip.evaluate(el => {
         const leaf = el.closest('.print-leaf').getBoundingClientRect()
         const figure = el.closest('figure').getBoundingClientRect()
+        const notes = el.closest('.postcard-stage').querySelector('.postcard-notes').getBoundingClientRect()
         return { ratio:el.clientWidth / el.clientHeight, fits:figure.top >= leaf.top - 7 &&
-          figure.bottom <= leaf.bottom + 7 && figure.right <= leaf.right + 5 && figure.left >= leaf.left - 5 }
+          figure.bottom <= leaf.bottom + 7 && figure.right <= leaf.right + 5 && figure.left >= leaf.left - 5 &&
+          notes.bottom <= leaf.bottom + 1 && (notes.top >= figure.bottom || notes.left >= figure.right) }
       })
       assert(Math.abs(size.ratio - .75) < .012, name + ' cropped a portrait')
       assert(size.fits, name + ' clips the photo or its caption')
@@ -141,6 +143,17 @@ async function photoChecks(p, button, screenshot) {
   await click('切换到深色')
   await screenshot(p,'personal-dark')
   await click('切换到浅色')
+  await click('开始专注')
+  await button(p,'暂停').waitFor()
+  await p.locator('[data-page=plans]').click()
+  await p.locator('.print-leaf>.running-plan').waitFor()
+  await checkLayout(830, 500, 'personal-timer-short')
+  await checkLayout(1280, 685, 'personal-timer')
+  await p.setViewportSize({width:1060,height:800})
+  await p.locator('[data-page=focus]').click()
+  await click('结束并记录')
+  await click('不记录')
+  await button(p,'开始专注').waitFor()
   await p.reload()
   await personal.waitFor()
   // An actual-size preview opened from a different section must leave that

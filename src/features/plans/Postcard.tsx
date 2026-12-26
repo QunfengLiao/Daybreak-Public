@@ -5,6 +5,7 @@ import { reel } from '../postcards/gallery'
 import { usePostcards } from '../postcards/Postcards'
 import { weekPair } from '../postcards/week'
 import Album from '../postcards/Album'
+import DailyLine from '../postcards/DailyLine'
 import PictureViewer from '../postcards/PictureViewer'
 import { pictureWheel } from '../postcards/wheel'
 import '../postcards/album.css'
@@ -231,13 +232,16 @@ export default function Postcard({ day, preview, proof, backdrop }: {
           )}
         </figcaption>
       </figure>
-      <div className="postcard-weeks" data-no-turn role="group" aria-label="明信片安排">
-        {continuous ? <button onClick={() => browse('modes')}>
-          <span>{weeks[0].name}</span><small>换图方式</small><ChevronRight />
-        </button> : weeks.map((w, i) => <button key={w.start} title={w.range + ' · ' + w.name}
-          aria-label={'预览' + w.label + '明信片 · ' + w.name} onClick={() => browse(w.start)}>
-          {i === 1 && <ArrowRight aria-hidden />}<small>{w.label}</small><span>{w.name}</span>
-        </button>)}
+      <div className="postcard-notes">
+        {shelf.state.showDailyLine !== false && <DailyLine day={day} preview={preview || proof} />}
+        <div className="postcard-weeks" data-no-turn role="group" aria-label="明信片安排">
+          {continuous ? <button onClick={() => browse('modes')}>
+            <span>{weeks[0].name}</span><small>换图方式</small><ChevronRight />
+          </button> : weeks.map((w, i) => <button key={w.start} title={w.range + ' · ' + w.name}
+            aria-label={'预览' + w.label + '明信片 · ' + w.name} onClick={() => browse(w.start)}>
+            {i === 1 && <ArrowRight aria-hidden />}<small>{w.label}</small><span>{w.name}</span>
+          </button>)}
+        </div>
       </div>
     </div>
   )

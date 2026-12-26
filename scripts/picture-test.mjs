@@ -169,7 +169,8 @@ export async function pictureChecks({p, button, screenshot, live=false}) {
   await shot(live ? 'picture-photo-small' : 'picture-art-small')
   await p.keyboard.press('Escape')
   await viewer.waitFor({state:'hidden'})
-  assert(await strip.evaluate(el => document.activeElement===el))
+  // Radix restores focus after the viewer unmounts, in a separate task.
+  await p.locator('.picture-strip:focus').waitFor()
   assert.equal(await caption.innerText(),original)
   assert.equal(await stored(),before)
   await p.setViewportSize({width:1060,height:800})
@@ -186,7 +187,7 @@ export async function pictureChecks({p, button, screenshot, live=false}) {
   await p.keyboard.press('Escape')
   await viewer.waitFor({state:'hidden'})
   await album.waitFor()
-  assert(await album.locator('.album-picture').evaluate(el => document.activeElement===el))
+  await album.locator('.album-picture:focus').waitFor()
   await button(p,'关闭明信片册').click()
   assert.equal(await caption.innerText(), original)
   assert.equal(await stored(),before)

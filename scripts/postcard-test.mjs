@@ -87,6 +87,8 @@ export async function postcardChecks({ runWindow, button, screenshot }) {
     const caption = async () => (await label.innerText()).trim()
     const first = await caption()
     assert(first)
+    const line = p.locator('.daily-line')
+    const original = await line.innerText()
     const active = p.locator('.picture-strip > [aria-hidden=false]')
     await active.evaluate(el => (el.querySelector('img') || el).decode())
     await screenshot(p, 'postcard-home')
@@ -107,6 +109,7 @@ export async function postcardChecks({ runWindow, button, screenshot }) {
     await tab('固定这张')
     await close.click()
     assert.equal(await caption(), '雪山小屋')
+    assert.equal(await line.innerText(), original)
     await p.reload()
     await label.waitFor()
     assert.equal(await caption(), '雪山小屋')
@@ -120,6 +123,7 @@ export async function postcardChecks({ runWindow, button, screenshot }) {
     assert.notEqual(second, first)
     await p.reload()
     assert.equal(await caption(), second)
+    assert.equal(await line.innerText(), original)
     await label.click()
     await tab('换图方式')
     await album.locator('input[type=file]').setInputFiles([
@@ -133,6 +137,7 @@ export async function postcardChecks({ runWindow, button, screenshot }) {
     assert(await album.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
     await close.click()
     assert.equal(await caption(), '相册照片')
+    assert.equal(await line.innerText(), original)
     await p.reload()
     await p.locator('.print-name span').filter({ hasText: '相册照片' }).waitFor()
     await label.click()
@@ -155,6 +160,7 @@ export async function postcardChecks({ runWindow, button, screenshot }) {
       await screenshot(p,'postcard-fallback')
       await close.click()
       assert.equal(await caption(), '每日摄影')
+      assert.equal(await line.innerText(), original)
       await button(p,'重新取图').waitFor()
       assert.equal(await p.locator('.picture-strip img').count(), 0)
       assert(await button(p,'下一张').isDisabled())
@@ -181,4 +187,106 @@ export async function postcardChecks({ runWindow, button, screenshot }) {
   })
   await cachedPhotography({ runWindow, button })
   await groupChecks({ runWindow, button, screenshot })
+  await runWindow(p => dailyLineChecks(p, button, screenshot))
+}
+
+async function dailyLineChecks(p, button, screenshot) {
+  await p.clock.setFixedTime(new Date(2026, 11, 27, 10))
+  await p.emulateMedia({ reducedMotion: 'reduce' })
+  await p.context().setOffline(true)
+  // Exercise the real copy handler without replacing the user's clipboard.
+  await p.addInitScript(() => Object.defineProperty(navigator.clipboard, 'writeText', {
+    value: async text => {
+      if (window.denyCopy) throw new DOMException('Denied', 'NotAllowedError')
+      window.copied = text
+    },
+  }))
+  await p.evaluate(async () => {
+    await window.__TAURI_INTERNALS__.invoke('open_notebook', { today: '2026-12-27' })
+    localStorage.setItem('daybreak.visited', '1')
+  })
+  await p.reload()
+  const line = p.getByRole('button', { name: /^复制每日一句/ })
+  const today = await line.innerText()
+  assert.equal(today, '烟花散了，我们还在桥上吹风。')
+  const capture = async (width, height, name) => {
+    await p.setViewportSize({ width, height })
+    await p.mouse.move(3, 4)
+    await line.scrollIntoViewIfNeeded()
+    await screenshot(p, 'line-' + name)
+    assert(await line.evaluate(el => {
+      const box = el.getBoundingClientRect()
+      const card = el.closest('.postcard-stage').querySelector('.postcard').getBoundingClientRect()
+      const leaf = el.closest('.print-leaf').getBoundingClientRect()
+      const weeks = el.nextElementSibling.getBoundingClientRect()
+      return box.left >= leaf.left - 1 && box.right <= leaf.right + 1 &&
+        box.top >= card.bottom - 1 && box.bottom <= leaf.bottom + 1 &&
+        (box.top >= weeks.bottom - 1 || box.bottom <= weeks.top + 1) &&
+        el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1
+    }), 'Daily line clipped or overlapped at ' + name)
+  }
+  await capture(1060, 800, 'today')
+  await capture(390, 820, 'mobile')
+  await capture(320, 568, 'small')
+  await capture(821, 480, 'short')
+  await capture(1760, 990, 'wide')
+  await p.setViewportSize({ width:1060, height:800 })
+  await button(p, '安排下一天').click()
+  await button(p, '今天').waitFor()
+  assert.notEqual(await line.innerText(), today)
+  await capture(1060, 800, 'next')
+  await button(p, '今天').click()
+  assert.equal(await line.innerText(), today)
+  await button(p, '切换到深色').click()
+  await capture(1060, 800, 'dark')
+
+  await line.press('Enter')
+  await p.getByText('已复制这句话').waitFor()
+  assert.equal(await p.evaluate(() => window.copied), today)
+  await p.evaluate(() => { window.denyCopy = true })
+  await line.click()
+  await p.getByText('复制失败，请重试').waitFor()
+  assert.equal(await line.innerText(), today)
+  await button(p, '切换到浅色').click()
+  const toggle = p.getByRole('switch', { name: '显示每日一句' })
+  const settings = async () => {
+    await button(p, '打开明信片册').click()
+    await button(p, '换图方式').click()
+    await toggle.waitFor()
+  }
+  await settings()
+  await screenshot(p, 'line-settings')
+  assert.equal(await toggle.getAttribute('aria-checked'), 'true')
+  await toggle.click()
+  await button(p, '关闭明信片册').click()
+  await p.reload()
+  await button(p, '打开明信片册').waitFor()
+  assert.equal(await line.count(), 0)
+  await settings()
+  assert.equal(await toggle.getAttribute('aria-checked'), 'false')
+  await toggle.press('Space')
+  await button(p, '关闭明信片册').click()
+  assert.equal(await line.innerText(), today)
+
+  // A longer line must still wrap cleanly and remain tappable on the narrowest page.
+  await p.clock.setFixedTime(new Date(2026, 11, 12, 10))
+  await p.evaluate(() => window.__TAURI_INTERNALS__.invoke('open_notebook', { today:'2026-12-12' }))
+  await p.reload()
+  await line.filter({ hasText:'热水袋' }).waitFor()
+  await capture(375, 720, 'compact')
+  await capture(320, 568, 'wrapped')
+  const touch = await p.context().newCDPSession(p)
+  try {
+    const box = await line.boundingBox()
+    await touch.send('Emulation.setTouchEmulationEnabled', { enabled:true })
+    await touch.send('Input.dispatchTouchEvent', {
+      type:'touchStart', touchPoints:[{ x:box.x + box.width / 2, y:box.y + box.height / 2 }],
+    })
+    await touch.send('Input.dispatchTouchEvent', { type:'touchEnd', touchPoints:[] })
+    await p.getByText('已复制这句话').waitFor()
+    assert.equal(await p.evaluate(() => window.copied), '热水袋传来传去，最后停在猫肚子底下。')
+  } finally {
+    await touch.send('Emulation.setTouchEmulationEnabled', { enabled:false })
+    await touch.detach()
+  }
 }

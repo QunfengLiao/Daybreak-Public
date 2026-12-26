@@ -20,6 +20,7 @@ type Postcards = Shelf & {
   cached: number
   adding: boolean
   retry: () => void
+  setDailyLine: (show: boolean) => void
   change: (day: string, mode: Gallery['mode'], id?: string) => void
   remember: (day: string, id: string, manual?: boolean) => void
   favorite: (day: string, id: string) => void
@@ -235,6 +236,7 @@ export default function PostcardProvider({ children, photo, today, selected, eve
   const note = (day: string, print: Print | null) => photoNote(shelf, day, print, legacyChoice(day))
   return <Context.Provider value={{
     ...shelf, current, note, ready, adding, downloading, cached, retry, change, remember, favorite, add, remove, visit,
+    setDailyLine: showDailyLine => update(old => ({ ...old, showDailyLine })),
     arrange: (day, id) => update(old => setWeek(old, day, id)),
     follow,
     saveGroup: group => update(old => saveGroup(old, group)),

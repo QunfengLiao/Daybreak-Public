@@ -89,6 +89,7 @@ flowchart TD
 
 ### 明信片与日签
 
+- [每日一句](../src/features/postcards/almanac.ts) 按当前书页的本地公历月日选取内置短句，单独保留 2 月 29 日。仅在 `daybreak.gallery.v1` 的 `showDailyLine` 为 `false` 时隐藏。换图、皮肤预览、年册和分享均不写入短句内容。
 - `fetch_postcard(id)` 只接受内置摄影目录的编号，返回 JPEG 二进制。Rust 仅访问 `https://live.staticflickr.com`，拒绝跳转，限 2 MiB，检查类型、JPEG 文件头与目录里的 SHA256。前端不直接请求第三方站点。仅联网模式预取接下来七天的缺图，翻日时可再请求当前页。连续两次失败时暂停，重新联网或手动重试后继续。
 - 选图依次尊重手动选择、旧页已记录画面和日期安排。按本地公历日与固定周一相差的天数轮换。每日摄影从当天起按目录顺序取最多七张缓存照片，缺图不混入插画、相册或皮肤。当前日缺图时标明临时缓存，零缓存返回空状态。两者都不自动写入年册，周预览也不把替代图当作当天的安排。
 - WebView 的 `localStorage` 记录 `daybreak.gallery.v1`，兼容旧的 `daybreak.picture.YYYY-MM-DD`。IndexedDB 的 `daybreak-postcards` 存储本机相册与下载副本。二者独立于 SQLite、手帐照片与备份，不持有原文件路径。

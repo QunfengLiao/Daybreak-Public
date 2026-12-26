@@ -109,17 +109,27 @@
 }
 .postcard[data-print-mode=personal] .picture-strip { aspect-ratio:var(--ratio) }
 @media(min-width:821px) and (min-height:480px) {
-  /* Reserve tape, caption, rotation and (when active) the timer row. */
+  /* Reserve the caption, weekly choices and any extra rows before fitting a personal photo. */
   .print-leaf:has(.postcard[data-print-mode=personal]) { container-type:size }
+  .print-leaf:has(>.running-plan) { --timer-space:64px }
+  .postcard-stage:has(.daily-line) { --line-space:52px }
   .print-leaf .postcard[data-print-mode=personal] {
-    --clearance:80px;
+    --clearance:calc(150px + var(--timer-space,0px) + var(--line-space,0px));
     width:min(86%,calc((100cqh - var(--clearance)) * var(--ratio) + 16px),630px);
   }
-  .print-leaf:has(>.running-plan) .postcard[data-print-mode=personal] { --clearance:144px }
+  @container (max-height:480px) {
+    .postcard-stage:has(>.postcard[data-print-mode=personal]) {
+      flex-direction:row; justify-content:center; gap:min(5cqw,26px)
+    }
+    .print-leaf .postcard[data-print-mode=personal] {
+      --clearance:calc(88px + var(--timer-space,0px)); max-width:48%; flex:none
+    }
+    .postcard[data-print-mode=personal] + .postcard-notes { max-width:min(46%,246px) }
+  }
 }
 .picture-strip>* { flex:0 0 100%; width:100%; height:100%; pointer-events:none; object-fit:cover; overflow:hidden }
 .postcard figcaption { display:flex; justify-content:space-between; align-items:center; padding:0 3px; letter-spacing:.06em; font:560 clamp(15px,5.2cqw,21px) var(--font-serif) }
-.postcard figcaption button { display:grid; place-items:center; width:44px; height:42px; color:inherit }
+.postcard figcaption button { display:grid; place-items:center; height:42px; color:inherit }
 .postcard figcaption span { display:inline-flex; align-items:center; gap:9px; white-space:nowrap }
 .postcard figcaption small { font:450 12px var(--font-sans); font-variant-numeric:tabular-nums; color:#566c60 }
 :root[data-theme=dark] .postcard { background:#46554c; color:#eee7d1; box-shadow:0 0 0 1px #bfcca022,0 8px 22px #06191445 }
@@ -129,7 +139,6 @@
 :root[data-theme=dark] .postcard figcaption small { color:#dfdccc }
 :root[data-theme=dark] .sea-border { opacity:.89 }
 @container (max-width:216px) { .postcard figcaption small { display:none } }
-@container (max-width:182px) { .postcard figcaption button { width:31px } }
 @container (max-width:149px) { .postcard figcaption { font-size:12px } }
 .sea-border { opacity:.78; position:absolute; display:flex; pointer-events:none; bottom:calc(-1 * var(--inset-y)); inset-inline:calc(-1 * var(--inset-x)); height:var(--seaside); align-items:end; overflow:hidden }
 .sea-border .bookplate { max-height:108% }
@@ -148,7 +157,7 @@
   .agenda-body { overflow-y:auto; overscroll-behavior:contain }
   .agenda-body:has(.plan-detail) .row-run { margin-top:8px }
   .agenda>.dates .day-alerts { max-height:46px }
-  .print-leaf:has(>.running-plan) .postcard { width:min(77%,40vh,510px) }
+  .print-leaf:has(>.running-plan) .postcard:not([data-print-mode=personal]) { width:min(77%,40vh,510px) }
 }
 @media(max-height:680px) and (min-width:821px) {
   .plan-foot { padding-top:4px }

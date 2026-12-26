@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { shift } from '../src/features/plans/calendar'
+import { dailyLine } from '../src/features/postcards/almanac'
 import {
   art, chapter, classic, dailyArt, dailyPhoto, drawings, emptyGallery, forgetPhoto, nextPhotos, photoIndex, reel,
   photoNote, scheduledId, selection, type Print, type Shelf, weekly, withSkin,
@@ -7,6 +8,18 @@ import {
 import { solarTerm } from '../src/features/postcards/terms'
 
 const monday = '2026-12-21'
+
+it('gives every calendar page its own short line, including leap day', () => {
+  const lines = Array.from({ length: 366 }, (_, i) => dailyLine(shift('2028-01-01', i)))
+  expect(new Set(lines).size).toBe(366)
+  for (const line of lines) {
+    expect(line).toMatch(/^\S{1,17}[。？]$/)
+  }
+  expect(dailyLine('2027-03-01')).toBe(dailyLine('2028-03-01'))
+  expect(dailyLine('2027-12-31')).toBe(lines[365])
+  expect(dailyLine('2028-01-01')).not.toBe(dailyLine('2027-12-31'))
+})
+
 function shelf(): Shelf {
   return {
     state: { ...emptyGallery }, today: '2026-12-26', events: [], album: [], skin: null,

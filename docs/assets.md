@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | 读书小黑猫 | [SVG 源稿](../assets/daybreak.svg) 与 [各平台图标](../src-tauri/icons/) | Daybreak-notice.txt |
 | 每日插画 | [绘制脚本](../scripts/illustrations/README.md) 和 [49 张离线画面](../public/postcards/)，编号见 [editions.json](../src/features/postcards/editions.json) | Daybreak-notice.txt |
+| 每日一句 | [短句日历](../src/features/postcards/almanac.ts) 内置为 Daybreak 编写的 366 条中文短句，无第三方摘录或联网接口 | 随源码按 MPL-2.0 |
 | 初版风景和皮肤 | [灯塔](../src/assets/beacon.svg)、[湖畔](../src/assets/lake.svg)、[山脊](../src/assets/ridge.svg)。[八套皮肤](../src/features/skins/) 和 [页脚绘制代码](../src/components/BookplateArt.tsx) | 图形见 NOTICE，代码按 MPL-2.0 |
 | 心流插画 | [灯塔与帆船](../src/features/focus/Seascape.tsx) 和[纸张风景](../src/features/focus/FocusArt.tsx)，均由应用内的 SVG 代码绘制 | 随源码按 MPL-2.0 |
 | 专注提示音 | [生成脚本](../scripts/make-chime.mjs) 直接合成 [PCM 文件](../src/assets/chime.wav)。不使用外部录音 | 随源码按 MPL-2.0 |

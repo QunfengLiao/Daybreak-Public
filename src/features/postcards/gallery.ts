@@ -24,6 +24,7 @@ export type Print = {
 
 export type Gallery = GroupSettings & {
   mode: 'auto' | 'daily' | 'online' | 'album' | 'fixed'
+  showDailyLine?: boolean
   fixed?: string
   // A skin can temporarily take over today's picture. Keep the underlying
   // rotation and per-day selections for when that skin is turned off.

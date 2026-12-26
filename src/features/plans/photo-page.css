@@ -13,10 +13,12 @@
   padding:9px 14px; border:0; border-radius:var(--radius);
   background:var(--paper); box-shadow:var(--elevation)
 }
-.print-leaf[data-photo-page] .postcard-weeks {
-  width:fit-content; max-width:100%; border-radius:var(--radius); padding-inline:9px;
+.print-leaf[data-photo-page] .postcard-stage:not([data-docked]) .postcard-notes {
+  display:flex; width:fit-content; max-width:100%; gap:0;
+  border-radius:var(--radius); padding-inline:9px;
   background:var(--paper); box-shadow:var(--elevation);
 }
+.print-leaf[data-photo-page] .daily-line + .postcard-weeks { border-top:var(--hair) solid var(--line) }
 .print-leaf[data-photo-page] .postcard figcaption button:not(.print-name) {width:clamp(32px,11cqw,42px)}
 .print-leaf[data-photo-page] .expand-print svg {width:16px; height:16px}
 
@@ -30,6 +32,9 @@
 .print-leaf[data-photo-page] .postcard-stage[data-docked] .postcard {
   display:flex; align-items:center; width:100%; padding:5px 6px 5px 8px; gap:4px;
   background:none; color:var(--ink); box-shadow:none; transform:none
+}
+.postcard-stage[data-docked] .daily-line {
+  font-size:15px; min-height:36px; padding:2px 8px 9px;
 }
 .print-leaf .postcard-stage[data-docked] .postcard::before,
 .print-leaf .postcard-stage[data-docked] .postcard-weeks {display:none}

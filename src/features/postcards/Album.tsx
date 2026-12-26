@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, Heart, RotateCcw, LockKeyhole, Pin, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '../../../controls/src/components/ui/fields'
+import { Button, Switch } from '../../../controls/src/components/ui/fields'
 import { PaperPage } from '../../../controls/src/components/ui/layers'
 import { usePostcards } from './Postcards'
 import { dailyPhoto, reel, type Gallery, type Print } from './gallery'
@@ -55,6 +55,12 @@ function Sources({ day, print }: { day: string; print: Print | null }) {
         <Button variant="ghost" disabled={downloading} onClick={shelf.retry}><RefreshCw />重试</Button>
       </div>
     )}
+    <div className="line-setting">
+      <label htmlFor="show-daily-line">显示每日一句</label>
+      <small id="daily-line-hint">随日期更换，点句子可复制</small>
+      <Switch id="show-daily-line" aria-describedby="daily-line-hint"
+        checked={state.showDailyLine !== false} onCheckedChange={shelf.setDailyLine} />
+    </div>
     <div className="album-add">
       <strong>我的相册 <small>{album.length} / 24</small></strong>
       <AddPhotos />
