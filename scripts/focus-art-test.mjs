@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { resolve } from 'node:path'
 
 // Same desktop clock, eight different prints. Exercise the real skin dialog,
 // not a manually changed data attribute. The host supplies a temporary notebook.
@@ -88,7 +89,29 @@ export async function focusArtChecks(p, button, screenshot, papers) {
   assert(Math.abs(middle - 488.5) < .1, 'Boat does not reflect elapsed time')
   assert.equal(await card.locator('.sail').evaluate(el => getComputedStyle(el).animationName), 'none')
   await screenshot(p,'focus-halfway')
+
+  const popup = p.context().waitForEvent('page', { timeout:12000 })
+  await click('打开专注小窗')
+  const mini = await popup
+  mini.setDefaultTimeout(7500)
+  await mini.locator('.mini-clock .coastal-clock').waitFor()
+  await mini.setViewportSize({width:328, height:114})
+  await mini.emulateMedia({reducedMotion:'reduce'})
+  await mini.clock.setFixedTime(new Date(start + 22.5 * 60_000))
+  await mini.getByText('22:30',{exact:true}).waitFor()
+  const matchesMain = async () => {
+    const theme = await p.locator('html').getAttribute('data-theme')
+    const skin = await p.locator('html').getAttribute('data-skin')
+    const print = await scene()
+    await mini.locator(`html[data-theme="${theme}"][data-skin="${skin}"] .coastal-clock[data-scene="${print}"]`).waitFor()
+    assert.equal(await mini.locator('#fs-boat').evaluate(el => el.transform.baseVal[0].matrix.e), middle)
+    assert.equal(await mini.getByRole('timer').innerText(), '22:30')
+  }
+  await matchesMain()
+  assert.equal(await mini.locator('.sail').evaluate(el => getComputedStyle(el).animationName), 'none')
+  await screenshot(mini,'focus-mini-spring')
   await mode(true)
+  await matchesMain()
   for (const [width, height] of [[320,568], [390,820], [1250,510]]) {
     await resize(width, height)
     assert(await fits(), 'Running deadline reaches the illustration at ' + width)
@@ -100,14 +123,34 @@ export async function focusArtChecks(p, button, screenshot, papers) {
   await click('皮肤')
   await click('紫藤手笺')
   assert.equal(await scene(), 'lilac')
+  await matchesMain()
   await finishDialog('取消')
   assert.equal(await scene(), 'petal')
+  await matchesMain()
+
+  // Only the two sampled colour channels reach the second webview.
+  await click('皮肤')
+  await p.locator('#skin-photo').setInputFiles(resolve('public/postcards/p24.webp'))
+  await p.waitForFunction(() => document.documentElement.style.getPropertyValue('--photo-ratio') !== '')
+  await matchesMain()
+  const channels = await p.evaluate(() => ['--photo-hue', '--photo-chroma'].map(key => document.documentElement.style.getPropertyValue(key)))
+  await mini.waitForFunction(([hue, chroma]) => {
+    const root = document.documentElement
+    return root.hasAttribute('data-personal') && root.style.getPropertyValue('--photo-hue') === hue &&
+      root.style.getPropertyValue('--photo-chroma') === chroma
+  },channels)
+  assert.equal(await mini.locator('img,image').count(), 0)
+  await finishDialog('取消')
+  await matchesMain()
+  assert.equal(await mini.locator('html[data-personal]').count(), 0)
   await setPaper('海盐蓝调')
   assert.equal(await scene(), 'coast')
+  await matchesMain()
   assert.equal(await boatX(), middle)
   assert.equal(await timer.textContent(), '22:30')
 
   await p.emulateMedia({reducedMotion:'no-preference'})
+  await mini.emulateMedia({reducedMotion:'no-preference'})
   await click('暂停')
   await card.locator('.horizon.still').waitFor()
   await setPaper('松林夜读')
@@ -116,6 +159,14 @@ export async function focusArtChecks(p, button, screenshot, papers) {
   assert.equal(await boatX(), middle)
   assert.equal(await card.locator('.sail').evaluate(el => getComputedStyle(el).animationPlayState), 'paused')
   await screenshot(p, 'focus-paused-forest')
+  await mini.clock.setFixedTime(new Date(start + 26 * 60_000))
+  await mini.locator('.horizon.still').waitFor()
+  await matchesMain()
+  assert.equal(await mini.locator('.sail').evaluate(el => getComputedStyle(el).animationPlayState), 'paused')
+  await screenshot(mini, 'focus-mini-paused-forest')
+  const closed = mini.waitForEvent('close')
+  await button(mini,'收起小窗').click()
+  await closed
   await p.reload()
   await p.locator('[data-page=focus]').waitFor()
   await focus()

@@ -1,24 +1,93 @@
 .mini-clock {
-  height:100dvh; width:100vw; isolation:isolate; padding:6px 12px 0 16px; user-select:none;
-  background:var(--paper); color:var(--ink); border:1px solid var(--edge);
-  box-shadow:inset 3px 0 var(--accent); cursor:move
+  position: relative;
+  isolation: isolate;
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+  padding: 2px 10px 0 14px;
+  background: var(--paper);
+  color: var(--ink);
+  user-select: none;
+  cursor: move;
 }
-.mini-clock header,.mini-clock section { display:flex; align-items:center; gap:6px }
-.mini-clock header { height:32px }
-.mini-clock header i { width:7px; height:7px; border-radius:50%; background:var(--clay); margin-right:3px }
-.mini-clock header i[data-paused=true] { background:var(--muted) }
+.mini-clock::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--edge);
+  pointer-events: none;
+}
+
+/* Keep the title and controls on paper. The same shore and voyage occupy
+   just the lower edge of this fixed 328 × 114 window. */
+.mini-clock .coastal-clock {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  height: 100%;
+  min-height: 0;
+  border-radius: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+.mini-clock .coastal-clock::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--paper), color-mix(in srgb, var(--paper) 78%, transparent) 45%, transparent 76%);
+}
+.mini-clock .coastal-clock .horizon { --shore-height: 39cqh; z-index: 1 }
+.mini-clock .horizon .vessel { scale: 1.36; transform-origin: 0 0 }
+.mini-clock .voyage > path { stroke-width: 5px }
+
+.mini-clock header, .mini-clock section { display: flex; align-items: center; gap: 4px }
+.mini-clock header { height: 32px }
 .mini-clock strong {
-  flex:1; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;
-  font:600 15px/1.5 var(--font-serif); letter-spacing:.015em
+  flex: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font: 620 14px/1.5 var(--font-serif);
+  letter-spacing: .015em;
 }
-.mini-clock button { display:grid; place-items:center; width:32px; height:32px; border-radius:7px; color:var(--muted) }
-.mini-clock button:hover { color:var(--accent); background:var(--wash) }
-.mini-clock section { height:48px; gap:14px }
-.mini-clock time { font:570 34px/1.2 var(--font-serif); font-variant-numeric:tabular-nums; letter-spacing:-.025em }
-.mini-clock section span { font:490 13px var(--font-sans); color:var(--muted) }
-.mini-clock section button { margin-left:auto; height:39px; width:39px; border-radius:50%; color:var(--accent-ink); background:var(--accent) }
-.mini-clock section button:hover { color:var(--accent-ink); background:var(--press) }
-.mini-clock section button .lucide { width:15px; height:15px }
-.mini-progress { position:relative; height:2px; margin:13px 6px 0; background:var(--line) }
-.mini-progress b { height:100%; display:block; background:var(--accent) }
-.mini-progress svg { position:absolute; bottom:2px; width:20px; height:17px; translate:-50% 0; color:var(--accent) }
+.mini-clock button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  color: var(--ink);
+}
+.mini-clock button:hover { color: var(--accent); background: var(--wash) }
+.mini-clock section { height: 38px; gap: 14px; padding-right: 4px }
+.mini-clock time {
+  font: 560 35px/1.05 var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -.025em;
+}
+:root[data-skin=poster]:not([data-personal]) .mini-clock time { font: 810 35px/1.05 var(--font-sans) }
+.mini-clock section span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 520 13px/1.4 var(--font-sans);
+  white-space: nowrap;
+}
+.mini-clock section span::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.mini-clock section span[data-paused=true]::before { background: transparent; border: 1px solid currentColor }
+.mini-clock section button {
+  margin-left: auto;
+  height: 38px;
+  width: 38px;
+  border-radius: 50%;
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+.mini-clock section button:hover { color: var(--accent-ink); background: var(--press) }
+.mini-clock section button .lucide { width: 15px; height: 15px }

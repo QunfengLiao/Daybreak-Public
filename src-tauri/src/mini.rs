@@ -5,6 +5,27 @@ use tauri::{Emitter, Manager, WebviewWindow};
 const MINI: &str = "focus-mini";
 const EVENT: &str = "daybreak-mini";
 
+// Allow only the built-in papers and two sampled colour channels across IPC.
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum MiniSkin {
+    Paper,
+    Petal,
+    Coast,
+    Lilac,
+    Editorial,
+    Poster,
+    Cinema,
+    Forest,
+}
+
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct MiniTone {
+    hue: u16,
+    saturation: u8,
+}
+
 // Only the main webview owns the timer and persists sessions. No plan UUID,
 // linked note, record list or notebook data crosses the window boundary.
 #[derive(Clone, Deserialize, Serialize)]
@@ -15,8 +36,21 @@ pub struct MiniTimer {
     resumed_at: Option<u64>,
     minutes: u16,
     dark: bool,
+    skin: MiniSkin,
+    tone: Option<MiniTone>,
     busy: bool,
     error: bool,
+}
+
+impl MiniTimer {
+    fn valid(&self) -> bool {
+        self.label.chars().count() <= 120
+            && (1..=180).contains(&self.minutes)
+            && self.remaining_ms <= u64::from(self.minutes) * 60_000
+            && self
+                .tone
+                .is_none_or(|tone| tone.hue < 360 && tone.saturation <= 100)
+    }
 }
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
@@ -46,10 +80,7 @@ pub async fn focus_window(
         }
         return Ok(());
     };
-    if timer.label.chars().count() > 120
-        || !(1..=180).contains(&timer.minutes)
-        || timer.remaining_ms > u64::from(timer.minutes) * 60_000
-    {
+    if !timer.valid() {
         return Err(PlanError::InvalidPage);
     }
     if let Some(popup) = popup {
@@ -122,4 +153,44 @@ pub async fn mini_action(window: WebviewWindow, action: MiniAction) -> Result<()
         window.destroy().map_err(|_| PlanError::Unavailable)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MiniTimer;
+    use serde_json::{json, Value};
+
+    fn accepts(skin: &str, tone: Value) -> bool {
+        let message = json!({
+            "label": "阅读", "minutes": 45, "remainingMs": 1_350_000, "resumedAt": null,
+            "busy": false, "error": false, "dark": true, "skin": skin, "tone": tone
+        });
+        serde_json::from_value::<MiniTimer>(message).is_ok_and(|timer| timer.valid())
+    }
+
+    #[test]
+    fn mini_accepts_only_known_papers_and_bounded_colour_channels() {
+        for skin in [
+            "paper",
+            "petal",
+            "coast",
+            "lilac",
+            "editorial",
+            "poster",
+            "cinema",
+            "forest",
+        ] {
+            assert!(accepts(skin, Value::Null));
+        }
+        assert!(!accepts("unknown", Value::Null));
+        assert!(accepts("paper", json!({"hue": 359, "saturation": 100})));
+        for tone in [
+            json!({"hue": 360, "saturation": 60}),
+            json!({"hue": -1, "saturation": 25}),
+            json!({"hue": 120, "saturation": 101}),
+            json!({"hue": 80, "saturation": 50, "src": "photo.webp"}),
+        ] {
+            assert!(!accepts("paper", tone));
+        }
+    }
 }

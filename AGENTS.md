@@ -58,7 +58,7 @@ Daybreak 是一本可离线使用的每日手帐。桌面端用 React 和 TypeSc
 桌面入口 [main.rs](src-tauri/src/main.rs) 调用 [lib.rs](src-tauri/src/lib.rs) 初始化应用、数据库和窗口。前端通过 [src/platform/](src/platform/) 调用 Tauri 命令，摄影下载和日签导出分别从 `src/features/postcards/cache.ts` 和 `src/features/share/export.ts` 调用。界面负责交互与错误提示，Rust 校验参数、检查权限并保存数据。错误只返回稳定的错误码，避免泄露路径、SQL 和私人内容。
 
 - **排查保存问题**　计划从 `usePlanner.ts` 和 [src/platform/plans.ts](src/platform/plans.ts) 查起，再看 [commands.rs](src-tauri/src/commands.rs) 的命令、`plans.rs` 的业务规则和 `storage.rs` 的事务。日记、专注等分区的版本化读写走 [src/platform/pages.ts](src/platform/pages.ts) 与 [pages.rs](src-tauri/src/pages.rs)。写入失败或版本冲突时保留草稿，避免覆盖另一窗口的新内容。
-- **新增原生命令**　核对前端参数、Rust 实现、`lib.rs` 注册、[build.rs](src-tauri/build.rs) 命令清单和 [capabilities/](src-tauri/capabilities/) 窗口授权。通用读写留给 `main`，`quick-add` 只追加计划，`focus-mini` 只接收计时状态并发送控制动作。
+- **新增原生命令**　核对前端参数、Rust 实现、`lib.rs` 注册、[build.rs](src-tauri/build.rs) 命令清单和 [capabilities/](src-tauri/capabilities/) 窗口授权。通用读写留给 `main`，`quick-add` 只追加计划，`focus-mini` 只接收计时摘要、纸张、深浅模式和可选的取色数值，并发送控制动作。不要向小窗传照片或路径。
 - **数据库升级**　在 [src-tauri/migrations/](src-tauri/migrations/) 追加递增编号的 SQL，在 [storage.rs](src-tauri/src/storage.rs) 接入版本判断与迁移。用独立库验证新建、旧库升级、失败回滚和拒绝未来版本，保留已发布的迁移。
 - **明信片素材**　在 [scripts/illustrations/](scripts/illustrations/) 改原画，核对 [editions.json](src/features/postcards/editions.json) 中的编号和顺序，运行 `node scripts/print-postcards.mjs p08` 可只重绘一张。保留已有编号与收藏的对应关系，提交 [public/postcards/](public/postcards/) 中对应的 WebP。
 - **软件更新**　界面和状态在 [SoftwareUpdate.tsx](src/features/notebook/SoftwareUpdate.tsx) 与同目录的 `updates.ts`，调用入口在 [src/platform/updates.ts](src/platform/updates.ts)，下载、验签和安装在 [updates.rs](src-tauri/src/updates.rs)。发版时由 [scripts/release.mjs](scripts/release.mjs) 核对版本、打包并生成清单。保留签名和版本校验，安装前等用户确认。

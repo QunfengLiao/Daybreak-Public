@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react'
+import { useLayoutEffect, useState } from 'react'
 
 export function frameRatio(width: number, height: number) {
   // Keep standard portrait, square, landscape and 9:16 phone shots intact.
@@ -28,14 +28,37 @@ export function photoTone(pixels: Uint8ClampedArray) {
   return { hue: (hue + 360) % 360, saturation: Math.min(62, 33 + Math.round(2 * total / pixels.length)) }
 }
 
+export type PhotoTone = ReturnType<typeof photoTone>
+const neutral: PhotoTone = { hue: 0, saturation: 0 }
+
+// Main and mini windows use the same inks. The mini window only receives
+// these two numbers, never the photo, its crop or an arbitrary CSS string.
+export function applyPhotoTone(tone: PhotoTone | null) {
+  const root = document.documentElement
+  if (tone) {
+    root.dataset.personal = ''
+    root.style.setProperty('--photo-hue', String(tone.hue))
+    root.style.setProperty('--photo-chroma', tone.saturation + '%')
+  } else {
+    delete root.dataset.personal
+    root.style.removeProperty('--photo-hue')
+    root.style.removeProperty('--photo-chroma')
+  }
+}
+
 // The analysis is a small, disposable local sample. Neither pixels nor colours
 // are written to the gallery, CSS storage, a server or the backup.
 export function usePhotoPalette(src?: string) {
+  const [sample, setSample] = useState(neutral)
+  const tone = src ? sample : null
+  useLayoutEffect(() => {
+    applyPhotoTone(tone)
+    return () => applyPhotoTone(null)
+  }, [tone])
   useLayoutEffect(() => {
     if (!src) return
     const root = document.documentElement
     const image = new Image()
-    root.dataset.personal = ''
     image.onload = () => {
       root.style.setProperty('--photo-ratio', String(frameRatio(image.naturalWidth, image.naturalHeight)))
       const sample = document.createElement('canvas')
@@ -43,15 +66,14 @@ export function usePhotoPalette(src?: string) {
       const ctx = sample.getContext('2d')
       if (!ctx) return
       ctx.drawImage(image, 0, 0, 32, 32)
-      const { hue, saturation } = photoTone(ctx.getImageData(0, 0, 32, 32).data)
-      root.style.setProperty('--photo-hue', String(hue))
-      root.style.setProperty('--photo-chroma', saturation + '%')
+      setSample(photoTone(ctx.getImageData(0, 0, 32, 32).data))
     }
     image.src = src
     return () => {
       image.onload = null
-      delete root.dataset.personal
-      for (const key of ['--photo-ratio', '--photo-hue', '--photo-chroma']) root.style.removeProperty(key)
+      root.style.removeProperty('--photo-ratio')
+      setSample(neutral)
     }
   }, [src])
+  return tone
 }

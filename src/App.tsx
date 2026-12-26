@@ -85,7 +85,7 @@ export default function App() {
   const [dirty, setDirty] = useState<string[]>([])
   const { dark, toggle } = useTheme(appearance.skin)
   const background = targets.background
-  usePhotoPalette(targets.personal?.src)
+  const tone = usePhotoPalette(targets.personal?.src)
   const planner = usePlanner(plans, today)
   const { selected, busy, open } = planner
   const added = useCapture(planner)
@@ -111,7 +111,7 @@ export default function App() {
   const book = useNotebook()
   const life = useLife()
   const clock = useFocus()
-  const openMini = useMini(clock, dark, () => {
+  const openMini = useMini(clock, { skin: appearance.skin, dark, tone }, () => {
     setClosed(false)
     setHistory('')
     setPanel('focus')
