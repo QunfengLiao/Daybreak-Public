@@ -124,7 +124,7 @@ function Editor({ planner: p, today, preview, timer }: { planner: Planner; today
         )}
       </div>
       {confirm ? (
-        <div className="edit-buttons" role="group" aria-label="删除计划">
+        <div className="edit-buttons" role="group" aria-label="删除计划" key="confirm">
           <span>删除这条计划？</span>
           <Button variant="ghost" autoFocus disabled={p.busy} onClick={() => ask(false)}>
             取消
@@ -140,7 +140,7 @@ function Editor({ planner: p, today, preview, timer }: { planner: Planner; today
           </Button>
         </div>
       ) : (
-        <div className="edit-buttons">
+        <div className="edit-buttons" key="edit">
           <CategoryPicker clock={timer} label="计划分类" value={draft.category}
             onChange={category => p.patch({ category })} disabled={disabled || preview} />
           {!note && (
