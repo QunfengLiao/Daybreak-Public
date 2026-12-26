@@ -27,6 +27,9 @@ export default defineConfig(({ mode }) => ({
         codeSplitting: {
           groups: [
             { name: 'react-runtime', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            // Keep shared dialog, popover and positioning primitives reusable
+            // without deferring the first render of the focus ledger.
+            { name: 'ui-primitives', test: /[\\/]node_modules[\\/](?:@radix-ui|radix-ui|@floating-ui)[\\/]/ },
             // Keep the illustrations and image catalogues together, available offline.
             { name: 'paper-art', test: /[\\/](?:components[\\/]Bookplate(?:Art)?\.tsx|features[\\/]focus[\\/](?:FocusArt|Seascape)\.tsx|controls[\\/]src[\\/]Coast\.tsx|postcards[\\/](?:editions|photography)\.json)$/ },
           ],
