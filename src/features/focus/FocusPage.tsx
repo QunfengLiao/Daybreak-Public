@@ -25,7 +25,7 @@ import { plans } from '../../platform/plans'
 import { localDate, shift } from '../plans/calendar'
 import type { Day, Plan } from '../plans/model'
 import { displayTime, duration, remaining, validMinutes, type PlanSource } from './timer'
-import type { useFocus } from './useFocus'
+import { useCategoryChange, type useFocus } from './useFocus'
 import { skins } from '../skins/appearance'
 import type { FocusScene } from './FocusArt'
 import Seascape from './Seascape'
@@ -334,6 +334,7 @@ export default function FocusPage(props: Props) {
   const [label, setLabel] = useState('')
   const [picked, setPicked] = useState<PlanSource>()
   const [category, setCategory] = useState<string>()
+  useCategoryChange(clock.categoryEdit, ({ from, to }) => setCategory(value => value === from ? to : value))
   const link = active ? active.source : picked
   const source = useLinkedPlan(link, props)
   const fromPlan = !!link && link.day === day?.day && link.id === featured?.id

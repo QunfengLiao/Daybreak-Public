@@ -18,6 +18,7 @@ export interface Focus {
   active: Timer | null
   records: Session[]
   categories?: string[]
+  palette?: number[]
   goals?: WeeklyGoal[]
 }
 

@@ -16,13 +16,42 @@
 .subject-picker .lucide-chevron-down { width:12px; height:12px; flex:none }
 .subject-picker:has(.subject-dot) { color:var(--ink) }
 .subject-menu.popover {
-  width:min(226px,calc(100vw - 24px)); display:flex; flex-direction:column;
-  max-height:min(358px,var(--radix-popover-content-available-height));
+  width:min(266px,calc(100vw - 24px)); display:flex; flex-direction:column;
+  max-height:min(480px,var(--radix-popover-content-available-height));
 }
-.subject-menu .subject-options { min-height:0; overflow:auto; overscroll-behavior:contain }
+.subject-bar,.subject-entry,.subject-actions { display:flex; align-items:center }
+.subject-bar { justify-content:space-between; padding:1px 3px 4px; margin-bottom:4px; border-bottom:var(--hair) solid var(--line) }
+.subject-bar strong { padding-inline:8px; font:600 14px/1.4 var(--font-sans) }
+.subject-bar .key { color:var(--accent); gap:6px; min-height:36px; padding-inline:8px; font-size:13px }
+.subject-bar .key svg,.subject-entry .key svg,.subject-entry .menu-item svg { width:15px; height:15px }
+.subject-entry .menu-item { flex:1; min-width:0 }
+.subject-entry .menu-item .lucide { color:var(--muted) }
+.subject-entry .remove-subject { width:40px; flex:none; padding:0 }
+.subject-entry .remove-subject:is(:hover,:focus-visible) { color:var(--error); background:color-mix(in srgb,var(--error) 8%,transparent) }
+.subject-editor { padding:12px; overflow-wrap:anywhere }
+.subject-editor h3 { font:650 18px/1.45 var(--font-serif); margin-bottom:12px }
+.subject-editor p,.subject-menu .subject-editor small { display:block; font:450 13px/1.65 var(--font-sans); padding:0; margin-top:8px }
+.subject-editor p { color:var(--muted) }
+.subject-editor p.subject-affected { color:var(--ink); font-weight:580; font-variant-numeric:tabular-nums }
+.subject-editor .field { font-size:15px; height:40px }
+.subject-inks { display:flex; margin:9px -4px -4px }
+.subject-inks button { flex:1; height:38px; display:grid; place-items:center; border-radius:7px }
+.subject-inks button span {
+  background:currentColor; width:17px; height:17px; border-radius:50%;
+  transition:box-shadow var(--speed),transform var(--speed) var(--out);
+}
+.subject-inks button[aria-pressed=true] span { box-shadow:0 0 0 2px var(--panel),0 0 0 4px currentColor }
+.subject-inks button:focus-visible { outline:2px solid var(--accent); outline-offset:-1px }
+@media(hover:hover) { .subject-inks button:enabled:hover span { transform:scale(1.11) } }
+@media(prefers-reduced-motion:reduce) { .subject-inks button span { transition:none } }
+.subject-actions { justify-content:end; gap:6px; margin-top:17px }
+.subject-actions .key { padding-inline:13px; font-size:14px }
+.subject-actions .erase-subject { --accent:var(--error); --press:color-mix(in srgb,var(--error),var(--ink) 16%) }
+.subject-menu .subject-options { min-height:var(--hit); overflow:auto; overscroll-behavior:contain }
 .subject-menu .menu-item { display:flex; align-items:center; gap:11px; padding:6px 12px; font:500 14px/1.6 var(--font-sans) }
 .subject-options .menu-item span { flex:1; text-align:left; overflow-wrap:anywhere }
 .subject-options .lucide { flex:none }
+.subject-options .menu-item { min-height:40px }
 .new-subject { display:flex; align-items:center; gap:3px; padding:8px 3px 3px; margin-top:5px; border-top:1px solid var(--line) }
 .new-subject .field { width:100%; min-width:0; height:36px; padding:5px 10px; font-size:14px }
 .new-subject .key { padding:0; min-width:34px; color:var(--accent) }

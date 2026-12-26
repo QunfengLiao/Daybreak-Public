@@ -7,6 +7,46 @@ const TODAY: &str = "2026-12-25";
 const NEXT: &str = "2026-12-26";
 
 #[test]
+fn upgrading_v5_keeps_legacy_categories_and_never_assigns_an_important_day() {
+    use serde_json::{json, to_value};
+    let (dir, db) = setup();
+    let path = dir.path().join("plans.db");
+    let old = Connection::open(&path).unwrap();
+    for migration in [
+        include_str!("../migrations/001_plans.sql"),
+        include_str!("../migrations/002_pages.sql"),
+        include_str!("../migrations/003_priorities.sql"),
+        include_str!("../migrations/004_continuations.sql"),
+        include_str!("../migrations/005_plan_categories.sql"),
+    ] {
+        old.execute_batch(migration).unwrap();
+    }
+    let focus = json!({"kind":"focus","records":[],"active":null,"sound":false,
+        "categories":["古文"],"minutes":45,"goals":[{"week":"2026-12-21","minutes":60,"category":"古文"}]});
+    let life = json!({"kind":"life","events":[{"id":Uuid::from_u128(9),
+        "title":"启程","date":TODAY,"mode":"until","remind":1}]});
+    for (key, data) in [("focus", &focus), ("life", &life)] {
+        old.execute(
+            "INSERT INTO notebook_pages(key,revision,content) VALUES (?1,4,?2)",
+            [key, &data.to_string()],
+        )
+        .unwrap();
+    }
+    drop(old);
+    for (key, expected) in [("life", life), ("focus", focus)] {
+        let page = db.page(key).unwrap();
+        assert_eq!(page.revision, 4);
+        assert_eq!(to_value(page.page).unwrap(), expected);
+    }
+    let conn = Database::new(path).open().unwrap();
+    assert_eq!(
+        conn.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
+            .unwrap(),
+        6
+    );
+}
+
+#[test]
 fn categories_survive_edits_and_continuations_but_are_optional_on_old_rows() {
     let (dir, db) = setup();
     let conn = Connection::open(dir.path().join("plans.db")).unwrap();
@@ -61,6 +101,9 @@ fn invalid_categories_or_weekly_targets_do_not_replace_the_focus_page() {
     for (field, value) in [
         ("categories", json!(["英语", "英语"])),
         ("categories", json!(["超".repeat(21)])),
+        ("palette", json!([])),
+        ("palette", json!([3, 4])),
+        ("palette", json!([367])),
         ("goals", json!([{"week":"2026-12-22","minutes":25}])),
         ("goals", json!([{"week":"2026-12-21","minutes":10081}])),
         (

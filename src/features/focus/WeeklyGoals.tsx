@@ -4,19 +4,19 @@ import { Button, Input } from '../../../controls/src/components/ui/fields'
 import { PaperPage } from '../../../controls/src/components/ui/layers'
 import { weekOf } from '../plans/calendar'
 import { CategoryDot, CategoryPicker } from './CategoryPicker'
-import { goalProgress, goalsFor, minute, summarize, totalGoal, type FocusDay } from './statistics'
+import { goalProgress, goalsFor, minute, summarize, totalGoal, type FocusDay, type Palette } from './statistics'
 import { duration, type WeeklyGoal } from './timer'
-import type { useFocus } from './useFocus'
+import { useCategoryChange, type useFocus } from './useFocus'
 
 type Clock = ReturnType<typeof useFocus>
 type ProgressProps = {
   goals: WeeklyGoal[]
   summary: ReturnType<typeof summarize>
-  custom?: string[]
+  inks?: Palette
   edit?: (goal: WeeklyGoal) => void
 }
 
-export function GoalRows({ goals, summary, custom, edit }: ProgressProps) {
+export function GoalRows({ goals, summary, inks, edit }: ProgressProps) {
   return (
     <div className="weekly-progress">
       {goals.map(goal => {
@@ -26,7 +26,7 @@ export function GoalRows({ goals, summary, custom, edit }: ProgressProps) {
         const contents = (
           <>
             <span className="target-title">
-              {goal.category ? <CategoryDot name={goal.category} custom={custom} /> : <Target />}
+              {goal.category ? <CategoryDot name={goal.category} inks={inks} /> : <Target />}
               <b title={name}>{name}</b>
               <span>{duration(ms).trim()} / {duration(goal.minutes * minute).trim()}</span>
               {edit && <ChevronRight />}
@@ -52,6 +52,10 @@ function GoalSettings({ clock, today, index }: { clock: Clock; today: string; in
   const goals = goalsFor(clock.data.goals, today)
   const [editing, setEditing] = useState(!goals.length)
   const [category, setCategory] = useState<string | null>()
+  useCategoryChange(clock.categoryEdit, ({ from, to }) => {
+    // Null requires a fresh choice. Undefined would silently edit the total goal.
+    if (category === from) setCategory(to ?? null)
+  })
   const [hours, setHours] = useState('')
   const [mins, setMins] = useState('')
   const [remove, setRemove] = useState(false)
@@ -80,7 +84,7 @@ function GoalSettings({ clock, today, index }: { clock: Clock; today: string; in
   }
   if (!editing) return (
     <>
-      <GoalRows goals={goals} summary={summarize(index, week)} custom={clock.data.categories} edit={g => prepare(g.category)} />
+      <GoalRows goals={goals} summary={summarize(index, week)} inks={clock.data} edit={g => prepare(g.category)} />
       {!goals.length && <p>本周还没有目标。</p>}
       <Button variant="ghost" className="goal-add" onClick={() => prepare(goals.some(g => !g.category) ? null : undefined)}>
         <Plus />添加目标

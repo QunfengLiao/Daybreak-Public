@@ -4,6 +4,8 @@ use rusqlite::{params, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+pub mod categories;
+
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Page {
@@ -39,6 +41,10 @@ pub enum Page {
         sound: bool,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         categories: Vec<String>,
+        // v5 stored only additions. A palette marks a complete ordered catalogue,
+        // including the case where the user deleted every category.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        palette: Option<Vec<u16>>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         goals: Vec<WeeklyGoal>,
     },
@@ -241,6 +247,9 @@ impl Page {
             Self::Life {
                 important: Some(_),
                 ..
+            } | Self::Focus {
+                palette: Some(_),
+                ..
             }
         )
     }
@@ -348,11 +357,18 @@ impl Page {
                 records,
                 minutes,
                 categories,
+                palette,
                 goals,
                 ..
             } => {
                 require((1..=180).contains(minutes))?;
                 check_schedule(categories, goals)?;
+                // 0..6 are theme tokens. 7..366 encode a hue, never arbitrary CSS.
+                if let Some(inks) = palette {
+                    require(
+                        inks.len() == categories.len() && inks.iter().all(|color| *color <= 366),
+                    )?;
+                }
                 if let Some(timer) = active {
                     check_category(timer.category.as_deref())?;
                     if let Some(plan) = &timer.source {
@@ -465,12 +481,23 @@ impl Database {
     }
 
     pub fn save_page(&self, revision: u32, page: Page) -> Result<u32> {
-        let key = page.key()?;
-        let content = serde_json::to_string(&page).map_err(|_| PlanError::InvalidPage)?;
         let mut conn = self.open()?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let next = self.write_page(&tx, revision, &page)?;
+        tx.commit()?;
+        Ok(next)
+    }
+
+    fn write_page(
+        &self,
+        tx: &rusqlite::Transaction<'_>,
+        revision: u32,
+        page: &Page,
+    ) -> Result<u32> {
+        let key = page.key()?;
+        let content = serde_json::to_string(page).map_err(|_| PlanError::InvalidPage)?;
         if key == "cycle" {
-            self.require_private_access(&tx)?;
+            self.require_private_access(tx)?;
         }
         let changed = if revision == 0 {
             tx.execute("INSERT INTO notebook_pages(key,revision,content) VALUES(?1,1,?2) ON CONFLICT(key) DO NOTHING",params![key,content])?
@@ -480,8 +507,6 @@ impl Database {
         if changed != 1 {
             return Err(PlanError::Stale);
         }
-        let next = revision.checked_add(1).ok_or(PlanError::Unavailable)?;
-        tx.commit()?;
-        Ok(next)
+        revision.checked_add(1).ok_or(PlanError::Unavailable)
     }
 }

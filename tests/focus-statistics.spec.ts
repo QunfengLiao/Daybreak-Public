@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  categoryInk, categoryNames, editGoal, goalProgress, goalsFor, indexSessions, minute, movePeriod,
+  addCategory, categoryInk, categoryNames, editCategory, inkOf, editGoal, goalProgress, goalsFor, indexSessions, minute, movePeriod,
   periodDays, summarize, unassigned, validCategory, weeklyHint,
 } from '../src/features/focus/statistics'
 import { finish, type Focus, type WeeklyGoal } from '../src/features/focus/timer'
@@ -15,6 +15,57 @@ const entry = (category: string | undefined, minutes: number, at = '12:30', day 
 const empty: Focus = { kind: 'focus', records: [], active: null, minutes: 45, sound: false }
 
 describe('focus by subject', () => {
+  it('renames presets and custom names everywhere while preserving time and independent goals', () => {
+    const before: Focus = {
+      ...empty, records: [entry('数学', 45), entry('英语', 80)],
+      categories: ['法语'],
+      active: {label:'复习', category:'数学', remainingMs:36012, resumedAt:null},
+      goals: [{week:monday, minutes:300}, {week:monday, category:'数学', minutes:50},
+        {week:next, category:'数学', minutes:0}, {week:next, category:'英语', minutes:120}],
+    }
+    for (const to of ['数学', '英语', '法语', '总专注', '未分类', '']) {
+      expect(editCategory(before, {from:'数学', to})).toBeUndefined()
+    }
+    const renamed = editCategory(before, {from:'数学',to:'数分'})!
+    expect(renamed.active).toEqual({...before.active, category:'数分'})
+    expect(renamed.records[1]).toBe(before.records[1])
+    expect(categoryNames(renamed)).toEqual(categoryNames(before).map(n => n === '数学' ? '数分' : n))
+    expect(goalsFor(renamed.goals, today)[1].category).toBe('数分')
+    expect(goalsFor(renamed.goals, next).map(g => g.category)).toEqual([undefined, '英语'])
+    const removed = editCategory(renamed, {from:'数分'})!
+    expect(removed.active).toEqual({...before.active, category:undefined})
+    expect(removed.goals).toEqual([before.goals![0], before.goals![3]])
+    const summary = summarize(indexSessions(removed.records), [today])
+    expect(summary.parts.map(p => [p.name,p.percent])).toEqual([['英语',64], [unassigned,36]])
+    expect(summary.ms).toBe(125*minute)
+    expect(before.records[0].category).toBe('数学')
+    expect(categoryNames(removed)).not.toContain('数学')
+    expect(categoryNames(removed)).not.toContain('数分')
+    expect(categoryNames(editCategory(removed, {from:'法语'})!)).not.toContain('法语')
+  })
+  it('retains a deliberately empty list and allows reuse without reviving old records', () => {
+    const previous = {...empty, records:[entry('数学',45)]}
+    const none = categoryNames(previous).reduce((data:Focus,from) => editCategory(data,{from})!,previous)
+    expect(categoryNames(none)).toEqual([])
+    const reused = addCategory(none,'数学')
+    expect(categoryNames(reused)).toEqual(['数学'])
+    expect(reused.records[0].category).toBeUndefined()
+    expect(categoryNames({...empty, palette:[]})).toEqual([])
+  })
+  it('retains inks across edits, including legacy custom colours and palette-only saves', () => {
+    const legacy: Focus = {...empty, categories:['建筑史','文史'],records:[entry('数学',45)]}
+    const changed = editCategory(legacy, {from:'数学',to:'数分'})!
+    expect(categoryInk('数分', changed)).toBe(categoryInk('数学', legacy))
+    expect(inkOf('建筑史',changed)).toBe(inkOf('建筑史',legacy))
+    const removed = editCategory(changed, {from:'建筑史'})!
+    expect(categoryInk('文史',removed)).toBe(categoryInk('文史',legacy))
+    expect(inkOf('绘画',addCategory(removed,'绘画'))).not.toBe(inkOf('文史',removed))
+    const colour = {from:'数分',to:'数分'}
+    const dyed = editCategory(changed,colour,4)!
+    expect(inkOf('数分',dyed)).toBe(4)
+    expect(dyed.records).toBe(changed.records)
+    expect(editCategory(changed,colour,367)).toBeUndefined()
+  })
   it('combines sessions, orders newest first and compares actual time to the entire day', () => {
     const records = [entry('英语', 30, '09:30'), entry('数学', 45, '14:45'), entry('英语', 50, '19:50'), entry('其他', 5, '12:00', monday)]
     const index = indexSessions(records)
@@ -51,7 +102,7 @@ describe('focus by subject', () => {
     for (const name of [' 未分类', '总专注', '', '全部', '未分类', '课'.repeat(21), '课\n题']) expect(validCategory(name)).toBe(false)
     const names = categoryNames({ ...empty, records: [entry('写作', 50)], categories: ['写作', '物理'] })
     expect(names.filter(n => n === '写作')).toHaveLength(1)
-    expect(categoryInk('写作', ['写作'])).toBe(categoryInk('写作', ['写作', '物理']))
+    expect(categoryInk('写作', {categories:['写作']})).toBe(categoryInk('写作', {categories:['写作', '物理']}))
     const original = { title: '阅读', note: '', category: '英语' }
     expect(isWritten({ ...original, original, id: '1', existing: true })).toBe(false)
     expect(isWritten({ ...original, original, id: '1', existing: true, category: undefined })).toBe(true)

@@ -14,22 +14,75 @@ export function validCategory(name: string) {
 
 export function categoryNames(data: Focus) {
   // Retain names from imports even when the destination's own focus catalogue won.
-  const names = new Set([...subjects, ...(data.categories ?? [])])
+  const names = new Set([...(data.palette ? [] : subjects), ...(data.categories ?? [])])
   for (const goal of data.goals ?? []) if (goal.category) names.add(goal.category)
   for (const item of data.records) if (item.category) names.add(item.category)
   if (data.active?.category) names.add(data.active.category)
   return [...names]
 }
 
+export interface CategoryEdit { from: string; to?: string }
+
+export type Palette = Pick<Focus, 'categories' | 'palette'>
+export const inkNames = ['松绿', '陶橙', '海蓝', '紫藤', '麦金', '莓红', '苔青']
+
+// Preserve v5's theme tokens and generated hues. From the first edit onward,
+// each name carries its ink, independent of its current position and spelling.
+const generatedInk = (i: number) => 7 + (i * 137 + 216) % 360
+export function inkOf(name: string, data: Palette) {
+  const index = data.categories?.indexOf(name) ?? -1
+  const stored = data.palette?.[index]
+  if (stored !== undefined) return stored
+  const builtin = subjects.indexOf(name)
+  if (builtin !== -1) return builtin
+  if (index !== -1) return generatedInk(index)
+  return 7 + [...name].reduce((v, s) => (v * 31 + s.codePointAt(0)!) % 360, 0)
+}
+
+export function inkColor(ink: number) {
+  return ink < 7 ? 'var(--subject-' + ink + ')' : 'hsl(' + (ink - 7) + ' var(--subject-tone))'
+}
+
+export function addCategory(data: Focus, name: string): Focus {
+  const categories = [...(data.categories ?? []), name]
+  if (!data.palette) return { ...data, categories }
+  const used = new Set(data.palette)
+  let ink = subjects.indexOf(name)
+  for (let i = 0; i < 360 && (ink < 0 || used.has(ink)); i++) ink = generatedInk(i)
+  return { ...data, categories, palette: [...data.palette, ink] }
+}
+
+export function recategorize<T extends { category?: string }>(item: T, { from, to }: CategoryEdit): T {
+  return item.category === from ? { ...item, category: to } : item
+}
+
+// A single record's picker changes just that record. Managing the catalogue
+// instead updates every reference, including a paused timer and future goals.
+export function editCategory(data: Focus, edit: CategoryEdit, ink?: number): Focus | undefined {
+  const { from, to } = edit
+  const names = categoryNames(data)
+  if (!validCategory(from) || (to !== undefined && (!validCategory(to) || (to !== from && names.includes(to))))) return
+  if (ink !== undefined && (!Number.isInteger(ink) || ink < 0 || ink > 366)) return
+  if (from === to && (ink === undefined || ink === inkOf(from, data))) return
+  // A plan from a partial restore can be the only remaining reference to a name.
+  if (!names.includes(from)) names.push(from)
+  const kept = names.filter(name => to || name !== from)
+  const categories = kept.map(name => name === from && to ? to : name)
+  const palette = kept.map(name => name === from && ink !== undefined ? ink : inkOf(name, data))
+  if (from === to) return { ...data, categories, palette }
+  return {
+    ...data, categories, palette,
+    records: data.records.map(item => recategorize(item, edit)),
+    active: data.active && recategorize(data.active, edit),
+    goals: data.goals?.filter(goal => to || goal.category !== from).map(goal => recategorize(goal, edit)),
+  }
+}
+
 // The order of categories in the chart changes with time spent. Their colours
 // are tied to the catalogue instead, so a subject keeps its ink across periods.
-export function categoryInk(name: string | undefined, custom: string[] = []) {
+export function categoryInk(name: string | undefined, data: Palette = {}) {
   if (!name || name === unassigned) return 'var(--subject-none)'
-  const builtin = subjects.indexOf(name)
-  if (builtin !== -1) return 'var(--subject-' + builtin + ')'
-  const i = custom.indexOf(name)
-  const hue = (i < 0 ? [...name].reduce((v, s) => (v * 31 + s.codePointAt(0)!) % 360, 0) : (i * 137 + 216) % 360)
-  return 'hsl(' + hue + ' var(--subject-tone))'
+  return inkColor(inkOf(name, data))
 }
 
 export interface FocusDay {

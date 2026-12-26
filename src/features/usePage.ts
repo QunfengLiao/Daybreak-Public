@@ -41,11 +41,11 @@ export function createPage<T extends { kind: string }>(initial: T, repo: PageRep
       return false
     }
   }
-  async function save(page: T) {
+  async function save(page: T, commit?: (revision: number) => Promise<number>) {
     if (store.read().busy || !store.read().ready) return false
     store.update({ busy: true })
     try {
-      revision = await repo.save(revision, page)
+      revision = await (commit ? commit(revision) : repo.save(revision, page))
       store.update({ data: page, busy: false, error: '' })
       return true
     } catch (e) {

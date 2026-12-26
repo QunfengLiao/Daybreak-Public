@@ -1,14 +1,14 @@
 import { useId, useState, type CSSProperties } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { CategoryDot } from './CategoryPicker'
-import { categoryInk, minute, type Period, type summarize } from './statistics'
+import { categoryInk, minute, type Palette, type Period, type summarize } from './statistics'
 import { duration } from './timer'
 
 type Summary = ReturnType<typeof summarize>
 interface ChartProps {
   summary: Summary
   selected: string
-  custom?: string[]
+  inks?: Palette
 }
 const minutesText = (ms: number) => ms && ms < minute ? '<1' : String(Math.floor(ms / minute))
 const precise = (ms: number) => duration(ms).trim()
@@ -29,7 +29,7 @@ function RingText({ ms, count, label, period }: {
   )
 }
 
-export function Distribution({ summary, period, label, custom, selected, onSelect }: ChartProps & {
+export function Distribution({ summary, period, label, inks, selected, onSelect }: ChartProps & {
   label: string; period: Period; onSelect: (name: string) => void
 }) {
   const [hover, setHover] = useState('')
@@ -48,7 +48,7 @@ export function Distribution({ summary, period, label, custom, selected, onSelec
               const gap = parts.length === 1 ? 0 : Math.min(.66, p.share / 6)
               return (
                 <circle key={p.name} cx={112} cy={112} r={92} pathLength={100} fill="none"
-                  stroke={categoryInk(p.name, custom)} strokeWidth={p === hot ? 26 : 20}
+                  stroke={categoryInk(p.name, inks)} strokeWidth={p === hot ? 26 : 20}
                   strokeDasharray={(p.share - gap) + ' 100'} strokeDashoffset={-(start + gap / 2)}
                   opacity={hot && hot !== p ? .35 : 1}
                   onPointerMove={e => { if (e.pointerType === 'mouse') setHover(p.name) }}
@@ -73,7 +73,7 @@ export function Distribution({ summary, period, label, custom, selected, onSelec
               onPointerMove={e => { if (e.pointerType === 'mouse') setHover(p.name) }}
               onClick={() => onSelect(p.name)}
             >
-              <span><CategoryDot name={p.name} custom={custom} /><b title={p.name}>{p.name}</b></span>
+              <span><CategoryDot name={p.name} inks={inks} /><b title={p.name}>{p.name}</b></span>
               <span>{p.ms < minute || period === 'month' ? precise(p.ms) : minutesText(p.ms) + ' 分钟'}</span>
               <strong>{percent}</strong><ChevronRight aria-hidden />
             </button>
@@ -96,7 +96,7 @@ interface Plot {
   today: string
 }
 
-export function WeekPlot({ days, today, summary, custom, selected, openDay }: Plot & ChartProps) {
+export function WeekPlot({ days, today, summary, inks, selected, openDay }: Plot & ChartProps) {
   const peak = Math.max(1, ...days.map(d => d.ms))
   const categories = selected ? [selected] : summary.parts.map(p => p.name)
   return (
@@ -108,7 +108,7 @@ export function WeekPlot({ days, today, summary, custom, selected, openDay }: Pl
           <span className="column"><span style={{ height: (ms * 100 / peak) + '%' }}>
             {categories.map(name => {
               const value = totals?.get(name)
-              return value && <i key={name} style={{ height: (value * 100 / ms) + '%', backgroundColor: categoryInk(name, custom) }} />
+              return value && <i key={name} style={{ height: (value * 100 / ms) + '%', backgroundColor: categoryInk(name, inks) }} />
             })}
           </span></span>
           <span>{day === today ? '今天' : '周' + '一二三四五六日'[i]}</span>
@@ -118,7 +118,7 @@ export function WeekPlot({ days, today, summary, custom, selected, openDay }: Pl
   )
 }
 
-export function MonthPlot({ days, openDay, selected, custom }: Plot & Pick<ChartProps, 'custom' | 'selected'>) {
+export function MonthPlot({ days, openDay, selected, inks }: Plot & Pick<ChartProps, 'inks' | 'selected'>) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '')
   const peak = Math.max(1, ...days.map(d => d.ms))
   const active = days.flatMap((d, i) => d.available ? [i] : [])
@@ -131,7 +131,7 @@ export function MonthPlot({ days, openDay, selected, custom }: Plot & Pick<Chart
   const x = (i: number) => 100 * i / (days.length - 1)
   const y = (i: number) => 96 - (days[i].ms / peak) * 88
   const line = active.map((i, pos) => (pos ? 'L' : 'M') + x(i) + ' ' + y(i)).join(' ')
-  const ink = selected ? categoryInk(selected, custom) : 'var(--accent)'
+  const ink = selected ? categoryInk(selected, inks) : 'var(--accent)'
   return (
     <div className="month-plot" style={{ '--series': ink } as CSSProperties}>
       <div className="month-summary">

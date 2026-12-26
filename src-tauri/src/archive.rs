@@ -299,6 +299,29 @@ mod portable {
     }
 
     #[test]
+    fn empty_managed_catalogue_survives_backup_and_restore() {
+        use serde_json::{from_value, json, to_value};
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::new(dir.path().join("test.db"));
+        let data = json!({"kind":"focus","palette":[],"active":null,"records":[],
+            "minutes":45,"sound":false});
+        let change = from_value(json!({"from":"英语"})).unwrap();
+        db.edit_category(0, from_value(data.clone()).unwrap(), change)
+            .unwrap();
+        let path = dir.path().join("test.daybreak");
+        assert_eq!(db.write_archive(&path), Ok(1));
+        let bytes = std::fs::read(&path).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&bytes).unwrap()["version"],
+            6
+        );
+        let copy = Database::new(dir.path().join("restored.db"));
+        assert_eq!(copy.restore_archive(&path), Ok(1));
+        let saved = to_value(copy.page("focus").unwrap().page).unwrap();
+        assert_eq!(saved, data);
+    }
+
+    #[test]
     fn only_an_existing_occasion_can_be_starred_and_restored() {
         use serde_json::{from_value, json, to_value};
         let temp = tempfile::tempdir().unwrap();

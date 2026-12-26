@@ -1,5 +1,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import { observable } from '../usePage'
+import { recategorize, type CategoryEdit } from '../focus/statistics'
+import type { CategoryUpdate } from '../../platform/pages'
 import { textProblem, type Day, type Plan, type PlanRepository, type PlanText } from './model'
 
 import { createDraftPad, type Draft, type DraftStatus } from './drafts'
@@ -177,7 +179,40 @@ export function createPlanner(repo: PlanRepository, initialDay: string) {
   function complete(plan: Plan) {
     return change(({ day, revision }) => repo.complete({ day, revision, id: plan.id, value: !plan.completed }))
   }
-  return { read, subscribe, edit, patch, cancel, open, save, remove, prioritize, complete }
+
+  async function editCategories(edit: CategoryEdit, commit: () => Promise<CategoryUpdate>) {
+    if (read().busy) throw 'unavailable'
+    update({ busy: true })
+    try {
+      // Finish writes queued by the last keystroke before the global transaction.
+      await Promise.all([...pads.values()].map(pad => pad.flush()))
+      const saved = await commit()
+      for (const [day, revision] of Object.entries(saved.drafts)) pads.get(day)?.revised(revision)
+      const { drafts, current } = read()
+      const next = { ...drafts }
+      for (const [day, draft] of Object.entries(drafts)) {
+        next[day] = recategorize(draft, edit)
+        if (draft.original?.category === edit.from) {
+          next[day] = { ...next[day], original: recategorize(draft.original, edit) }
+        }
+      }
+      update({ drafts: next })
+      if (current) {
+        const revision = saved.days[current.day]
+        if (revision === current.revision + 1) {
+          update({ current: { ...current, revision, plans: current.plans.map(item => recategorize(item, edit)) } })
+        } else if (revision || current.plans.some(p => p.category === edit.from)) {
+          // A concurrent writer advanced this day. Never adopt its revision
+          // without its content, even though the catalogue edit did commit.
+          update({ reload: true, message: errors.stale })
+        }
+      }
+      return saved.revision
+    } finally {
+      update({ busy: false })
+    }
+  }
+  return { read, subscribe, edit, patch, cancel, open, save, remove, prioritize, complete, editCategories }
 }
 
 export function usePlanner(repo: PlanRepository, initialDay: string) {

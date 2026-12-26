@@ -111,6 +111,16 @@ pub async fn get_page(db: State<'_, Database>, key: String) -> Result<Snapshot> 
 }
 
 #[tauri::command]
+pub async fn edit_category(
+    db: State<'_, Database>,
+    revision: u32,
+    page: Page,
+    change: crate::pages::categories::CategoryEdit,
+) -> Result<crate::pages::categories::CategoryUpdate> {
+    execute(db, move |store| store.edit_category(revision, page, change)).await
+}
+
+#[tauri::command]
 pub async fn save_page(db: State<'_, Database>, revision: u32, page: Page) -> Result<u32> {
     execute(db, move |store| store.save_page(revision, page)).await
 }

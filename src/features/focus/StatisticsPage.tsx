@@ -9,7 +9,7 @@ import { GoalRows, WeeklyGoals } from './WeeklyGoals'
 import { goalsFor, movePeriod, periodDays, summarize, unassigned,
   type FocusDay, type Period } from './statistics'
 import { displayTime, duration, type Session } from './timer'
-import type { useFocus } from './useFocus'
+import { useCategoryChange, type useFocus } from './useFocus'
 import type { HistoryRequest } from './FocusStats'
 
 type Clock = ReturnType<typeof useFocus>
@@ -83,6 +83,11 @@ export default function StatisticsPage({ clock, today, first, index, initial }: 
   const [goalsOpen, setGoalsOpen] = useState(false)
   const [change, setChange] = useState<{ item: Session; before?: string }>()
   const [failed, setFailed] = useState(false)
+  useCategoryChange(clock.categoryEdit, ({ from, to }) => {
+    setSelected(value => value === from ? to ?? '' : value)
+    setChange(undefined)
+    setFailed(false)
+  })
   const scroll = useRef<HTMLDivElement>(null)
   const byDay = view === 'day' || view === 'all'
   const period = view === 'all' ? 'day' : view
@@ -98,7 +103,7 @@ export default function StatisticsPage({ clock, today, first, index, initial }: 
   const groups = view === 'all' ? [...index.values()] : available.flatMap(d => index.get(d) ?? [])
   const summary = useMemo(() => summarize(index, available), [index, available])
   const goals = goalsFor(clock.data.goals, date)
-  const custom = clock.data.categories
+  const inks = clock.data
   const plot = days.map(day => {
     const group = index.get(day)
     return { day, totals: group?.totals, available: available.includes(day),
@@ -162,7 +167,7 @@ export default function StatisticsPage({ clock, today, first, index, initial }: 
       <div className="stats-scroll" ref={scroll} tabIndex={0}>
         <div className="stats-content" key={view + date}>
           {view !== 'all' && (summary.ms > 0 ? (
-            <Distribution {...{ summary, period, selected, label, custom }}
+            <Distribution {...{ summary, period, selected, label, inks }}
               onSelect={name => setSelected(name === selected ? '' : name)} />
           ) : (
             <div className="stats-empty">
@@ -185,8 +190,8 @@ export default function StatisticsPage({ clock, today, first, index, initial }: 
                   <h3 className="stats-heading">{view === 'week' ? '每日专注' : '月度趋势'}
                     <span>分钟</span><small>{view === 'week' ? '点一天看明细' : '选择日期查看时长'}</small>
                   </h3>
-                  {view === 'week' ? <WeekPlot days={plot} {...{ today, openDay, summary, selected, custom }} />
-                    : <MonthPlot key={selected} days={plot} {...{ today, openDay, selected, custom }} />}
+                  {view === 'week' ? <WeekPlot days={plot} {...{ today, openDay, summary, selected, inks }} />
+                    : <MonthPlot key={selected} days={plot} {...{ today, openDay, selected, inks }} />}
                 </section>
               )}
               {view === 'week' && (goals.length > 0 || current) && (
@@ -194,7 +199,7 @@ export default function StatisticsPage({ clock, today, first, index, initial }: 
                   <h3 className="stats-heading">{current ? '本周目标' : '当周目标'}
                     {current && <button onClick={() => setGoalsOpen(true)}>{goals.length ? '管理目标' : '设置目标'} <ChevronRight /></button>}
                   </h3>
-                  <GoalRows {...{ goals, summary, custom }} />
+                  <GoalRows {...{ goals, summary, inks }} />
                 </section>
               )}
             </>

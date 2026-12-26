@@ -23,6 +23,7 @@ fn main() {
         "transfer_notebook",
         "get_page",
         "save_page",
+        "edit_category",
         "save_plan",
         "remove_plan",
         "set_priority",

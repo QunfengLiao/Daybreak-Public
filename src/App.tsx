@@ -90,6 +90,7 @@ export default function App() {
   const background = targets.background
   const tone = usePhotoPalette(targets.personal?.src)
   const planner = usePlanner(plans, today)
+  const clock = useFocus(planner.editCategories)
   const { selected, busy, open } = planner
   const added = useCapture(planner)
   // The open spread may show tomorrow. Keep the focus queue tied to the local day.
@@ -109,11 +110,10 @@ export default function App() {
     return () => {
       cancelled = true
     }
-  }, [today, panel, readingToday, closed, added])
+  }, [today, panel, readingToday, closed, added, clock.categoryEdit])
   const todayPlans = readingToday ? planner.rows : todayPage?.day === today ? todayPage.plans : []
   const book = useNotebook()
   const life = useLife()
-  const clock = useFocus()
   const openMini = useMini(clock, { skin: appearance.skin, dark, tone }, () => {
     setClosed(false)
     setHistory(undefined)

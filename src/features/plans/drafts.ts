@@ -78,5 +78,16 @@ export function createDraftPad(repo: PageRepository, day: string, report: (statu
     }
     if (!conflict) report('empty')
   }
-  return { open, write, prepare, consumed }
+
+  async function flush() {
+    while (running) await running
+  }
+  function revised(next: number) {
+    if (revision + 1 === next && !conflict) revision = next
+    else {
+      conflict = true
+      report('conflict')
+    }
+  }
+  return { open, write, prepare, consumed, flush, revised }
 }

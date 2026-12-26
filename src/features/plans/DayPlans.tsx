@@ -388,7 +388,7 @@ export default function DayPlans({
                         {item.title}
                         {item.category && (
                           <small className="plan-subject" title={item.category}>
-                            <CategoryDot name={item.category} custom={timer.data.categories} />
+                            <CategoryDot name={item.category} inks={timer.data} />
                             <span>{item.category}</span>
                           </small>
                         )}

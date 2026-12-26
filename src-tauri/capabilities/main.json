@@ -24,6 +24,7 @@
     "allow-transfer-notebook",
     "allow-get-page",
     "allow-save-page",
+    "allow-edit-category",
     "allow-save-plan",
     "allow-remove-plan",
     "allow-set-priority",

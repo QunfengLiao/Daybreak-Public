@@ -72,6 +72,7 @@ pub fn run() {
             commands::transfer_notebook,
             commands::get_page,
             commands::save_page,
+            commands::edit_category,
             commands::save_plan,
             commands::remove_plan,
             commands::set_priority,

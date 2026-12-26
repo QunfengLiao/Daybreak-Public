@@ -35,6 +35,49 @@ function fixture(pages: PageRepository, plans: Plan[] = []) {
 }
 
 describe('device-only plan drafts', () => {
+  it('flushes pending text before a category change and retains local state on rollback', async () => {
+    const pages = memory()
+    const plan = { ...draft, category:'数学', priority:false, completed:false }
+    const store = createPlanner(fixture(pages,[plan]),day)
+    await store.open(day)
+    store.edit(plan)
+    store.patch({title:'新文字'})
+    store.patch({note:'最后一次输入'})
+    const edit = {from:'数学',to:'高等数学'}
+    await expect(store.editCategories(edit, async () => {
+      const saved = await pages.get<{draft:Draft}>('draft:' + day)
+      expect(saved.page?.draft.note).toBe('最后一次输入')
+      throw 'unavailable'
+    })).rejects.toBe('unavailable')
+    expect(store.read().busy).toBe(false)
+    expect(view(store.read()).draft?.category).toBe('数学')
+    await store.editCategories(edit, async () => {
+      const saved = await pages.get<{day:string;draft:Draft}>('draft:' + day)
+      const revision = await pages.save(saved.revision,saved.page)
+      return {revision:1, days:{[day]:2}, drafts:{[day]:revision}}
+    })
+    const state = view(store.read())
+    expect(state.current?.revision).toBe(2)
+    expect(state.rows[0].category).toBe('高等数学')
+    expect(state.draft).toMatchObject({category:'高等数学',original:{category:'高等数学'},title:'新文字',note:'最后一次输入'})
+    store.patch({note:'还能继续写'})
+    await store.editCategories({from:'英语'}, async () => ({revision:2,days:{},drafts:{}}))
+    expect(view(store.read()).draftStatus).toBe('saved')
+  })
+  it('does not silently adopt a concurrent day or draft revision', async () => {
+    const plan = { ...draft, category:'数学', priority:false, completed:false }
+    const store = createPlanner(fixture(memory(),[plan]),day)
+    await store.open(day)
+    store.edit(plan)
+    store.patch({title:'保留我的修改'})
+    await store.editCategories({from:'数学'}, async () => ({revision:1,days:{[day]:4},drafts:{[day]:3}}))
+    const state = view(store.read())
+    expect(state.reload).toBe(true)
+    expect(state.current?.revision).toBe(1)
+    expect(state.draft?.title).toBe('保留我的修改')
+    expect(state.draftStatus).toBe('conflict')
+    expect(await store.save()).toBe(false)
+  })
   it('coalesces edits, flushes the final value and cannot resurrect a cancelled draft', async () => {
     const repo = memory()
     const writes = vi.spyOn(repo, 'save')

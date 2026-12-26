@@ -1,18 +1,32 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import bell from '../../assets/chime.wav'
 import { usePage } from '../usePage'
 import { useAmbience } from './useAmbience'
 import { finish, remaining, validMinutes, type Focus, type PlanSource, type Session, type WeeklyGoal } from './timer'
-import { editGoal, validCategory } from './statistics'
+import { addCategory as appendCategory, categoryNames, editCategory, editGoal, recategorize, validCategory, type CategoryEdit } from './statistics'
+import { saveCategory } from '../../platform/pages'
+import type { Planner } from '../plans/usePlanner'
 
 function notificationPermission() {
   return 'Notification' in window ? Notification.permission : 'unsupported'
 }
 
-export function useFocus() {
+// Follow committed changes in unsaved selections such as a free timer or a
+// statistics filter. A newly mounted editor already has the latest catalogue.
+export function useCategoryChange(edit: CategoryEdit | undefined, apply: (edit: CategoryEdit) => void) {
+  const seen = useRef(edit)
+  useLayoutEffect(() => {
+    if (!edit || seen.current === edit) return
+    seen.current = edit
+    apply(edit)
+  }, [edit, apply])
+}
+
+export function useFocus(editPlans: Planner['editCategories']) {
   const page = usePage<Focus>({ kind: 'focus', active: null, minutes: 60, sound: false, records: [] })
   const { data, save, busy, ready, error } = page
   const { active } = data
+  const [categoryEdit, setCategoryEdit] = useState<CategoryEdit>()
   // A single preselection survives both tabs. Invalid custom input stays in the editor.
   const [selected, setSelected] = useState<number>()
   const minutes = selected ?? data.minutes
@@ -148,8 +162,18 @@ export function useFocus() {
   async function addCategory(name: string) {
     if (!validCategory(name)) return false
     const current = page.read().data
-    const categories = current.categories ?? []
-    return categories.includes(name) || save({ ...current, categories: [...categories, name] })
+    return categoryNames(current).includes(name) || save(appendCategory(current, name))
+  }
+
+  async function manageCategory(change: CategoryEdit, ink?: number) {
+    const next = editCategory(page.read().data, change, ink)
+    if (!next) return false
+    if (change.from === change.to) return save(next)
+    if (!await save(next, revision =>
+      editPlans(change, () => saveCategory(revision, next, change)))) return false
+    setFinished(value => value && recategorize(value, change))
+    setCategoryEdit(change)
+    return true
   }
 
   // Delayed actions (including Undo) must never write an old snapshot over
@@ -189,6 +213,8 @@ export function useFocus() {
   return {
     ...page,
     addCategory,
+    manageCategory,
+    categoryEdit,
     reclassify,
     setGoal,
     ambience,
