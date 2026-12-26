@@ -8,7 +8,7 @@
 | 每日插画 | [绘制脚本](../scripts/illustrations/README.md) 和 [49 张离线画面](../public/postcards/)，编号见 [editions.json](../src/features/postcards/editions.json) | Daybreak-notice.txt |
 | 初版风景和皮肤 | [灯塔](../src/assets/beacon.svg)、[湖畔](../src/assets/lake.svg)、[山脊](../src/assets/ridge.svg)。[八套皮肤](../src/features/skins/) 和 [页脚绘制代码](../src/components/BookplateArt.tsx) | 图形见 NOTICE，代码按 MPL-2.0 |
 | 专注提示音 | [生成脚本](../scripts/make-chime.mjs) 直接合成 [PCM 文件](../src/assets/chime.wav)。不使用外部录音 | 随源码按 MPL-2.0 |
-| 环境声 | [合成程序](../src/features/focus/ambience.ts) 在本机生成白噪音、棕噪音、细雨和海浪，不使用录音样本 | 随源码按 MPL-2.0 |
+| 环境声 | [离线录音](../src/assets/ambience/) 与[播放器](../src/features/focus/ambience.ts)。来源和处理见下表 | 录音按 CC0 1.0，来源随 Daybreak-assets.txt 分发 |
 | 说明用图 | [展示图](images/) 来自使用虚构内容的独立桌面测试，未读取个人手帐 | Daybreak-notice.txt |
 | 正文字体 | [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc)，`src/assets/notosc-ui.woff2` | [OFL-NotoSansSC.txt](../public/OFL-NotoSansSC.txt) |
 | 展示字体 | [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc)，`controls/assets/notoserif.woff2` | [OFL-NotoSerifSC.txt](../controls/assets/OFL-NotoSerifSC.txt) |
@@ -17,6 +17,17 @@
 | 农历换算 | [lunar-javascript 1.7.9](https://github.com/6tail/lunar-javascript) 派生的[农历年表](../src/features/life/yearCodes.ts) | [LICENSE-lunar.txt](../public/LICENSE-lunar.txt) |
 | 前端运行时 | [pnpm 锁文件](../pnpm-lock.yaml) 固定版本，Vite 汇总进入产物的第三方许可 | licenses.md |
 | 原生运行时 | [Cargo 锁文件](../src-tauri/Cargo.lock) 固定版本，按 Windows 和 macOS 目标列出依赖与对应文本 | [LICENSE-native.txt](../public/LICENSE-native.txt) |
+
+### 专注环境声 · Field recordings
+
+以下原录音由作者在 Freesound 按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 提供，2026-12-26 核对。取自对应页面的高质量 MP3 试听文件。节选后削减低频杂声，调整响度和峰值，转为 44.1 kHz、128 kb/s 双声道 MP3。播放器在本机首尾交叠两秒。运行时无需连接 Freesound。
+
+| 文件 | 原录音与录音者 | 起点与长度 |
+| --- | --- | --- |
+| [细雨](../src/assets/ambience/rain.mp3) | [Soft Rain in Forest Raindrops fall on leaves](https://freesound.org/people/Borgory/sounds/678435/) · Borgory | 第 43 秒起，96 秒 |
+| [海浪](../src/assets/ambience/sea.mp3) | [beach_waves.mp3](https://freesound.org/people/3bagbrew/sounds/59564/) · 3bagbrew | 第 7 秒起，100 秒 |
+| [鸟鸣](../src/assets/ambience/birds.mp3) | [Morning birds 1.WAV](https://freesound.org/people/Sandermotions/sounds/275989/) · Sandermotions | 第 1 秒起，51 秒 |
+| [炉火](../src/assets/ambience/fire.mp3) | [(binaural) fire crackling](https://freesound.org/people/yfjesse/sounds/734248/) · yfjesse | 第 34 秒起，92 秒 |
 
 [节气日期](../src/features/postcards/terms.ts) 取自香港天文台公历与农历对照表，采用 UTC+8。[放假和补班日期](../src/features/life/holidays.ts) 按国务院办公厅当年通知维护。更新时保留年份、来源及适用范围。
 

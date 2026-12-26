@@ -1,11 +1,11 @@
 import { useEffect, type CSSProperties } from 'react'
-import { AudioLines, CloudRain, Headphones, Radio, Square, Volume1, VolumeX, Waves } from 'lucide-react'
+import { Bird, CloudRain, Flame, Headphones, Square, Volume1, VolumeX, Waves } from 'lucide-react'
 import { sounds, type Sound } from './ambience'
 import type { useAmbience } from './useAmbience'
 import './sounds.css'
 
 const options = [
-  ['off', VolumeX], ['white', AudioLines], ['brown', Radio], ['rain', CloudRain], ['sea', Waves],
+  ['off', VolumeX], ['rain', CloudRain], ['sea', Waves], ['birds', Bird], ['fire', Flame],
 ] as const
 
 export function FocusSounds({ audio, visible }: { audio: ReturnType<typeof useAmbience>; visible: boolean }) {
@@ -33,7 +33,7 @@ export function FocusSounds({ audio, visible }: { audio: ReturnType<typeof useAm
     </div>
     <div className="sound-level">
       <span className="sound-state" role="status">
-        {off ? '选择环境声后可试听，开始专注时播放' : !volume ? '环境声已静音' : playing ? (preview ? '试听中' : '播放中') :
+        {off ? '选择自然录音试听，开始专注时播放' : !volume ? '环境声已静音' : audio.loading ? '正在载入…' : playing ? (preview ? '试听中' : '播放中') :
           failed ? '无法播放' : running ? '环境声未播放' : '随专注播放'}
       </span>
       {!off && <>
@@ -42,7 +42,7 @@ export function FocusSounds({ audio, visible }: { audio: ReturnType<typeof useAm
           aria-valuetext={volume + '%'} style={{ '--level': volume + '%' } as CSSProperties}
           onChange={e => change({ ...mix, volume: Number(e.currentTarget.value) })} />
         <span className="volume-value">{volume}%</span>
-        {(!running || !playing) && <button type="button" className="listen-bed" onClick={audio.listen}
+        {(!running || (!playing && !audio.loading)) && <button type="button" className="listen-bed" onClick={audio.listen}
           disabled={!canListen} aria-label={listenLabel}>
           {preview && !failed ? <Square fill="currentColor" /> : <Headphones />}{listenLabel}
         </button>}

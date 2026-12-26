@@ -15,6 +15,19 @@ export async function soundChecks({ runWindow, button, screenshot, visit }) {
       const connect = AudioNode.prototype.connect
       const contexts = new Set()
       const meters = []
+      const start = AudioBufferSourceNode.prototype.start
+      window.fieldLoops = []
+      AudioBufferSourceNode.prototype.start = function(...args) {
+        if (this.loop) {
+          const { sampleRate, numberOfChannels } = this.buffer
+          const left = this.buffer.getChannelData(0)
+          const a = Math.round(sampleRate * this.loopStart), b = Math.round(sampleRate * this.loopEnd)
+          const peak = left.reduce((n, value) => Math.max(n, Math.abs(value)), 0)
+          window.fieldLoops.push({ length: (b - a) / sampleRate, numberOfChannels, peak,
+            jump: Math.abs(left[b - 1] - left[a]) })
+        }
+        return start.apply(this, args)
+      }
       AudioNode.prototype.connect = function(...args) {
         if (args[0] === this.context.destination) {
           const meter = this.context.createAnalyser()
@@ -35,19 +48,60 @@ export async function soundChecks({ runWindow, button, screenshot, visit }) {
     await active(false)
     assert.equal(await button(p,'关闭环境声').getAttribute('aria-pressed'), 'true')
     await screenshot(p, 'sounds-off')
-    await action('白噪音')
+    await action('鸟鸣')
     await active(false)
     await action('试听 6 秒')
     await active(true)
-    for (const name of ['白噪音', '棕噪音', '海浪', '细雨']) {
+    for (const name of ['鸟鸣', '炉火', '海浪', '细雨']) {
       await action(name)
+      await active(true)
       await p.waitForFunction(() => window.measureBed().peak > .001)
       const {peak, running} = await p.evaluate(() => window.measureBed())
       assert(peak < 1 && running === 1, 'Silent, clipped or overlapping audio: ' + name)
     }
+    const loops = await p.evaluate(() => window.fieldLoops)
+    assert.equal(loops.length,4)
+    assert.deepEqual(loops.map(l => Math.round(l.length)), [49,90,98,94])
+    for (const { numberOfChannels, peak, jump } of loops) {
+      assert.equal(numberOfChannels, 2)
+      assert(peak > .02 && peak < 1 && jump < .09, JSON.stringify({ peak, jump }))
+    }
     await action('停止试听')
     await active(false)
     await p.waitForFunction(() => !window.measureBed().running)
+    // Hold the decoder open, cancel the preview, and finish it late. The
+    // stale result must neither produce sound nor replace a newer recording.
+    await p.evaluate(() => {
+      const decode = AudioContext.prototype.decodeAudioData
+      AudioContext.prototype.decodeAudioData = async function(...args) {
+        AudioContext.prototype.decodeAudioData = decode
+        const data = await decode.apply(this, args)
+        await new Promise(resolve => { window.releaseRecording = resolve })
+        return data
+      }
+    })
+    await action('试听 6 秒')
+    await p.waitForFunction(() => !!window.releaseRecording)
+    await action('停止试听')
+    await p.evaluate(() => window.releaseRecording())
+    await p.waitForFunction(() => !window.measureBed().running)
+    assert.equal(await p.evaluate(() => window.fieldLoops.length),4)
+    // A temporary local read failure is recoverable without starting a timer.
+    await p.evaluate(() => {
+      const read = window.fetch
+      window.fetch = (url, ...args) => {
+        if (String(url).endsWith('.mp3')) {
+          window.fetch = read
+          return Promise.reject(new Error('Local recording missing'))
+        }
+        return read(url, ...args)
+      }
+    })
+    await action('试听 6 秒')
+    await action('重试播放')
+    await active(true)
+    await action('停止试听')
+    await active(false)
     await volume.press('Home')
     assert(await button(p, '试听 6 秒').isDisabled())
     await volume.press('PageUp')
@@ -105,7 +159,7 @@ export async function soundChecks({ runWindow, button, screenshot, visit }) {
     }
     await action('关闭环境声')
     await active(false)
-    await action('白噪音')
+    await action('鸟鸣')
     await active(true)
     await p.reload()
     await visit(p, 'focus')
