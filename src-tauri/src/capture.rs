@@ -33,9 +33,9 @@ impl Database {
             [day],
         )?;
         if tx.execute(
-            "INSERT INTO plans(id,day,title,note) VALUES(?1,?2,?3,?4)
+            "INSERT INTO plans(id,day,title,note,category) VALUES(?1,?2,?3,?4,?5)
                        ON CONFLICT(id) DO NOTHING",
-            params![input.id.to_string(), day, title, note],
+            params![input.id.to_string(), day, title, note, input.text.category],
         )? != 1
         {
             return Err(PlanError::Stale);
@@ -148,6 +148,7 @@ mod tests {
             id: Uuid::from_u128(7),
             text: Text {
                 title: "买花".into(),
+                category: None,
                 note: "下班路上".into(),
             },
         };

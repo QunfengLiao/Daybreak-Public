@@ -7,6 +7,86 @@ const TODAY: &str = "2026-12-25";
 const NEXT: &str = "2026-12-26";
 
 #[test]
+fn categories_survive_edits_and_continuations_but_are_optional_on_old_rows() {
+    let (dir, db) = setup();
+    let conn = Connection::open(dir.path().join("plans.db")).unwrap();
+    for migration in [
+        include_str!("../migrations/001_plans.sql"),
+        include_str!("../migrations/002_pages.sql"),
+        include_str!("../migrations/003_priorities.sql"),
+        include_str!("../migrations/004_continuations.sql"),
+    ] {
+        conn.execute_batch(migration).unwrap();
+    }
+    conn.execute("INSERT INTO days(day,revision) VALUES(?1,1)", [TODAY])
+        .unwrap();
+    conn.execute(
+        "INSERT INTO plans(id,day,title,note) VALUES(?1,?2,'复习','')",
+        [Uuid::from_u128(1).to_string(), TODAY.into()],
+    )
+    .unwrap();
+    drop(conn);
+    assert_eq!(db.read(TODAY).unwrap().plans[0].category, None);
+    let save = |name: &str| {
+        Action::Save(Text {
+            title: "复习".into(),
+            note: String::new(),
+            category: Some(name.into()),
+        })
+    };
+    for bad in [" ", "语文 ", "未分类", "不\n行", "总专注"] {
+        assert_eq!(
+            db.apply(change(TODAY, 1, 1, save(bad))),
+            Err(PlanError::InvalidPage)
+        );
+    }
+    db.apply(change(TODAY, 1, 1, save("数学"))).unwrap();
+    let next = db.continue_plan(carry(TODAY, 2, 0, 2)).unwrap();
+    assert_eq!(next.plans[0].category.as_deref(), Some("数学"));
+    db.apply(change(TODAY, 2, 1, text("复习"))).unwrap();
+    assert_eq!(db.read(TODAY).unwrap().plans[0].category, None);
+    assert_eq!(db.read(NEXT).unwrap(), next);
+}
+
+#[test]
+fn invalid_categories_or_weekly_targets_do_not_replace_the_focus_page() {
+    use crate::pages::Page;
+    use serde_json::{from_value, json};
+    let (_dir, db) = setup();
+    let focus = json!({"kind":"focus","minutes":25,"sound":true,"records":[],
+        "categories":["阅读"], "active":null,
+        "goals":[{"week":"2026-12-21","minutes":60},{"week":"2026-12-21","minutes":30,"category":"阅读"}]});
+    db.save_page(0, from_value::<Page>(focus.clone()).unwrap())
+        .unwrap();
+    for (field, value) in [
+        ("categories", json!(["英语", "英语"])),
+        ("categories", json!(["超".repeat(21)])),
+        ("goals", json!([{"week":"2026-12-22","minutes":25}])),
+        ("goals", json!([{"week":"2026-12-21","minutes":10081}])),
+        (
+            "goals",
+            json!([{"week":"2026-12-21","minutes":1},{"week":"2026-12-21","minutes":2}]),
+        ),
+        (
+            "active",
+            json!({"label":"练习","remainingMs":9000,"category":" 语文"}),
+        ),
+        (
+            "records",
+            json!([{"label":"练习","elapsedMs":9000,"endedAt":20000,"category":"全部"}]),
+        ),
+    ] {
+        let mut invalid = focus.clone();
+        invalid[field] = value;
+        assert_eq!(
+            db.save_page(1, from_value::<Page>(invalid).unwrap()),
+            Err(PlanError::InvalidPage)
+        );
+    }
+    assert_eq!(db.page("focus").unwrap().revision, 1);
+}
+
+#[test]
 fn active_timer_keeps_only_a_valid_link_and_accepts_legacy_timers() {
     use crate::pages::Page;
     use serde_json::{from_value, json, to_value};
@@ -225,6 +305,7 @@ fn change(day: &str, revision: u32, id: u128, value: Action) -> Change<Action> {
 
 fn text(title: &str) -> Action {
     Action::Save(Text {
+        category: None,
         title: title.into(),
         note: "  从第 3 页接着写。\n下一行  ".into(),
     })
@@ -476,6 +557,7 @@ fn validate_local_dates_text_and_ipc_contract() {
     );
     assert_eq!(
         Text {
+            category: None,
             title: "你".repeat(121),
             note: String::new()
         }
@@ -484,6 +566,7 @@ fn validate_local_dates_text_and_ipc_contract() {
     );
     assert_eq!(
         Text {
+            category: None,
             title: "你".repeat(120),
             note: "好".repeat(1001)
         }
@@ -574,7 +657,7 @@ fn upgrade_v2_keeps_all_existing_rows_and_supports_reopen_and_continuation() {
     assert_eq!(
         conn.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        4
+        5
     );
     assert_eq!(
         conn.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0))

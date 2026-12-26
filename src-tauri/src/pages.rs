@@ -1,4 +1,4 @@
-use crate::plans::{check_day, PlanError, Result, Text};
+use crate::plans::{check_category, check_day, PlanError, Result, Text};
 use crate::storage::Database;
 use rusqlite::{params, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
@@ -10,6 +10,8 @@ pub enum Page {
     Notebook {
         font: String,
         cover: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        jacket: Option<String>,
     },
     Cycle {
         entries: Vec<Period>,
@@ -33,6 +35,10 @@ pub enum Page {
         records: Vec<Session>,
         minutes: u16,
         sound: bool,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        categories: Vec<String>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        goals: Vec<WeeklyGoal>,
     },
     Appearance {
         skin: String,
@@ -47,6 +53,8 @@ pub struct PlanDraft {
     existing: bool,
     title: String,
     note: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    category: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     original: Option<Text>,
 }
@@ -138,6 +146,8 @@ impl Event {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Timer {
     label: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    category: Option<String>,
     remaining_ms: u64,
     resumed_at: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -155,8 +165,44 @@ struct PlanSource {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Session {
     label: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    category: Option<String>,
     ended_at: u64,
     elapsed_ms: u64,
+}
+
+// Each edit takes effect on a local Monday and remains in effect until
+// superseded. A zero-minute edit ends that target without rewriting past weeks.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WeeklyGoal {
+    week: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    category: Option<String>,
+    minutes: u16,
+}
+
+fn check_schedule(categories: &[String], goals: &[WeeklyGoal]) -> Result<()> {
+    use std::collections::HashSet;
+    use time::{macros::format_description, Date, Weekday};
+    let mut names = HashSet::new();
+    for name in categories {
+        check_category(Some(name))?;
+        require(names.insert(name))?;
+    }
+    let mut keys = HashSet::new();
+    for goal in goals {
+        check_category(goal.category.as_deref())?;
+        let date = Date::parse(&goal.week, format_description!("[year]-[month]-[day]"))
+            .map_err(|_| PlanError::InvalidPage)?;
+        require(
+            date.year() > 0
+                && date.weekday() == Weekday::Monday
+                && goal.minutes <= 7 * 24 * 60
+                && keys.insert((&goal.week, &goal.category)),
+        )?;
+    }
+    Ok(())
 }
 
 #[derive(Debug, Serialize, Default)]
@@ -187,11 +233,45 @@ fn valid_label(text: &str) -> bool {
 }
 
 impl Page {
+    pub(crate) fn needs_archive_v5(&self) -> bool {
+        match self {
+            Self::Notebook { jacket, .. } => jacket.is_some(),
+            Self::Focus {
+                records,
+                categories,
+                goals,
+                ..
+            } => {
+                !categories.is_empty()
+                    || !goals.is_empty()
+                    || records.iter().any(|r| r.category.is_some())
+            }
+            _ => false,
+        }
+    }
+
     // A write's address is derived from the validated content, never from a separate key.
     pub(crate) fn key(&self) -> Result<String> {
         match self {
-            Self::Notebook { font, cover } => {
+            Self::Notebook {
+                font,
+                cover,
+                jacket,
+            } => {
                 require(matches!(&**font, "serif" | "pen" | "sans"))?;
+                if let Some(key) = jacket {
+                    require(matches!(
+                        key.as_str(),
+                        "paper"
+                            | "petal"
+                            | "coast"
+                            | "lilac"
+                            | "editorial"
+                            | "poster"
+                            | "cinema"
+                            | "forest"
+                    ))?;
+                }
                 if let Some(src) = cover {
                     check_image(src, 4_000_000)?;
                 }
@@ -218,6 +298,7 @@ impl Page {
             Self::Draft { day, draft } => {
                 check_day(day)?;
                 if let Some(d) = draft {
+                    check_category(d.category.as_deref())?;
                     // Keep invalid intermediate input recoverable, within a bounded scratch page.
                     require(
                         d.existing == d.original.is_some()
@@ -251,10 +332,14 @@ impl Page {
                 active,
                 records,
                 minutes,
+                categories,
+                goals,
                 ..
             } => {
                 require((1..=180).contains(minutes))?;
+                check_schedule(categories, goals)?;
                 if let Some(timer) = active {
+                    check_category(timer.category.as_deref())?;
                     if let Some(plan) = &timer.source {
                         check_day(&plan.day)?;
                     }
@@ -264,6 +349,7 @@ impl Page {
                     )?;
                 }
                 for session in records {
+                    check_category(session.category.as_deref())?;
                     require(
                         valid_label(&session.label)
                             && (1..=180 * 60_000).contains(&session.elapsed_ms),

@@ -27,6 +27,8 @@ pub struct Plan {
     pub id: String,
     pub title: String,
     pub note: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
     pub priority: bool,
     pub completed: bool,
 }
@@ -64,6 +66,8 @@ impl<T> Change<T> {
 pub struct Text {
     pub title: String,
     pub note: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
 }
 
 #[derive(Debug)]
@@ -84,8 +88,22 @@ pub fn check_day(day: &str) -> Result<()> {
     Ok(())
 }
 
+pub fn check_category(category: Option<&str>) -> Result<()> {
+    if let Some(name) = category {
+        if name.trim() != name
+            || matches!(name, "" | "全部" | "未分类" | "总专注")
+            || name.chars().count() > 20
+            || name.chars().any(char::is_control)
+        {
+            return Err(PlanError::InvalidPage);
+        }
+    }
+    Ok(())
+}
+
 impl Text {
     pub fn validate(&self) -> Result<(&str, &str)> {
+        check_category(self.category.as_deref())?;
         let (title, note) = (self.title.trim(), self.note.trim());
         if title.is_empty() || title.chars().count() > 120 || title.contains(['\n', '\r', '\0']) {
             return Err(PlanError::InvalidTitle);

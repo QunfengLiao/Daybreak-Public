@@ -54,6 +54,7 @@ impl Database {
         let text = Text {
             title: task.title,
             note: value.note,
+            category: task.category,
         };
         let (title, note) = text.validate()?;
         let next_id = value.next_id.to_string();
@@ -70,8 +71,8 @@ impl Database {
             [&next],
         )?;
         tx.execute(
-            "INSERT INTO plans(id,day,title,note,priority) VALUES(?1,?2,?3,?4,1)",
-            params![next_id, next, title, note],
+            "INSERT INTO plans(id,day,title,note,priority,category) VALUES(?1,?2,?3,?4,1,?5)",
+            params![next_id, next, title, note, text.category],
         )?;
         tx.execute(
             "INSERT INTO continuations(source,destination) VALUES(?1,?2)",

@@ -139,7 +139,10 @@ mod portable {
                 pages.push(page);
             }
             Ok(Archive {
-                version: if pages.iter().any(|page| {
+                version: if days.iter().any(|d| d.plans.iter().any(|p| p.category.is_some()))
+                    || pages.iter().any(Page::needs_archive_v5) {
+                    5
+                } else if pages.iter().any(|page| {
                     matches!(page, Page::Appearance { photo: Some(p), .. } if p.presentation.is_some())
                 }) {
                     4
@@ -203,7 +206,7 @@ mod portable {
             }
             let archive: Archive =
                 serde_json::from_slice(&bytes).map_err(|_| PlanError::InvalidPage)?;
-            if !matches!(archive.version, 1..=4) {
+            if !matches!(archive.version, 1..=5) {
                 return Err(PlanError::InvalidPage);
             }
             let mut conn = self.open()?;
@@ -231,18 +234,20 @@ mod portable {
                     let text = Text {
                         title: item.title,
                         note: item.note,
+                        category: item.category,
                     };
                     let (title, note) = text.validate()?;
                     tx.execute(
-                        "INSERT INTO plans(day,id,title,note,priority,completed_at)
-                        VALUES(?1,?2,?3,?4,?5,CASE WHEN ?6 THEN unixepoch() END)",
+                        "INSERT INTO plans(day,id,title,note,priority,completed_at,category)
+                        VALUES(?1,?2,?3,?4,?5,CASE WHEN ?6 THEN unixepoch() END,?7)",
                         params![
                             day.day,
                             id.to_string(),
                             title,
                             note,
                             item.priority,
-                            item.completed
+                            item.completed,
+                            text.category
                         ],
                     )?;
                 }
@@ -289,6 +294,55 @@ mod portable {
                     .transpose()
             }
         }
+    }
+
+    #[test]
+    fn categories_targets_and_jacket_round_trip_without_the_running_timer() {
+        use crate::plans::{Action, Change};
+        use serde_json::{from_value, json, to_value};
+        let temp = tempfile::tempdir().unwrap();
+        let source = Database::new(temp.path().join("a.db"));
+        let target = Database::new(temp.path().join("b.db"));
+        let day = "2026-12-21";
+        let plan = source
+            .apply(Change {
+                day: day.into(),
+                revision: 0,
+                id: uuid::Uuid::from_u128(17),
+                value: Action::Save(Text {
+                    title: "错题整理".into(),
+                    note: String::new(),
+                    category: Some("数学".into()),
+                }),
+            })
+            .unwrap();
+        let mut focus = json!({"kind":"focus","minutes":25,"sound":false,
+            "records":[{"label":"错题整理","endedAt":1798012800000u64,"elapsedMs":120000,"category":"数学"}],
+            "goals":[{"week":day,"category":"数学","minutes":90},{"week":"2026-12-28","category":"数学","minutes":0}],
+            "categories":["古诗词"],"active":{"label":"正在计时","remainingMs":70000,"category":"英语"}});
+        let book = json!({"kind":"notebook","font":"pen","jacket":"petal","cover":null});
+        source
+            .save_page(0, from_value(focus.clone()).unwrap())
+            .unwrap();
+        source
+            .save_page(0, from_value(book.clone()).unwrap())
+            .unwrap();
+        let path = temp.path().join("test.daybreak");
+        assert_eq!(source.write_archive(&path), Ok(3));
+        let exported = std::fs::read_to_string(&path).unwrap();
+        assert!(!exported.contains("正在计时"));
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&exported).unwrap()["version"],
+            5
+        );
+        assert_eq!(target.restore_archive(&path), Ok(3));
+        focus["active"] = json!(null);
+        assert_eq!(to_value(target.page("focus").unwrap().page).unwrap(), focus);
+        assert_eq!(
+            to_value(target.page("notebook").unwrap().page).unwrap(),
+            book
+        );
+        assert_eq!(target.read(day).unwrap().plans, plan.plans);
     }
 
     #[test]
@@ -440,6 +494,7 @@ mod portable {
             id: uuid::Uuid::from_u128(5),
             value: Action::Save(Text {
                 title: "画画".into(),
+                category: None,
                 note: "".into(),
             }),
         })

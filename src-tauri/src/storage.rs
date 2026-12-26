@@ -45,7 +45,7 @@ impl Database {
         let mut conn = Connection::open(&self.path)?;
         conn.busy_timeout(Duration::from_secs(3))?;
         conn.pragma_update(None, "foreign_keys", true)?;
-        if version(&conn)? < 4 {
+        if version(&conn)? < 5 {
             let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
             if version(&tx)? == 0 {
                 tx.execute_batch(include_str!("../migrations/001_plans.sql"))?;
@@ -58,6 +58,9 @@ impl Database {
             }
             if version(&tx)? == 3 {
                 tx.execute_batch(include_str!("../migrations/004_continuations.sql"))?;
+            }
+            if version(&tx)? == 4 {
+                tx.execute_batch(include_str!("../migrations/005_plan_categories.sql"))?;
             }
             tx.commit()?;
         }
@@ -104,10 +107,10 @@ impl Database {
             Action::Save(text) => {
                 let (title, note) = text.validate()?;
                 tx.execute(
-                    "INSERT INTO plans(id, day, title, note) VALUES (?1,?2,?3,?4)
-                     ON CONFLICT(id) DO UPDATE SET title=excluded.title, note=excluded.note, updated_at=unixepoch()
+                    "INSERT INTO plans(id, day, title, note, category) VALUES (?1,?2,?3,?4,?5)
+                     ON CONFLICT(id) DO UPDATE SET title=excluded.title, note=excluded.note, category=excluded.category, updated_at=unixepoch()
                      WHERE plans.day=excluded.day",
-                    params![id,day,title,note],
+                    params![id,day,title,note,text.category],
                 )?
             }
             Action::Remove => {
@@ -174,7 +177,7 @@ impl Database {
 
 fn version(conn: &Connection) -> Result<u32> {
     let value: u32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if value > 4 {
+    if value > 5 {
         return Err(PlanError::NewerDatabase);
     }
     Ok(value)
@@ -188,7 +191,7 @@ pub(crate) fn snapshot(conn: &Connection, day: &str) -> Result<Day> {
         .optional()?
         .unwrap_or(0);
     let mut query = conn.prepare(
-        "SELECT id, title, note, priority, completed_at IS NOT NULL FROM plans
+        "SELECT id, title, note, priority, completed_at IS NOT NULL, category FROM plans
          WHERE day=?1 ORDER BY priority DESC, completed_at IS NOT NULL, position",
     )?;
     let plans = query
@@ -199,6 +202,7 @@ pub(crate) fn snapshot(conn: &Connection, day: &str) -> Result<Day> {
                 note: row.get(2)?,
                 priority: row.get(3)?,
                 completed: row.get(4)?,
+                category: row.get(5)?,
             })
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;

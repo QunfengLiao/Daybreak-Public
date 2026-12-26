@@ -162,6 +162,7 @@ mod tests {
                 revision: 0,
                 id: uuid::Uuid::from_u128(1),
                 value: Action::Save(Text {
+                    category: None,
                     title: "照常写计划".into(),
                     note: String::new(),
                 }),
