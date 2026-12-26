@@ -869,6 +869,9 @@ await session(async p => {
   }
   await p.setViewportSize({width:1060,height:800})
   await button(p,'专注记录').click()
+  // The simulated 58 minutes can span midnight. Count the entire session
+  // history here, including records correctly grouped under the next day.
+  await choose(p,'按日期查看专注','全部日期')
   await p.locator('.record-row').first().waitFor()
   assert.equal(await p.locator('.record-row').count(),8)
   await p.locator('.stats-scroll').evaluate(el=>el.scrollTop=el.scrollHeight)
