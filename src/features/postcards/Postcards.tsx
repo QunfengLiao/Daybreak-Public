@@ -8,6 +8,7 @@ import {
   classic, dailyPhoto, drawings, forgetPhoto, nextPhotos, selection, withSkin, type Gallery, type Print, type Shelf,
 } from './gallery'
 import { addPicture, cachedPictures, fetchPrint, legacyChoice, loadGallery, removePicture, saveGallery } from './cache'
+import { removeGroup, saveGroup, setWeek, type PrintGroup } from './groups'
 
 const albumLimit = 24
 
@@ -17,11 +18,16 @@ type Postcards = Shelf & {
   activatePhoto: () => void
   downloading: boolean
   cached: number
+  adding: boolean
   retry: () => void
   change: (day: string, mode: Gallery['mode'], id?: string) => void
   remember: (day: string, id: string, manual?: boolean) => void
   favorite: (day: string, id: string) => void
-  add: (files: File[]) => Promise<void>
+  add: (files: File[]) => Promise<Print[]>
+  arrange: (day: string, id?: string) => void
+  follow: (day: string) => void
+  saveGroup: (group: PrintGroup) => void
+  deleteGroup: (id: string) => void
   remove: (id: string) => Promise<void>
   current: (day: string) => Print
   visit: (day: string) => void
@@ -50,6 +56,8 @@ export default function PostcardProvider({ children, photo, today, selected, eve
   const state = withSkin(saved, today, !!photo?.presentation, previewCard)
   const [extra, setExtra] = useState<Print[]>([])
   const [ready, setReady] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const importing = useRef(false)
   const [downloading, setDownloading] = useState(false)
   const [round, setRound] = useState(0)
   const stored = useRef(new Set<string>())
@@ -129,12 +137,24 @@ export default function PostcardProvider({ children, photo, today, selected, eve
     })
   }, [])
 
+  function follow(day: string) {
+    update(old => {
+      const history = { ...old.history }
+      delete history[day]
+      return { ...old, history, choices: { ...old.choices, [day]: '' } }
+    })
+  }
+
   function change(day: string, mode: Gallery['mode'], id?: string) {
     update(old => {
       const choices = { ...old.choices, [day]: '' } // explicitly opt out of a legacy per-day override
       const history = { ...old.history }
       delete history[day]
-      return { ...old, mode, choices, history, skinRule: false, fixed: mode === 'fixed' ? id : old.fixed }
+      const rotation = mode === 'daily' && id ? { id, from: day } : undefined
+      return {
+        ...setWeek(old, day), mode, choices, history, rotation,
+        skinRule: false, fixed: mode === 'fixed' ? id : old.fixed,
+      }
     })
   }
 
@@ -148,6 +168,18 @@ export default function PostcardProvider({ children, photo, today, selected, eve
   }
 
   async function add(files: File[]) {
+    if (!ready || importing.current) return []
+    importing.current = true
+    setAdding(true)
+    try {
+      return await importPhotos(files)
+    } finally {
+      importing.current = false
+      setAdding(false)
+    }
+  }
+
+  async function importPhotos(files: File[]) {
     const successes: Print[] = []
     let message = ''
     for (const file of files) {
@@ -172,6 +204,7 @@ export default function PostcardProvider({ children, photo, today, selected, eve
       setExtra(rows => [...rows, ...successes])
       toast.success('已加入 ' + successes.length + ' 张照片' + (message ? ' · ' + message : ''))
     } else if (message) toast.error(message)
+    return successes
   }
 
   async function remove(id: string) {
@@ -191,7 +224,11 @@ export default function PostcardProvider({ children, photo, today, selected, eve
   const cached = nextPhotos(today).filter(p => available.has(p.id)).length
   const current = (day: string) => selection(shelf, day, legacyChoice(day))
   return <Context.Provider value={{
-    ...shelf, current, ready, downloading, cached, retry, change, remember, favorite, add, remove, visit,
+    ...shelf, current, ready, adding, downloading, cached, retry, change, remember, favorite, add, remove, visit,
+    arrange: (day, id) => update(old => setWeek(old, day, id)),
+    follow,
+    saveGroup: group => update(old => saveGroup(old, group)),
+    deleteGroup: id => update(old => removeGroup(old, id)),
     previewing, activatePhoto: () => update(old => ({ ...old, skinRule: today })),
   }}>{children}</Context.Provider>
 }

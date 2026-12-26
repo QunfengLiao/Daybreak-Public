@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
+import { groupChecks } from './group-test.mjs'
 
 export async function postcardChecks({ runWindow, button, screenshot }) {
   await runWindow(async p => {
@@ -96,4 +97,5 @@ export async function postcardChecks({ runWindow, button, screenshot }) {
       } finally { await p.context().setOffline(false) }
     }
   })
+  await groupChecks({ runWindow, button, screenshot })
 }

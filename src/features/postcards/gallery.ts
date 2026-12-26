@@ -3,6 +3,7 @@ import { festival } from '../life/lunar'
 import { shift } from '../plans/calendar'
 import type { Photo } from '../skins/appearance'
 import { solarTerm } from './terms'
+import { assignedSeries, removeMember, type GroupSettings } from './groups'
 import editions from './editions.json'
 import photography from './photography.json'
 import beacon from '../../assets/beacon.svg'
@@ -21,7 +22,7 @@ export type Print = {
   position?: Photo
 }
 
-export type Gallery = {
+export type Gallery = GroupSettings & {
   mode: 'auto' | 'daily' | 'online' | 'album' | 'fixed'
   fixed?: string
   // A skin can temporarily take over today's picture. Keep the underlying
@@ -41,6 +42,8 @@ export function withSkin(state: Gallery, today: string, active: boolean, preview
   return {
     ...state,
     mode: 'auto',
+    // A temporary preview must also work on a week with an explicit series.
+    weeks: preview ? undefined : state.weeks,
     choices: replaceToday ? { ...state.choices, [today]: '' } : state.choices,
   }
 }
@@ -67,14 +70,18 @@ const celebration: Record<string, number> = {
   元旦: 48, 除夕: 45, 春节: 45, 元宵节: 14, 情人节: 44, 七夕: 44, 端午节: 38,
   中秋节: 46, 重阳节: 15, 腊八节: 28, 儿童节: 6, 劳动节: 1, 国庆节: 7, 圣诞节: 47,
 }
-export function dailyArt(day: string, events: Occasion[] = []) {
+export function dailyPick(day: string, events: Occasion[] = []): { print: Print; reason?: string } {
   // Only a local match; do not put a person's name or date in the public illustration.
-  if (events.some(e => e.mode === 'birthday' && describe(e, day).days === 0)) return art(43)
-  if (events.some(e => e.mode === 'annual' && describe(e, day).days === 0)) return art(44)
+  if (events.some(e => e.mode === 'birthday' && describe(e, day).days === 0)) return { print: art(43), reason: '特别日' }
+  if (events.some(e => e.mode === 'annual' && describe(e, day).days === 0)) return { print: art(44), reason: '特别日' }
   const holiday = festival(day).split(' · ')[0]
-  if (celebration[holiday]) return art(celebration[holiday])
+  if (celebration[holiday]) return { print: art(celebration[holiday]), reason: holiday }
   const term = solarTerm(day)
-  return term ? art(term.number) : weekly[index(day, weekly.length)]
+  return term ? { print: art(term.number), reason: term.name } : { print: weekly[index(day, weekly.length)] }
+}
+
+export function dailyArt(day: string, events: Occasion[] = []) {
+  return dailyPick(day, events).print
 }
 
 export type Shelf = {
@@ -88,6 +95,9 @@ export type Shelf = {
 
 export function scheduledId(shelf: Shelf, day: string) {
   const { state, album, skin } = shelf
+  if (state.mode === 'auto' && skin && state.skinRule === day) return skin.id
+  const assigned = assignedSeries(shelf, day)
+  if (assigned) return assigned.print.id
   if (state.mode === 'fixed' && state.fixed) return state.fixed
   if (state.mode === 'online') return dailyPhoto(day).id
   if (state.mode === 'album' && album.length) return album[index(day, album.length)].id
@@ -118,6 +128,13 @@ export function reel(shelf: Shelf, day: string, current: Print) {
   const { available, skin, album, state } = shelf
   const daily = dailyArt(day, shelf.events)
   const first = available.get(scheduledId(shelf, day)) || daily
+  const assigned = assignedSeries(shelf, day)
+  if (assigned) {
+    const { prints } = assigned.series
+    const at = prints.indexOf(first)
+    // Flip through the scheduled collection in order, starting on today's print.
+    return unique([...prints.slice(at), ...prints.slice(0, at), current])
+  }
   const series = state.mode === 'album' ? album : state.mode === 'online'
     ? nextPhotos(day).map(p => available.get(p.id))
     : chapter(day)
@@ -129,7 +146,7 @@ export function forgetPhoto(state: Gallery, id: string): Gallery {
   const favorites = { ...state.favorites }
   delete favorites[id]
   return {
-    ...state, favorites, choices: without(state.choices), history: without(state.history),
+    ...removeMember(state, id), favorites, choices: without(state.choices), history: without(state.history),
     ...(state.fixed === id ? { fixed: undefined, mode: 'daily' as const } : {}),
   }
 }

@@ -49,7 +49,7 @@ Daybreak 是一本可离线使用的每日手帐。桌面端用 React 和 TypeSc
 | [journal/](src/features/journal/) | `JournalPage.tsx` 编辑正文、照片和自动保存，`JournalIndex.tsx` 查找历史日记 | `src/platform/pages.ts`、`src/platform/notebook.ts`、`pages.rs` |
 | [life/](src/features/life/) | `LifePage.tsx` 和 `OccasionEditor.tsx` 管重要日子，`dates.ts`、`lunar.ts`、`holidays.ts` 管日期与调休，`CycleDialog.tsx` 管个人记录 | `pages.rs`、`privacy.rs`。月历展示另看 `src/components/Calendar.tsx` |
 | [notebook/](src/features/notebook/) | `Notebook.tsx` 组织年度手帐、周回顾、备份和更新。`BookCover.tsx` 管封面，`Places.tsx` 管常用入口，`DeviceBackup.tsx` 管本机备份 | `archive.rs` 处理年册与备份文件，`backup.rs` 管自动备份，`places.rs` 管常用路径 |
-| [postcards/](src/features/postcards/) | `gallery.ts` 管选图，`Album.tsx` 管相册，`cache.ts` 管缓存，`photography.json` 记录摄影来源 | 计划页相框在 [plans/Postcard.tsx](src/features/plans/Postcard.tsx)，下载校验在 `photography.rs` |
+| [postcards/](src/features/postcards/) | `gallery.ts` 管选图，`groups.ts` 和 `week.ts` 管分组及按周安排，`Album.tsx`、`Collection.tsx` 和 `GroupEditor.tsx` 管浏览与编辑，`cache.ts` 管缓存 | 计划页相框在 [plans/Postcard.tsx](src/features/plans/Postcard.tsx)，摄影来源见 `photography.json`，下载校验在 `photography.rs` |
 | [share/](src/features/share/) | `Studio.tsx` 编辑日签，`paint.ts` 与 `lettering.ts` 绘制和排版，`export.ts` 导出 | `poster.rs` 校验并保存 PNG。测试默认隐私、分页、取消和同名文件 |
 | [skins/](src/features/skins/) | `SkinStudio.tsx` 编辑皮肤，`PhotoCrop.tsx` 裁切照片，`appearance.ts` 管外观设置 | `src/App.tsx` 应用主题，`pages.rs` 校验保存内容 |
 

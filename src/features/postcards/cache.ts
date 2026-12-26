@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { readPhoto } from '../skins/appearance'
 import { emptyGallery, photoIndex, type Gallery, type Print } from './gallery'
+import { readGroups } from './groups'
 
 const preferenceKey = 'daybreak.gallery.v1'
 const media = 'pictures'
@@ -13,7 +14,7 @@ export function loadGallery(): Gallery {
       if (!record || typeof record !== 'object' || !Object.values(record).every(v => typeof v === 'string'))
         return emptyGallery
     }
-    return state
+    return { ...state, ...readGroups(state) }
   } catch {
     return emptyGallery
   }

@@ -1,31 +1,27 @@
-import { useState, type ReactNode } from 'react'
-import { Check, ChevronDown, Heart, ImagePlus, LockKeyhole, Pin, RefreshCw, Trash2 } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Check, ChevronDown, Heart, RotateCcw, LockKeyhole, Pin, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '../../../controls/src/components/ui/fields'
 import { PaperPage } from '../../../controls/src/components/ui/layers'
 import { usePostcards } from './Postcards'
-import { chapter, classic, dailyArt, dailyPhoto, drawings, type Gallery, type Print, unique } from './gallery'
+import { dailyPhoto, type Gallery, type Print } from './gallery'
+import { legacyChoice } from './cache'
+import { AddPhotos, Thumb } from './PrintTiles'
+import { Collection, WeekLinks } from './Collection'
+import { assignedSeries, seriesFor } from './groups'
+import type { WeekInfo } from './week'
 
 const modes = { auto: '每日精选', daily: '每日精选', online: '每日摄影', album: '我的相册', fixed: '固定图片' }
 const tabs = ['选图', '换图方式', '收藏', '年册'] as const
 type Tab = typeof tabs[number]
 
-function Thumb({ print, onClick, children, selected }: {
-  print: Print; onClick: () => void; children?: ReactNode; selected?: boolean
-}) {
-  return <button type="button" className="print-thumb" onClick={onClick} aria-pressed={selected}>
-    <img alt="" src={print.src} loading="lazy" />
-    <span>{children || print.title}</span>
-    {selected && <Check aria-hidden />}
-  </button>
-}
-
 function Sources({ day, print }: { day: string; print: Print }) {
   const shelf = usePostcards()
   const { state, skin, album, downloading, cached, available, ready } = shelf
-  const [busy, setBusy] = useState(false)
+  const arrangement = assignedSeries(shelf, day)
+  const rotation = state.mode === 'daily' && state.rotation && seriesFor(shelf, state.rotation.id)
   const [confirm, setConfirm] = useState('')
-  const active = state.mode === 'auto' ? (skin ? 'fixed' : 'daily') : state.mode
+  const active = rotation ? 'group' : state.mode === 'auto' ? (skin ? 'fixed' : 'daily') : state.mode
   const fixed = (state.mode === 'auto' ? skin : available.get(state.fixed || '')) || print
   const mode = (id: Exclude<Gallery['mode'], 'auto'>, hint: string) => (
     <button aria-pressed={id === active} disabled={!ready || (id === 'album' && !album.length)}
@@ -36,12 +32,21 @@ function Sources({ day, print }: { day: string; print: Print }) {
   )
 
   return <div className="print-sources">
+    {arrangement?.once && <p className="source-hint">这周已安排「{arrangement.series.name}」。切换默认方式会取消这周的安排，保留其他周的单独安排。</p>}
     <div className="print-modes">
       {mode('daily', '每周一个故事，离线可用')}
       {mode('online', '联网取景，预存七天')}
       {mode('album', album.length ? '每天轮换一张自己的照片' : '先在下方添加照片')}
       {mode('fixed', '一直用「' + (active === 'fixed' ? fixed : print).title + '」')}
     </div>
+    {!!state.groups?.length && <div className="continuous">
+      <strong>每天轮换我的分组</strong>
+      {state.groups.map(g => <button key={g.id} aria-pressed={!!rotation && g.id === rotation.id}
+        disabled={!ready || !seriesFor(shelf, g.id)} onClick={() => shelf.change(day, 'daily', g.id)}>
+        <span>{g.name}</span><small>{g.ids.length} 张</small>
+        {rotation && g.id === rotation.id && <Check />}
+      </button>)}
+    </div>}
     <p className="source-hint">「每日摄影」从 Flickr 轮换 56 张精选 CC0 照片。联网时预存一周，没有缓存时先看本地插画。</p>
     {state.mode === 'online' && (
       <div className="print-status">
@@ -51,19 +56,12 @@ function Sources({ day, print }: { day: string; print: Print }) {
     )}
     <div className="album-add">
       <strong>我的相册 <small>{album.length} / 24</small></strong>
-      <label aria-disabled={busy || !ready || album.length >= 24} className="file-pick">
-        <ImagePlus />{busy ? '正在添加' : '添加照片'}
-        <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy || !ready || album.length >= 24}
-          onChange={async e => {
-            const files = Array.from(e.currentTarget.files || [])
-            e.currentTarget.value = ''
-            if (!files.length) return
-            setBusy(true)
-            try { await shelf.add(files) } finally { setBusy(false) }
-          }} />
-      </label>
+      <AddPhotos />
     </div>
-    <p className="source-hint"><LockKeyhole />照片只留在这台设备，不随手帐备份导出。分享前需要另选。</p>
+    <p className="source-hint"><LockKeyhole />相册和分组只留在这台设备，不随手帐备份导出。分享前需要另选照片。</p>
+    {confirm && state.groups?.some(g => g.ids.includes(confirm)) && <p className="source-hint" role="status">
+      这张照片也会从分组中移除。{state.groups.some(g => g.ids.length === 1 && g.ids[0] === confirm) && '只含这张照片的分组会一并删除。'}
+    </p>}
     {album.length > 0 && <div className="print-grid">
       {album.map((item, i) => <div key={item.id} className="album-entry">
         <Thumb print={item} onClick={() => shelf.remember(day, item.id, true)} selected={item.id === print.id}>
@@ -79,37 +77,32 @@ function Sources({ day, print }: { day: string; print: Print }) {
   </div>
 }
 
-export default function Album({ day, print }: { day: string; print: Print }) {
+type Props = { day: string; print: Print; weeks: WeekInfo[] }
+
+export default function Album({ day, print, weeks, view, browse }: Props & {
+  view: string | null; browse: (value: string | null) => void
+}) {
+  return <PaperPage title="明信片册" description="选择当天的图片，查看每周安排，或编辑自己的分组。" closeLabel="关闭明信片册"
+    contentClassName="print-album" open={view !== null} onOpenChange={v => browse(v ? '' : null)}
+    trigger={<button className="print-name" aria-label="打开明信片册" title={print.title + ' · 查看明信片与换图方式'}>
+      <span aria-live="polite">{print.title}</span><ChevronDown />
+    </button>}>
+    {view !== null && <Pages day={day} print={print} weeks={weeks} start={view} close={() => browse(null)} />}
+  </PaperPage>
+}
+
+function Pages({ day, print, weeks, start, close }: Props & { start: string; close: () => void }) {
   const shelf = usePostcards()
-  const { state, available, skin, album, today } = shelf
-  const [open, setOpen] = useState(false)
-  const [tab, setTab] = useState<Tab>('选图')
-  const [year, setYear] = useState(today.slice(0, 4))
-  const [show, setShow] = useState('')
+  const { state, available, skin, today } = shelf
+  const [tab, setTab] = useState<Tab>(start === 'modes' ? '换图方式' : '选图')
+  const [year, setYear] = useState((day > today ? today : day).slice(0, 4))
+  const [show, setShow] = useState(start === 'modes' ? '' : start)
+  const scroll = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { scroll.current?.scrollTo({top: 0, behavior: 'instant'}) }, [show, tab])
   const liked = !!state.favorites[print.id]
   const pinned = (state.mode === 'fixed' && state.fixed === print.id) || (state.mode === 'auto' && skin?.id === print.id)
-  const todayPick = dailyArt(day, shelf.events)
+  const manual = !!(state.choices[day] ?? legacyChoice(day))
   function choose(p: Print) { shelf.remember(day, p.id, true) }
-
-  function collection() {
-    const week = chapter(day)
-    const list = unique([todayPick, ...week, ...classic, ...drawings, skin, ...album,
-      ...Array.from(available.values()).filter(p => p.author)])
-    const chapters = [...new Set(list.map(p => p.chapter))]
-    const visible = show ? list.filter(p => p.chapter === show) : list
-    return <>
-      <div className="print-index">
-        <strong>{show || '全部明信片'}</strong>
-        <select aria-label="选择明信片系列" value={show} onChange={e => setShow(e.target.value)}>
-          <option value="">全部系列</option>
-          {chapters.map(name => <option key={name}>{name}</option>)}
-        </select>
-      </div>
-      <div className="print-grid">
-        {visible.map(p => <Thumb key={p.id} print={p} selected={p.id === print.id} onClick={() => choose(p)} />)}
-      </div>
-    </>
-  }
 
   function annual() {
     const entries = Object.entries(state.history)
@@ -127,7 +120,7 @@ export default function Album({ day, print }: { day: string; print: Print }) {
       <div className="print-grid">
         {visible.map(([date, id]) => {
           const p = available.get(id)!
-          return <Thumb key={date} print={p} onClick={() => { setOpen(false); shelf.visit(date) }}>
+          return <Thumb key={date} print={p} onClick={() => { close(); shelf.visit(date) }}>
             {date.slice(5).replace('-', '/')} · {p.title}
           </Thumb>
         })}
@@ -143,15 +136,8 @@ export default function Album({ day, print }: { day: string; print: Print }) {
       </div>
   }
 
-  return <PaperPage title="明信片册" description="挑选这一天的画面，或设置以后每天的换图方式。" closeLabel="关闭明信片册"
-    contentClassName="print-album" open={open} onOpenChange={v => {
-      setOpen(v)
-      if (v) { setTab('选图'); setYear(day > today ? today.slice(0, 4) : day.slice(0, 4)); setShow('') }
-    }}
-    trigger={<button className="print-name" aria-label="打开明信片册" title={print.title + ' · 查看明信片与换图方式'}>
-      <span aria-live="polite">{print.title}</span><ChevronDown />
-    </button>}>
-    {open && <>
+  return <div className="album-spread">
+    <aside className="album-overview">
       <div className="album-intro">
         <img src={print.src} alt={print.title} />
         <div className="album-letter">
@@ -168,21 +154,27 @@ export default function Album({ day, print }: { day: string; print: Print }) {
               <Heart fill={liked ? 'currentColor' : 'none'} />{liked ? '已收藏' : '收藏'}
             </Button>
             <Button variant="ghost" aria-pressed={pinned}
-              onClick={() => shelf.change(day, pinned ? 'daily' : 'fixed', print.id)}>
+              onClick={() => shelf.change(day, pinned ? 'daily' : 'fixed', pinned ? undefined : print.id)}>
               <Pin />{pinned ? '取消固定' : '固定这张'}
             </Button>
           </div>
+          {manual && <button className="restore-print" onClick={() => shelf.follow(day)}>
+            <RotateCcw />恢复当天安排
+          </button>}
         </div>
       </div>
+      <WeekLinks weeks={weeks} show={tab === '选图' ? show : ''} select={id => { setShow(id); setTab('选图') }} />
+    </aside>
+    <div className="album-browser">
       <nav aria-label="明信片分类" className="print-tabs">{tabs.map(t =>
         <button key={t} aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>
       )}</nav>
-      <div className="album-scroll" key={tab}>
-        {tab === '选图' && collection()}
+      <div className="album-scroll" key={tab} ref={scroll}>
+        {tab === '选图' && <Collection day={day} print={print} weeks={weeks} show={show} select={setShow} />}
         {tab === '换图方式' && <Sources day={day} print={print} />}
         {tab === '收藏' && favorites()}
         {tab === '年册' && annual()}
       </div>
-    </>}
-  </PaperPage>
+    </div>
+  </div>
 }
