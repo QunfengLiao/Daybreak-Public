@@ -29,6 +29,8 @@ pub enum Page {
     },
     Life {
         events: Vec<Event>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        important: Option<Uuid>,
     },
     Focus {
         active: Option<Timer>,
@@ -233,6 +235,16 @@ fn valid_label(text: &str) -> bool {
 }
 
 impl Page {
+    pub(crate) fn needs_archive_v6(&self) -> bool {
+        matches!(
+            self,
+            Self::Life {
+                important: Some(_),
+                ..
+            }
+        )
+    }
+
     pub(crate) fn needs_archive_v5(&self) -> bool {
         match self {
             Self::Notebook { jacket, .. } => jacket.is_some(),
@@ -320,11 +332,14 @@ impl Page {
                 require(body.chars().count() <= 50_000 && !body.contains('\0'))?;
                 Ok(format!("journal:{day}"))
             }
-            Self::Life { events } => {
+            Self::Life { events, important } => {
                 let mut ids = std::collections::HashSet::new();
                 for item in events {
                     item.validate()?;
                     require(ids.insert(item.id))?;
+                }
+                if let Some(id) = important {
+                    require(ids.contains(id))?;
                 }
                 Ok("life".into())
             }

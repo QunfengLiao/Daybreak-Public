@@ -35,7 +35,7 @@ const sections = [
   ['plans', '日程', ListChecks, '安排每日计划'],
   ['focus', '心流', Timer, '专注计时与环境声'],
   ['journal', '手记', BookOpen, '写日记与收集照片'],
-  ['life', '岁时', CalendarHeart, '重要日子与提醒'],
+  ['life', '岁时', CalendarHeart, '日子与提醒'],
 ] as const
 type Section = (typeof sections)[number][0]
 
@@ -327,7 +327,7 @@ export default function App() {
             hasDraft={planner.hasDraft || !!clock.active || !!life.editing || dirty.length > 0}
             updateBlock={
               clock.active ? '请先结束本次专注，再重启更新。'
-                : life.editing ? '请先保存或取消正在编辑的重要日子。'
+                : life.editing ? '请先保存或取消正在编辑的日子。'
                 : dirty.length ? '请等日记保存完成后再更新。'
                 : Object.values(planner.statuses).some((s) => s === 'failed' || s === 'conflict')
                   ? '有计划草稿未能保存，请先处理。'

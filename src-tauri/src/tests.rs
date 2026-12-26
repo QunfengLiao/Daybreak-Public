@@ -657,7 +657,7 @@ fn upgrade_v2_keeps_all_existing_rows_and_supports_reopen_and_continuation() {
     assert_eq!(
         conn.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        5
+        6
     );
     assert_eq!(
         conn.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0))

@@ -20,7 +20,7 @@
 @media(min-width:821px) and (min-height:660px) {
   .life-page:has(.life-main) { height:100%; grid-template-rows:minmax(0,1fr) auto }
   .life-index { display:flex; flex-direction:column; min-height:0 }
-  .life-list { min-height:0; overflow:auto; margin-inline:-4px; padding-inline:4px }
+  .life-list { min-height:0; overflow:auto; padding-inline:2px }
   .life-list > button:focus-visible { outline-offset:-2px }
 }
 .life-page .life-add-mobile { display: none }
@@ -80,8 +80,9 @@
 .memory-feature .memory-count b { font-size: clamp(36px, 5.6vh, 55px) }
 .memory-row {
   display: grid; grid-template-columns: 30% 1fr; gap: clamp(12px,1.5vw,22px); align-items: center;
-  padding: clamp(14px, 2.5vh, 26px) 8px;
+  padding: clamp(10px, 1.8vh, 22px) 8px;
 }
+.memory-entry:not(.featured) .memory-actions { display: grid; place-items: center; gap: 4px }
 .memory-row .memory-image { aspect-ratio: 1.15; border-radius: 5px }
 .memory-row .memory-text { gap: 4px }
 @media (hover:hover) {
@@ -112,7 +113,19 @@
   border-bottom: 2px solid var(--accent); border-radius: 0
 }
 .event-types .segment[aria-checked=true] { color: var(--accent); font-weight: 650 }
-.event-name { display: block; font-size: 13px; color: var(--muted); margin-bottom: 2px }
+.event-name { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); margin-top: -8px }
+.event-name + .event-hint { overflow-wrap: anywhere }
+.life-page .important-mark {
+  color: var(--muted); font-size: 13px; font-weight: 520; gap: 6px; flex: none; padding-inline: 7px;
+}
+.life-page .important-mark svg { width: 17px; height: 17px }
+.life-page .important-mark[aria-pressed=true] { color: var(--clay) }
+.life-page .important-mark[aria-pressed=true] svg { fill: currentColor }
+.life-page .memory-entry .important-mark { width: 38px; min-height: 40px; padding: 0 }
+.life-page .important-mark:focus-visible { outline-offset: -2px }
+@media (hover:hover) {
+  .life-page .important-mark:enabled:hover { color: var(--clay); background: var(--wash) }
+}
 .occasion-editor #event-title {
   --writing: var(--font-serif); font-size: clamp(20px,2.3vw,26px); font-weight: 630;
   border: 0; border-bottom: 1px solid var(--edge); border-radius: 0; box-shadow: none;

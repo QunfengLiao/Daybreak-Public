@@ -139,7 +139,9 @@ mod portable {
                 pages.push(page);
             }
             Ok(Archive {
-                version: if days.iter().any(|d| d.plans.iter().any(|p| p.category.is_some()))
+                version: if pages.iter().any(Page::needs_archive_v6) {
+                    6
+                } else if days.iter().any(|d| d.plans.iter().any(|p| p.category.is_some()))
                     || pages.iter().any(Page::needs_archive_v5) {
                     5
                 } else if pages.iter().any(|page| {
@@ -206,7 +208,7 @@ mod portable {
             }
             let archive: Archive =
                 serde_json::from_slice(&bytes).map_err(|_| PlanError::InvalidPage)?;
-            if !matches!(archive.version, 1..=5) {
+            if !matches!(archive.version, 1..=6) {
                 return Err(PlanError::InvalidPage);
             }
             let mut conn = self.open()?;
@@ -294,6 +296,40 @@ mod portable {
                     .transpose()
             }
         }
+    }
+
+    #[test]
+    fn only_an_existing_occasion_can_be_starred_and_restored() {
+        use serde_json::{from_value, json, to_value};
+        let temp = tempfile::tempdir().unwrap();
+        let source = Database::new(temp.path().join("source.db"));
+        let target = Database::new(temp.path().join("target.db"));
+        let id = uuid::Uuid::from_u128(1);
+        let other = uuid::Uuid::from_u128(2);
+        let life = json!({"kind":"life","important":id,"events":[
+            {"id":id,"title":"星空","mode":"since","date":"2026-12-25","remind":-1},
+            {"id":other,"title":"见面","mode":"until","date":"2027-02-03","remind":3}
+        ]});
+        source
+            .save_page(0, from_value(life.clone()).unwrap())
+            .unwrap();
+        let mut invalid = life.clone();
+        invalid["important"] = json!([id, other]);
+        assert!(from_value::<Page>(invalid.clone()).is_err());
+        invalid["important"] = json!(uuid::Uuid::from_u128(3));
+        assert_eq!(
+            source.save_page(1, from_value(invalid).unwrap()),
+            Err(PlanError::InvalidPage)
+        );
+        let path = temp.path().join("choice.daybreak");
+        assert_eq!(source.write_archive(&path), Ok(1));
+        let raw = std::fs::read(&path).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&raw).unwrap()["version"],
+            6
+        );
+        assert_eq!(target.restore_archive(&path), Ok(1));
+        assert_eq!(to_value(target.page("life").unwrap().page).unwrap(), life);
     }
 
     #[test]

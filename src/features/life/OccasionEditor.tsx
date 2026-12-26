@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
-import { Bell, CalendarCheck, Camera, Trash2 } from 'lucide-react'
+import { Bell, CalendarCheck, Camera, Star, Trash2 } from 'lucide-react'
 import { Button, Input, Segmented } from '../../../controls/src/components/ui/fields'
 import { SelectField } from '../../../controls/src/components/ui/layers'
 import PhotoCrop from '../skins/PhotoCrop'
@@ -204,6 +204,8 @@ export default function OccasionEditor({ item, today, book }: { item: Draft; tod
   const [reading, setReading] = useState(false)
   const [removing, setRemoving] = useState(false)
   const existing = book.events.some((e) => e.id === id)
+  const current = book.events.find(e => e.id === book.data.important)
+  const starred = item.starred ?? (current?.id === id)
   const disabled = !book.ready || book.busy || reading
   const date = item.date || today
   const annual = repeats(mode)
@@ -351,6 +353,7 @@ export default function OccasionEditor({ item, today, book }: { item: Draft; tod
           <div className="event-confirm">
             <h2>删除「{title}」？</h2>
             <p>这条记录和附带的照片副本会从手帐中移除。</p>
+            {current?.id === id && <p>删除后将不再指定重要日。</p>}
             <div className="life-actions">
               <Button autoFocus variant="ghost" onClick={() => setRemoving(false)}>
                 取消
@@ -390,9 +393,16 @@ export default function OccasionEditor({ item, today, book }: { item: Draft; tod
               disabled={disabled}
               onChange={changeMode}
             />
-            <label className="event-name" htmlFor="event-title">
-              日子名称
-            </label>
+            <div className="event-name">
+              <label htmlFor="event-title">日子名称</label>
+              <Button className="important-mark" variant="ghost" aria-pressed={starred}
+                disabled={disabled} onClick={() => book.patch(id, { starred: !starred })}>
+                <Star />设为重要日
+              </Button>
+            </div>
+            {starred && current && current.id !== id && (
+              <p className="event-hint" role="status">只能选一个。保存后将替换「{current.title}」，原日子和提醒会保留。</p>
+            )}
             <Input
               id="event-title"
               ref={input}

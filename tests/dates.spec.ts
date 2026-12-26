@@ -1,10 +1,32 @@
 import { it, expect } from 'vitest'
-import { occurrence, upcoming, reminders, reminderStart, describe, type Occasion, type Anniversary } from '../src/features/life/dates'
+import { occurrence, upcoming, reminders, reminderStart, describe, lifeRows, updateOccasion, type Occasion, type Anniversary, type Life } from '../src/features/life/dates'
 import { festival, lunarDate, lunarLabel, months } from '../src/features/life/lunar'
 import { shift } from '../src/features/plans/calendar'
 
 const lunar:Anniversary = { calendar:'lunar', month:1, day:1, leap:false }
 const birthday:Occasion = { id:'1', title:'生日', mode:'birthday', date:'', repeat:lunar, remind:3 }
+
+it('only a manual star outranks proximity without changing reminders or the original list', () => {
+  const today = '2026-12-26'
+  const trip: Occasion = { id:'2', title:'启程', mode:'until', date:today, remind:0 }
+  const book: Life = { kind:'life', events:[birthday, trip] }
+  expect(lifeRows(book, today)[0].event.id).toBe(trip.id)
+  const marked = updateOccasion(book, birthday, false, true)
+  expect(lifeRows(marked, today)[0].event.id).toBe(birthday.id)
+  expect(reminders(marked.events, today)).toEqual(reminders(book.events, today))
+  expect(book.important).toBeUndefined()
+  expect(book.events).toEqual([birthday, trip])
+  const edited = updateOccasion(marked, { ...birthday, title: '生日聚会' }, false)
+  expect(edited.important).toBe(birthday.id)
+  expect(updateOccasion(edited, trip, true).important).toBe(birthday.id)
+  const swapped = updateOccasion(edited, trip, false, true)
+  expect(swapped.important).toBe(trip.id)
+  expect(swapped.events[1]).toEqual(edited.events[0])
+  expect(updateOccasion(swapped, trip, false, false).important).toBeUndefined()
+  const removed = updateOccasion(swapped, trip, true, true)
+  expect(removed.important).toBeUndefined()
+  expect(removed.events).toEqual([edited.events[0]])
+})
 
 it('previews the same date the notebook will actually show a reminder', () => {
   expect(reminderStart(birthday, '2026-12-26')).toBe('2027-02-03')

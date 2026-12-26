@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { Photo } from '../skins/appearance'
 import { usePage } from '../usePage'
-import { repeats, ruleFor, type Life, type Occasion } from './dates'
+import { repeats, ruleFor, updateOccasion, type Life, type Occasion } from './dates'
 
-type Draft = Occasion & { crop?: Photo }
+type Draft = Occasion & { crop?: Photo; starred?: boolean }
 
 export function useLife() {
   const page = usePage<Life>({ kind: 'life', events: [] })
@@ -33,8 +33,7 @@ export function useLife() {
   }
 
   async function submit(item: Occasion, remove = false) {
-    const rest = events.filter((e) => e.id !== item.id)
-    if (await page.save({ kind: 'life', events: remove ? rest : [item, ...rest] })) cancel()
+    if (await page.save(updateOccasion(page.data, item, remove, editing?.starred))) cancel()
   }
 
   return { ...page, events, editing, edit, patch, cancel, submit, refresh, stale }

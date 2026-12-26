@@ -19,7 +19,22 @@ export interface Occasion {
   remind?:number
   image?:string
 }
-export interface Life { kind:'life'; events:Occasion[] }
+export interface Life { kind:'life'; events:Occasion[]; important?:string }
+
+// One reference for the whole book. Sorting never changes calendar or reminder order.
+export function lifeRows({ events, important }: Life, today: string) {
+  return events.map(event => describe(event, today)).sort((a, b) =>
+    Number(b.event.id === important) - Number(a.event.id === important) ||
+    Math.abs(a.days) - Math.abs(b.days),
+  )
+}
+
+export function updateOccasion(life: Life, item: Occasion, remove: boolean, starred?: boolean): Life {
+  const rest = life.events.filter(e => e.id !== item.id)
+  const selected = life.important === item.id
+  const important = !remove && (starred ?? selected) ? item.id : selected ? undefined : life.important
+  return { kind: 'life', events: remove ? rest : [item, ...rest], important }
+}
 export const repeats = (mode:Mode) => mode === 'birthday' || mode === 'annual'
 export const countsUp = (mode:Mode) => mode === 'since' || mode === 'together'
 export const pad = (value:number) => String(value).padStart(2, '0')

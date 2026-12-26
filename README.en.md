@@ -22,7 +22,7 @@ Star the one thing you want to get done this morning. Start a focus timer and wa
 | Read another chapter | **心流 (Focus)** · Choose a duration, add the sound of rain and keep a small timer on top. |
 | Review time spent | **Focus → Focus records** · Explore daily shares, weekly bars and monthly trends by category. Set weekly goals for all focus time or for individual subjects. |
 | Find a memory from a trip | **手记 (Journal)** · Search by date or keyword, or open 周回顾 (Weekly Review) in the toolbar. |
-| Remember a birthday | **岁时 (Important Dates)** · Track birthdays on the Gregorian or Chinese lunar calendar, count days together or count down to a trip. |
+| Remember a birthday | **岁时 (Important Dates)** · Track birthdays on the Gregorian or Chinese lunar calendar, count days together or count down to a trip. Star one date to keep it in front. |
 
 ## Make a card worth keeping
 

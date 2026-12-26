@@ -126,7 +126,7 @@ export default function NotebookSettings({ book, today, hasDraft, updateBlock }:
           </div>
           {desktop ? (
             <>
-              <p>保存计划、日记、照片、已完成的专注和重要日子。草稿、常用入口与个人记录仅留在本机。</p>
+              <p>保存计划、日记、照片、已完成的专注和岁时日子。草稿、常用入口与个人记录仅留在本机。</p>
               <p className="backup-warning">备份文件未加密，请妥善保管。导出前先保存修改，并选用新文件名。</p>
               <div className="folio-row">
                 <Button variant="primary" disabled={pending || automatic.busy} onClick={() => backup(false)}>
@@ -139,7 +139,7 @@ export default function NotebookSettings({ book, today, hasDraft, updateBlock }:
                 </Button>
               </div>
               <p>
-                仅补回缺少的整日计划和独立日记。已有的重要日子、专注记录、外观和封面会各自整页保留。恢复后请重开应用。
+                仅补回缺少的整日计划和独立日记。已有的岁时日子、专注记录、外观和封面会各自整页保留。恢复后请重开应用。
               </p>
               {hasDraft && <p>请先保存草稿或结束专注。</p>}
               {changed && !hasDraft && <Button onClick={() => location.reload()}>重新打开手帐</Button>}

@@ -11,6 +11,7 @@ import { chromium } from 'playwright-core'
 import { dailyChecks } from './daily-test.mjs'
 import { soundChecks } from './sound-test.mjs'
 import { statisticsChecks } from './statistics-test.mjs'
+import { managementChecks } from './management-test.mjs'
 import { jacketChecks } from './jacket-test.mjs'
 import { postcardChecks } from './postcard-test.mjs'
 import { posterChecks } from './poster-test.mjs'
@@ -29,7 +30,8 @@ const skinsOnly = process.argv.includes('--skins-only')
 const soundsOnly = process.argv.includes('--sounds-only')
 const statsOnly = process.argv.includes('--statistics-only')
 const jacketsOnly = process.argv.includes('--jackets-only')
-const quick = calendarOnly || postcardsOnly || postersOnly || skinsOnly || soundsOnly || statsOnly || jacketsOnly
+const managementOnly = process.argv.includes('--management-only')
+const quick = calendarOnly || postcardsOnly || postersOnly || skinsOnly || soundsOnly || statsOnly || jacketsOnly || managementOnly
 const dailyOnly = process.argv.includes('--daily-only') || quick
 const release = process.argv.includes('--release')
 const config = {
@@ -896,6 +898,10 @@ async function clearSession() {
   await rmdir(data)
 }
 if (!dailyOnly) await clearSession()
+if (!quick || managementOnly) {
+  await managementChecks({ runWindow, button, screenshot, visit })
+  await clearSession()
+}
 if (!quick || jacketsOnly) {
   await jacketChecks({ runWindow, button, screenshot, visit })
   await clearSession()

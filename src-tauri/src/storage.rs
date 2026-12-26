@@ -45,7 +45,7 @@ impl Database {
         let mut conn = Connection::open(&self.path)?;
         conn.busy_timeout(Duration::from_secs(3))?;
         conn.pragma_update(None, "foreign_keys", true)?;
-        if version(&conn)? < 5 {
+        if version(&conn)? < 6 {
             let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
             if version(&tx)? == 0 {
                 tx.execute_batch(include_str!("../migrations/001_plans.sql"))?;
@@ -61,6 +61,9 @@ impl Database {
             }
             if version(&tx)? == 4 {
                 tx.execute_batch(include_str!("../migrations/005_plan_categories.sql"))?;
+            }
+            if version(&tx)? == 5 {
+                tx.execute_batch(include_str!("../migrations/006_notebook_choices.sql"))?;
             }
             tx.commit()?;
         }
@@ -177,7 +180,7 @@ impl Database {
 
 fn version(conn: &Connection) -> Result<u32> {
     let value: u32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if value > 5 {
+    if value > 6 {
         return Err(PlanError::NewerDatabase);
     }
     Ok(value)

@@ -81,6 +81,7 @@ Daybreak 是一本可离线使用的每日手帐。桌面端用 React 和 TypeSc
 | 共享控件 | `pnpm run test:controls`，影响客户端时补测对应页面 |
 | 环境声、日历、明信片、皮肤或日签 | Windows 用 `node scripts/ui-test.mjs` 分别带 `--sounds-only`、`--calendar-only`、`--postcards-only`、`--skins-only` 或 `--posters-only` 做定向回归 |
 | 专注分类、图表、目标 | Windows 用 `node scripts/ui-test.mjs --statistics-only` 验证计划带入、分类补记、周目标、日周月统计和重启。计算口径见 [statistics.ts](src/features/focus/statistics.ts) |
+| 岁时标星 | Windows 用 `node scripts/ui-test.mjs --management-only` 验证唯一重要日、取消、撤销、删除和重启 |
 | 书皮、翻开与合上 | Windows 用 `node scripts/ui-test.mjs --jackets-only` 验证四个分区、原页重开、照片与计时。书皮对应关系见 [jackets.ts](src/features/notebook/jackets.ts) |
 | 日签下载码 | `node scripts/ui-test.mjs --posters-only --test-download` 只用测试地址。再跑不带 `--test-download` 的日签回归验证默认构建。正式入口见[安装与发版](docs/updates.md#日签下载入口) |
 | 桌面升级 | Windows x64 用 `pnpm run test:updates` 检查拒绝无效包、自动下载、确认重启和数据保留。与使用同一构建目录的其他桌面测试串行执行 |
