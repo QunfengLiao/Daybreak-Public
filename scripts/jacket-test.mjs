@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
+import { resizePage } from './resize-page.mjs'
 
 const editions = [
   ['灯塔手札', 'paper'], ['春山来信', 'petal'], ['海上渡轮', 'coast'], ['云端小船', 'lilac'],
@@ -8,15 +9,6 @@ const editions = [
 const now = new Date(2026, 11, 26, 14, 25).getTime()
 
 async function checkFit(p, name) {
-  // On WebView2 the viewport may have resized while cqh/cqw still refer to
-  // the previous surface. Wait for that layout pass, independently of fit.
-  await p.waitForFunction(() => {
-    const root = document.querySelector('main>.hardcover')
-    const rect = root.getBoundingClientRect()
-    const probe = root.querySelector('[data-size-probe]')
-    const size = probe.getBoundingClientRect()
-    return Math.abs(size.width - rect.width) < 1 && Math.abs(size.height - rect.height) < 1
-  })
   const errors = await p.evaluate(() => {
     const problems = []
     const root = document.querySelector('main>.hardcover')
@@ -32,7 +24,8 @@ async function checkFit(p, name) {
     if (intersects(box('design'),box('bottom'))) problems.push('bookmark overlaps design')
     const title = root.querySelector('.cover-design strong').getBoundingClientRect()
     if (intersects(title,box('stamp'))) problems.push('title overlaps print')
-    if (bounds.top < -1 || bounds.bottom > innerHeight + 1) problems.push('outside viewport')
+    if (bounds.top < -1 || bounds.bottom > innerHeight + 1)
+      problems.push('outside viewport: ' + [bounds.top,bounds.bottom,innerHeight].join('/'))
     return problems
   })
   assert.deepEqual(errors, [], name + ': ' + errors.join(', '))
@@ -59,18 +52,7 @@ export async function jacketChecks({ runWindow, button, visit, screenshot }) {
       await cover.locator('img').evaluate(el => el.decode())
       await p.mouse.move(1,1)
     }
-    const size = async (width,height) => {
-      await p.evaluate(() => {
-        const root = document.querySelector('main>.hardcover')
-        if (!root || root.querySelector('[data-size-probe]')) return
-        const ruler = document.createElement('i')
-        ruler.dataset.sizeProbe = ''
-        ruler.style.cssText = 'position:absolute;visibility:hidden;inset:0;width:100cqw;height:100cqh'
-        root.append(ruler)
-      })
-      await p.setViewportSize({width,height})
-      await p.waitForFunction(([w,h]) => innerWidth === w && innerHeight === h, [width,height])
-    }
+    const size = (width, height) => resizePage(p, width, height, 'main>.hardcover')
     await p.emulateMedia({ colorScheme:'light', reducedMotion:'reduce' })
     await open()
     await p.clock.setFixedTime(new Date(now))

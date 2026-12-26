@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { focusArtChecks } from './focus-art-test.mjs'
+import { resizePage } from './resize-page.mjs'
 
 const papers = [
   ['纸上手帐', 'paper'], ['春日来信', 'petal'], ['海盐蓝调', 'coast'], ['紫藤手笺', 'lilac'],
@@ -38,7 +39,8 @@ async function photoChecks(p, button, screenshot) {
   const main = p.locator('main > .page-contents:not([hidden])')
   const strip = main.locator('.picture-strip')
   const checkLayout = async (width, height, name, edit = false) => {
-    await p.setViewportSize({width,height})
+    if (edit) await p.setViewportSize({ width, height })
+    else await resizePage(p, width, height, 'main > .page-contents:not([hidden]) .print-leaf')
     await screenshot(p,name)
     assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ' overflows')
     if (edit) {
