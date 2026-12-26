@@ -4,11 +4,13 @@ import { ArchiveRestore, Download, HardDrive, RefreshCw, Settings } from 'lucide
 import { Button } from '../../../controls/src/components/ui/fields'
 import { desktop, transfer } from '../../platform/notebook'
 import { usePage } from '../usePage'
+import type { Skin } from '../skins/appearance'
 import { BackupTime, DeviceBackup, useDeviceBackup } from './DeviceBackup'
 import { FolioDialog } from './FolioDialog'
 import SoftwareUpdate, { useSoftwareUpdate } from './SoftwareUpdate'
 
-const defaults = { kind: 'notebook', font: 'serif', cover: null as string | null }
+type Notebook = { kind: 'notebook'; font: string; cover: string | null; jacket?: Skin }
+const defaults: Notebook = { kind: 'notebook', font: 'serif', cover: null }
 
 export function useNotebook() {
   const [section, setSection] = useState<'backup' | 'updates' | null>(null)

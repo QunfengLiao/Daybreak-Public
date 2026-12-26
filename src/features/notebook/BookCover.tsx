@@ -1,16 +1,21 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { ArrowRight, ImagePlus } from 'lucide-react'
+import { ArrowRight, Bookmark, ImagePlus, Timer } from 'lucide-react'
 import { Button } from '../../../controls/src/components/ui/fields'
 import { festival } from '../life/lunar'
-import { photoStyle, readPhoto, type Photo } from '../skins/appearance'
+import { photoStyle, readPhoto, type Photo, type Skin } from '../skins/appearance'
 import OccasionArt from '../life/OccasionArt'
 import type { useNotebook } from './Notebook'
+import { jackets, jacketFor } from './jackets'
+import JacketShelf from './JacketShelf'
 import './react-cover.css'
 
 type Props = {
   book: ReturnType<typeof useNotebook>
   first: string
   today: string
+  skin: Skin
+  bookmark?: string
+  timerNote?: string
   onTurn?: () => void
   onToday?: () => void
   linked: Photo | null
@@ -18,9 +23,11 @@ type Props = {
   preview?: boolean
 }
 
-export default function BookCover({ book, first, today, onTurn, onToday, linked, unlink, preview }: Props) {
+export default function BookCover({ book, first, today, skin, bookmark, timerNote, onTurn, onToday, linked, unlink, preview }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [warning, setWarning] = useState('')
+  const [trying, setTrying] = useState<Skin>()
+  const jacket = trying ?? jacketFor(skin, book.data.jacket)
   const holiday = festival(today)
   const mode = holiday ? (/七夕|情人/.test(holiday) ? 'together' : 'annual') : 'until'
   const disabled = book.busy || book.processing || !book.ready
@@ -43,9 +50,10 @@ export default function BookCover({ book, first, today, onTurn, onToday, linked,
   }
 
   return (
-    <section className="hardcover" aria-label="手帐封面" inert={preview}>
+    <section className="hardcover" data-jacket={jacket} aria-label="手帐封面" inert={preview}>
       <div className="linen">
-        <div className="cover-tools">
+        <div className="cover-tools" data-no-turn>
+          {!preview && <JacketShelf book={book} skin={skin} photo={cover} preview={setTrying} />}
           {!preview && (
             <input
               hidden
@@ -84,7 +92,7 @@ export default function BookCover({ book, first, today, onTurn, onToday, linked,
             {book.processing ? '处理中…' : '换照片'}
           </Button>
         </div>
-        <div className="cover-design">
+        <div className="cover-design" key={jacket}>
           <div className="cover-date">
             <i />
             {holiday && !cover ? holiday : 'DAILY JOURNAL'}
@@ -94,25 +102,28 @@ export default function BookCover({ book, first, today, onTurn, onToday, linked,
           <div className={'cover-stamp' + (linked ? ' linked' : '')}>
             <div className="cover-image">
               {linked ? <img className="occasion-art" style={photoStyle(linked)} src={linked.src} alt="皮肤照片" />
-                : <OccasionArt mode={mode} image={cover || undefined} />}
+                : cover || !holiday ? <img className="occasion-art" src={cover || jackets[jacket].image}
+                  alt={cover ? '封面照片' : jackets[jacket].name} draggable={false} />
+                : <OccasionArt mode={mode} />}
             </div>
           </div>
           <time dateTime={first}>始于 {first.replaceAll('-', ' . ')}</time>
         </div>
-        <div className="cover-open">
-          <Button variant="ghost" onClick={onTurn} disabled={book.processing || book.busy}>
-            翻开手帐 <ArrowRight />
-          </Button>
-          {first !== today && (
-            <Button
-              variant="ghost"
-              className="cover-now"
-              disabled={book.processing || book.busy}
-              onClick={onToday}
-            >
-              回到今天
+        <div className="cover-bottom">
+          {(bookmark || timerNote) && <div className="cover-place">
+            {bookmark && <span><Bookmark />{bookmark}</span>}
+            {timerNote && <span><Timer />{timerNote}</span>}
+          </div>}
+          <div className="cover-open">
+            <Button variant="ghost" onClick={onTurn} disabled={book.processing || book.busy}>
+              翻开手帐 <ArrowRight />
             </Button>
-          )}
+            {onToday && (
+              <Button variant="ghost" className="cover-now" disabled={book.processing || book.busy} onClick={onToday}>
+                回到今天
+              </Button>
+            )}
+          </div>
         </div>
         {(book.error || warning) && (
           <div className="cover-error" role="status">

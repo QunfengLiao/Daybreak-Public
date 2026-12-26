@@ -171,7 +171,7 @@ async function photoChecks(p, button, screenshot) {
   await click('使用')
   await done('应用皮肤')
   await personal.waitFor()
-  await click('封面')
+  await click('合上手帐')
   await p.locator('.cover-stamp.linked').waitFor()
   await clearNotice()
   await screenshot(p,'personal-cover')

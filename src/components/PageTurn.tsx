@@ -2,12 +2,14 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } fro
 import { shift } from '../features/plans/calendar'
 import './turn.css'
 
+export type TurnCommand = (direction: number | 'cover') => void
 type TurnProps = {
   day: string
   first: string
   closed: boolean
+  dated: boolean
   busy: boolean
-  control: RefObject<((dir: number) => void) | null>
+  control: RefObject<TurnCommand | null>
   onVisit: (day: string) => void
   onPeel: (peel: boolean) => void
   preview: (day: string) => ReactNode
@@ -22,8 +24,10 @@ function bindTurn(
 ) {
   const paper = leaf.parentElement!
   let direction = 0
+  let closing = false
   function target(dir: number) {
-    if (props.closed) return props.first
+    if (props.closed) return props.day
+    if (closing) return ''
     return dir < 0 && props.day === props.first ? '' : shift(props.day, dir)
   }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -68,7 +72,9 @@ function bindTurn(
     width = paper.clientWidth
     if (direction !== dir) {
       direction = dir
-      onReveal(dir, target(dir))
+      const destination = target(dir)
+      paper.classList.toggle('closing-book', !destination)
+      onReveal(dir, destination)
       if (props.closed) {
         cover = paper.querySelector(':scope > .hardcover')
       } else if (!reduced.matches) {
@@ -87,6 +93,7 @@ function bindTurn(
     frame = 0
     onReveal(0, null)
     direction = 0
+    closing = false
     offset = 0
     if (cover) {
       cover.style.removeProperty('clip-path')
@@ -96,7 +103,7 @@ function bindTurn(
       print.style.removeProperty('transform')
       print = null
     }
-    paper.classList.remove('turning')
+    paper.classList.remove('turning', 'closing-book')
   }
   function settle(commit: boolean) {
     if (!direction) return
@@ -121,11 +128,17 @@ function bindTurn(
     }
     step(start)
   }
-  function turn(dir: number) {
+  function turn(command: number | 'cover') {
+    const dir = command === 'cover' ? -1 : command
     if (allowed(dir) && !pointer) {
-      if (reduced.matches) {
+      if (command === 'cover') {
         clear()
-        visit(target(dir))
+        closing = true
+      }
+      if (reduced.matches) {
+        const destination = target(dir)
+        clear()
+        visit(destination)
       } else if (begin(dir)) settle(true)
     }
   }
@@ -174,7 +187,10 @@ function bindTurn(
     const p = pointer
     if (!p || p.id !== e.pointerId) return
     pointer = undefined
-    if (!p.held) return
+    if (!p.held) {
+      if (props.closed && e.type === 'pointerup' && !direction && Math.hypot(p.x - e.clientX, p.y - e.clientY) < 5) turn(1)
+      return
+    }
     const velocity = e.timeStamp - p.time < 90 ? p.speed : 0
     settle(
       e.type === 'pointerup' && velocity > -0.42 && (offset > width * 0.22 || (velocity > 0.43 && offset > 26)),
@@ -226,13 +242,17 @@ function bindTurn(
     clear()
     turn(dir)
   }
-  paper.classList.add('turnable')
-  paper.addEventListener('pointerdown', down)
-  window.addEventListener('pointermove', move, { passive: false })
-  window.addEventListener('pointerup', up)
-  window.addEventListener('pointercancel', up)
-  paper.addEventListener('wheel', wheel, { passive: false })
-  window.addEventListener('keydown', key)
+  // Undated sections can close the book, but scrolling and arrow keys in
+  // those sections must never change the planner's date.
+  if (props.dated || props.closed) {
+    paper.classList.add('turnable')
+    paper.addEventListener('pointerdown', down)
+    window.addEventListener('pointermove', move, { passive: false })
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    paper.addEventListener('wheel', wheel, { passive: false })
+    window.addEventListener('keydown', key)
+  }
   window.addEventListener('blur', clear)
   return {
     turn,
@@ -276,7 +296,7 @@ export default function PageTurn(props: TurnProps) {
       props.control.current = null
       controller.destroy()
     }
-  }, [props.day, props.first, props.closed, props.control])
+  }, [props.day, props.first, props.closed, props.dated, props.control])
   return (
     <div ref={ref} hidden inert aria-hidden="true" className="turn-leaf">
       {dest !== null && <div className="reveal">{props.preview(dest)}</div>}

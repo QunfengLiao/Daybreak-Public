@@ -11,6 +11,7 @@ import { chromium } from 'playwright-core'
 import { dailyChecks } from './daily-test.mjs'
 import { soundChecks } from './sound-test.mjs'
 import { statisticsChecks } from './statistics-test.mjs'
+import { jacketChecks } from './jacket-test.mjs'
 import { postcardChecks } from './postcard-test.mjs'
 import { posterChecks } from './poster-test.mjs'
 import { testDownloadPage } from './download-code.mjs'
@@ -27,7 +28,8 @@ if (testCode && !postersOnly) throw new Error('--test-download requires --poster
 const skinsOnly = process.argv.includes('--skins-only')
 const soundsOnly = process.argv.includes('--sounds-only')
 const statsOnly = process.argv.includes('--statistics-only')
-const quick = calendarOnly || postcardsOnly || postersOnly || skinsOnly || soundsOnly || statsOnly
+const jacketsOnly = process.argv.includes('--jackets-only')
+const quick = calendarOnly || postcardsOnly || postersOnly || skinsOnly || soundsOnly || statsOnly || jacketsOnly
 const dailyOnly = process.argv.includes('--daily-only') || quick
 const release = process.argv.includes('--release')
 const config = {
@@ -738,14 +740,13 @@ await session(async p => {
   await button(p,'导出备份').waitFor()
   await screenshot(p,'backup')
   await button(p,'关闭设置').click()
-  await button(p,'封面').click()
+  await button(p,'合上手帐').click()
   await button(p,'翻开手帐').waitFor()
   await p.locator('#cover-photo').setInputFiles(join(folder,'plans.png'))
   await p.locator('.hardcover img[src^="data:image/jpeg"]').waitFor()
   await button(p,'翻开手帐').click()
   await p.locator('.hardcover').waitFor({state:'hidden'})
-  await p.locator('.week').waitFor()
-  await visit(p,'focus')
+  await p.locator('.focus-page').waitFor()
   await button(p,'专注记录').click()
   await select(p,'按日期查看专注').click()
   await p.getByRole('option').nth(1).click()
@@ -895,6 +896,10 @@ async function clearSession() {
   await rmdir(data)
 }
 if (!dailyOnly) await clearSession()
+if (!quick || jacketsOnly) {
+  await jacketChecks({ runWindow, button, screenshot, visit })
+  await clearSession()
+}
 if (!quick || statsOnly) {
   await statisticsChecks({ runWindow, button, screenshot, visit })
   await clearSession()

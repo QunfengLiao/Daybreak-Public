@@ -5,7 +5,7 @@ import { Button } from '../controls/src/components/ui/fields'
 import { Toaster } from '../controls/src/components/ui/layers'
 import { Masthead } from '../controls/src/Masthead'
 import Calendar from './components/Calendar'
-import PageTurn from './components/PageTurn'
+import PageTurn, { type TurnCommand } from './components/PageTurn'
 import { openNotebook } from './platform/notebook'
 import { plans } from './platform/plans'
 import type { Day } from './features/plans/model'
@@ -16,6 +16,7 @@ import { usePlanner, view } from './features/plans/usePlanner'
 import { dayKey } from './features/plans/calendar'
 import DayPlans from './features/plans/DayPlans'
 import { useFocus } from './features/focus/useFocus'
+import { displayTime } from './features/focus/timer'
 import { useMini } from './features/focus/useMini'
 import FocusPage from './features/focus/FocusPage'
 import type { HistoryRequest } from './features/focus/FocusStats'
@@ -25,6 +26,7 @@ import { useLife } from './features/life/useLife'
 import NotebookSettings, { useNotebook } from './features/notebook/Notebook'
 import WeekReview from './features/notebook/WeekReview'
 import BookCover from './features/notebook/BookCover'
+import { jacketFor } from './features/notebook/jackets'
 import SkinStudio, { useSkinEditor } from './features/skins/SkinStudio'
 import { photoStyle } from './features/skins/appearance'
 import { usePhotoPalette } from './features/skins/palette'
@@ -117,7 +119,8 @@ export default function App() {
     setHistory(undefined)
     setPanel('focus')
   })
-  const turner = useRef<((dir: number) => void) | null>(null)
+  const turner = useRef<TurnCommand | null>(null)
+  const [hasOpened, setHasOpened] = useState(false)
   const reduced = useReducedMotion()
   const dated = panel === 'plans' || panel === 'journal'
   const readable = !closed || peeling
@@ -148,15 +151,10 @@ export default function App() {
   }
   function closeBook() {
     if (busy || closed) return
-    if (dated && selected === first) {
-      turner.current?.(-1)
-      return
-    }
-    if (!dated) setPanel('plans')
-    setClosed(true)
-    select(first)
+    turner.current?.('cover')
   }
   function visit(day: string) {
+    setHasOpened(true)
     setPeeling(false)
     setClosed(!day)
     if (day) select(day)
@@ -210,7 +208,15 @@ export default function App() {
     backup: () => book.setSection('backup'),
     next: () => turner.current?.(1),
   }
-  const cover = { book, today, first }
+  const jacket = jacketFor(appearance.skin, book.data.jacket)
+  const sectionName = sections.find(([id]) => id === panel)?.[1]
+  const bookmark = (hasOpened || !closed) && sectionName
+    ? sectionName + (dated ? ' · ' + Number(selected.slice(5, 7)) + '月' + Number(selected.slice(8)) + '日' : '')
+    : undefined
+  const timerNote = clock.active
+    ? (clock.active.resumedAt === null ? '已暂停 ' : '专注中 ') + displayTime(clock.left)
+    : clock.finished ? '专注时间到' : undefined
+  const cover = { book, today, first, skin: appearance.skin, bookmark, timerNote }
   const coverPhoto = targets.cover?.src ?? book.data.cover
   const linkedCover = {
     ...cover,
@@ -259,11 +265,12 @@ export default function App() {
       <header className={'desk-nav' + (closed ? ' covered' : '')} inert={closed}>
         <div className="desk-home">
           <Masthead />
-          <Button className="cover-trigger" variant="ghost" aria-label="封面" title="封面" onClick={closeBook}>
-            <span className="mini-cover" aria-hidden>
+          <Button className="cover-trigger" variant="ghost" aria-label="合上手帐" title="合上手帐，再翻开回到此页"
+            disabled={busy} onClick={closeBook}>
+            <span className="mini-cover" aria-hidden data-jacket={jacket}>
               {coverPhoto && <img src={coverPhoto} alt="" />}
             </span>
-            <span className="tool-label">封面</span>
+            <span>合上<span className="close-long">手帐</span></span>
           </Button>
         </div>
         <nav className="tabs" aria-label="手帐分区">
@@ -331,38 +338,41 @@ export default function App() {
           />
         </div>
       </header>
-      <div className="book">
+      <div className="book" data-jacket={jacket}>
         <main className={'paper' + (closed ? ' closed' : '')}>
-          {closed && <BookCover {...linkedCover} onTurn={() => turner.current?.(1)} onToday={() => visit(today)} />}
+          {closed && <BookCover {...linkedCover} onTurn={() => turner.current?.(1)}
+            onToday={(!dated || selected !== today) && today >= first ? () => {
+              if (!dated) setPanel('plans')
+              visit(today)
+            } : undefined} />}
           {preview === 'cover' && <BookCover {...linkedCover} preview />}
-          {(closed || dated) && (
-            <PageTurn
-              key={panel + selected + closed}
-              control={turner}
-              day={selected}
-              first={first}
-              closed={closed}
-              busy={busy || (closed && (book.busy || book.processing))}
-              onVisit={visit}
-              onPeel={setPeeling}
-              preview={(day) =>
-                day ? (
-                  <div className="page-contents">
-                    <i className="ribbon" aria-hidden />
-                    <div className="chapter">
-                      {panel === 'journal' ? (
-                        journal(day, false, true)
-                      ) : (
-                        <Underleaf key={day} {...planProps} calendar={calendar(day)} day={day} />
-                      )}
-                    </div>
+          <PageTurn
+            key={panel + selected + closed}
+            control={turner}
+            dated={dated}
+            day={selected}
+            first={first}
+            closed={closed}
+            busy={busy || (closed && (book.busy || book.processing))}
+            onVisit={visit}
+            onPeel={setPeeling}
+            preview={(day) =>
+              day ? (
+                <div className="page-contents">
+                  <i className="ribbon" aria-hidden />
+                  <div className="chapter">
+                    {panel === 'journal' ? (
+                      journal(day, false, true)
+                    ) : (
+                      <Underleaf key={day} {...planProps} calendar={calendar(day)} day={day} />
+                    )}
                   </div>
-                ) : (
-                  <BookCover {...linkedCover} preview />
-                )
-              }
-            />
-          )}
+                </div>
+              ) : (
+                <BookCover {...linkedCover} preview />
+              )
+            }
+          />
           {previewPlans && (
             <div className="page-contents" inert>
               <i className="ribbon" aria-hidden />
@@ -386,7 +396,7 @@ export default function App() {
             )}
             <motion.div
               className="chapter"
-              hidden={closed || panel !== 'focus'}
+              hidden={!readable || panel !== 'focus'}
               initial={false}
               animate={panel === 'focus' || reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
               transition={{ duration: 0.2 }}
@@ -394,7 +404,7 @@ export default function App() {
               <FocusPage
                 scene={targets.personal ? 'personal' : appearance.skin}
                 dark={dark}
-                visible={panel === 'focus'}
+                visible={!closed && panel === 'focus'}
                 clock={clock}
                 openMini={openMini}
                 today={today}
@@ -422,6 +432,7 @@ export default function App() {
             {panel === 'life' && (
               <motion.div
                 className="chapter"
+                hidden={!readable}
                 initial={animate}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.18 }}

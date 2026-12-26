@@ -13,10 +13,10 @@
   background:linear-gradient(90deg,#4a392238,transparent 13%,var(--curl-light, #ffffff65) 48%,#392c1517 93%,#392c152a),var(--paper);
   box-shadow:-16px 0 36px -8px #30211042,5px 0 15px #3424132b
 }
-.closed .turn-leaf .curl {
+.closed .turn-leaf .curl,.closing-book .turn-leaf .curl {
   width:min(64px,10%);border-radius:0;
   transform:translate3d(calc(var(--move) - 1px),0,0) scaleX(var(--curl));
-  background:linear-gradient(90deg,#12362f,#568475 9%,#1c5046 24%,#163f37 68%,#0c2822 98%,#d4c799);
+  background:linear-gradient(90deg,#1516106b,#ffffff30 9%,transparent 24%,#13150f14 68%,#110f1185 98%,var(--foil)), var(--cloth);
   box-shadow:inset -3px 0 #d8cc9e,12px 0 26px #1b251c45
 }
 @media(prefers-reduced-motion:reduce) {.turn-leaf {visibility:hidden}}

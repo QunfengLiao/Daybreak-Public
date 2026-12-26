@@ -53,7 +53,7 @@ Cards have no QR code before downloads open. Once available, you can choose whet
   <img src="docs/images/paper-forest.webp" width="23%" alt="Pine Forest">
 </p>
 
-Each paper style has its own page footer. Add a personal cover or enjoy the 49 illustrations bundled for offline use.
+Each paper style has its own page footer. Close the notebook from the top left and open it again to resume where you left off. The eight covers can match the paper or be pinned independently. You can also use your own photo. All 49 daily illustrations are bundled for offline use.
 
 </details>
 

@@ -62,6 +62,7 @@ pnpm run docs:images
 | 首页、贡献文档、发布范围及许可 | `pnpm run check:public` |
 | 专注环境声 | `node scripts/ui-test.mjs --sounds-only` |
 | 专注分类、日周月统计与每周目标 | `node scripts/ui-test.mjs --statistics-only` |
+| 书皮、合上与原页重开 | `node scripts/ui-test.mjs --jackets-only` |
 | 八种纸张、照片取景、封面联动与低窗口 | `node scripts/ui-test.mjs --skins-only` |
 | 年历与节假日 | `node scripts/ui-test.mjs --calendar-only` |
 | 控件演示 | `pnpm run test:controls` |
