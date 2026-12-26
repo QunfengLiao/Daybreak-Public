@@ -10,7 +10,8 @@ type Clock = ReturnType<typeof useFocus>
 interface Props {
   clock: Clock
   label: string
-  value?: string
+  // A goal with no category covers all work. Null means no goal picked yet.
+  value?: string | null
   placeholder?: string
   disabled?: boolean
   goal?: boolean
@@ -30,6 +31,7 @@ function Options({ clock, value, onChange, goal, close }: Props & { close: () =>
   const valid = validCategory(trimmed)
   const exists = items.includes(trimmed)
   const blank = goal ? totalGoal : unassigned
+  const selected = value === undefined ? blank : value
   async function select(next?: string) {
     setFailed(false)
     if (next === value) return close()
@@ -43,13 +45,13 @@ function Options({ clock, value, onChange, goal, close }: Props & { close: () =>
         {[blank, ...items].map(option => (
           <button
             type="button" className="menu-item" key={option}
-            aria-pressed={option === (value ?? blank)}
+            aria-pressed={option === selected}
             disabled={clock.busy}
             onClick={() => void select(option === blank ? undefined : option)}
           >
             {goal && option === blank ? <Tag /> : <CategoryDot name={option} custom={clock.data.categories} />}
             <span>{option}</span>
-            {option === (value ?? blank) && <Check />}
+            {option === selected && <Check />}
           </button>
         ))}
       </div>
@@ -83,7 +85,7 @@ export function CategoryPicker(props: Props) {
       <Popover.Trigger asChild>
         <Button variant="ghost" className="subject-picker" aria-label={label + ' · ' + caption} title={label + ' · ' + caption}
           disabled={disabled || !clock.ready || clock.busy}>
-          {value || placeholder === unassigned ? <CategoryDot name={value} custom={clock.data.categories} /> : <Tag />}
+          {value || placeholder === unassigned ? <CategoryDot name={value ?? undefined} custom={clock.data.categories} /> : <Tag />}
           <span>{caption}</span><ChevronDown />
         </Button>
       </Popover.Trigger>

@@ -51,7 +51,7 @@ function GoalSettings({ clock, today, index }: { clock: Clock; today: string; in
   const week = weekOf(today)
   const goals = goalsFor(clock.data.goals, today)
   const [editing, setEditing] = useState(!goals.length)
-  const [category, setCategory] = useState<string>()
+  const [category, setCategory] = useState<string | null>()
   const [hours, setHours] = useState('')
   const [mins, setMins] = useState('')
   const [remove, setRemove] = useState(false)
@@ -61,7 +61,7 @@ function GoalSettings({ clock, today, index }: { clock: Clock; today: string; in
   const valid = /^\d{0,3}$/.test(hours) && /^\d{0,2}$/.test(mins) && Number(mins) < 60
     && value >= 1 && value <= 7 * 24 * 60
   const invalid = !!(hours || mins) && !valid
-  function prepare(name?: string) {
+  function prepare(name?: string | null) {
     const goal = goals.find(g => g.category === name)
     setCategory(name)
     setHours(goal ? String(Math.floor(goal.minutes / 60)) : '')
@@ -71,6 +71,7 @@ function GoalSettings({ clock, today, index }: { clock: Clock; today: string; in
     setEditing(true)
   }
   async function commit(minutes: number) {
+    if (category === null) return
     const saved = await clock.setGoal({ week: week[0], category, minutes })
     if (!saved) return setFailed(true)
     setRemove(false)
@@ -81,7 +82,9 @@ function GoalSettings({ clock, today, index }: { clock: Clock; today: string; in
     <>
       <GoalRows goals={goals} summary={summarize(index, week)} custom={clock.data.categories} edit={g => prepare(g.category)} />
       {!goals.length && <p>本周还没有目标。</p>}
-      <Button variant="ghost" className="goal-add" onClick={() => prepare()}><Plus />添加目标</Button>
+      <Button variant="ghost" className="goal-add" onClick={() => prepare(goals.some(g => !g.category) ? null : undefined)}>
+        <Plus />添加目标
+      </Button>
     </>
   )
   return (
@@ -91,8 +94,11 @@ function GoalSettings({ clock, today, index }: { clock: Clock; today: string; in
     }}>
       <div className="goal-category">
         <span>目标分类</span>
-        <CategoryPicker goal clock={clock} value={category} placeholder={totalGoal} label="目标分类"
-          disabled={remove} onChange={prepare} />
+        <CategoryPicker goal clock={clock} value={category} placeholder={category === null ? '选择分类' : totalGoal}
+          label="目标分类" disabled={remove} onChange={name => {
+            if (target || goals.some(g => g.category === name)) prepare(name)
+            else setCategory(name)
+          }} />
       </div>
       <div className="goal-duration">
         <span>每周专注</span>
@@ -115,7 +121,7 @@ function GoalSettings({ clock, today, index }: { clock: Clock; today: string; in
         <div className="goal-actions">
           {target && <Button variant="ghost" className="danger" onClick={() => setRemove(true)}>移除目标</Button>}
           {goals.length > 0 && <Button variant="ghost" onClick={() => setEditing(false)}>取消</Button>}
-          <Button variant="primary" type="submit" disabled={clock.busy || !valid || value === target?.minutes}>
+          <Button variant="primary" type="submit" disabled={clock.busy || category === null || !valid || value === target?.minutes}>
             {target ? '保存修改' : '设定目标'}
           </Button>
         </div>
