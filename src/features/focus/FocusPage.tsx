@@ -30,12 +30,16 @@ import { dayKey, localDate, shift } from '../plans/calendar'
 import type { Day, Plan } from '../plans/model'
 import { displayTime, duration, remaining, validMinutes, type PlanSource, type Session } from './timer'
 import type { useFocus } from './useFocus'
+import { skins } from '../skins/appearance'
+import type { FocusScene } from './FocusArt'
 import Seascape from './Seascape'
 import './react-focus.css'
 import { FocusSounds } from './FocusSounds'
 
 type Clock = ReturnType<typeof useFocus>
 type Props = {
+  scene: FocusScene
+  dark: boolean
   visible: boolean
   today: string
   clock: Clock
@@ -445,6 +449,7 @@ export default function FocusPage(props: Props) {
   const valid = validMinutes(minutes)
   const paused = active?.resumedAt === null
   const deadline = active?.resumedAt ? time.format(active.resumedAt + active.remainingMs) : ''
+  const scene = props.scene === 'personal' ? props.scene : skins.find(s => s.key === props.scene)?.key ?? 'paper'
   const progress = active ? 1 - left / (data.minutes * 60_000) : 0
   const display = active ? left : valid ? minutes * 60_000 : 0
   function start() {
@@ -454,7 +459,7 @@ export default function FocusPage(props: Props) {
   return (
     <section className={'spread focus-page' + (active ? ' running' : '')} aria-label="专注计时">
       <div className="leaf watch-leaf">
-        <div className="coastal-clock" style={{ '--dusk': progress } as CSSProperties}>
+        <div className="coastal-clock" data-scene={scene} style={{ '--dusk': progress } as CSSProperties}>
           <div className="sky-time">
             <span role="timer" aria-label="剩余时间">
               {Array.from(displayTime(display), (digit, i) => (
@@ -465,7 +470,7 @@ export default function FocusPage(props: Props) {
             </span>
             <span>{!active ? '准备专注' : paused ? '已暂停' : '专注中　·　' + deadline + ' 结束'}</span>
           </div>
-          <Seascape progress={progress} paused={paused || !active} />
+          <Seascape scene={scene} dark={props.dark} progress={progress} paused={!props.visible || paused || !active} />
         </div>
         {ready && <FocusSounds audio={clock.ambience} visible={props.visible} />}
       </div>

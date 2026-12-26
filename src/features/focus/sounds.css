@@ -97,12 +97,6 @@
   .focus-sounds { margin-top: 3px }
   .focus-page.spread { gap: 3px }
 }
-@container (aspect-ratio > 11/4) {
-  .focus-page .coastal-clock #fs-day-star circle { transform: scaleX(.46) }
-}
-@container (aspect-ratio > 7/2) {
-  .focus-page .coastal-clock #fs-day-star circle { transform: scaleX(.35) }
-}
 @media(max-width:820px) and (max-height:600px) {
   .focus-page:not(.running) .sound-choices button { padding-block: 0; min-height: 36px }
   .focus-page:not(.running) .sound-choices button svg { display: none }

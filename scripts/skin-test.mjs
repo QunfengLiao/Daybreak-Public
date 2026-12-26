@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
+import { focusArtChecks } from './focus-art-test.mjs'
 
 const papers = [
   ['纸上手帐', 'paper'], ['春日来信', 'petal'], ['海盐蓝调', 'coast'], ['紫藤手笺', 'lilac'],
@@ -120,6 +121,18 @@ async function photoChecks(p, button, screenshot) {
   await p.waitForFunction(() => document.documentElement.style.getPropertyValue('--photo-ratio') === '0.75')
   assert.deepEqual((await saved()).layout, {mode:'personal',cover:true})
   await clearNotice()
+
+  await p.locator('[data-page=focus]').click()
+  const clock = p.locator('.coastal-clock[data-scene=personal]')
+  await clock.waitFor()
+  assert(await clock.evaluate(el => {
+    const style = getComputedStyle(el)
+    return style.getPropertyValue('--pigment').trim() && style.backgroundImage.startsWith('linear-gradient(')
+  }))
+  assert.equal(await clock.locator('img,image').count(), 0)
+  await screenshot(p, 'focus-personal')
+  await p.locator('[data-page=plans]').click()
+  await personal.waitFor()
   for (const [w,h,label] of [[1060,800,'personal-plan'],[1760,1020,'personal-wide'],[1250,510,'personal-short'],
     [768,890,'personal-tablet'],[390,820,'personal-mobile'],[320,568,'personal-small']]) await checkLayout(w,h,label)
   await p.setViewportSize({width:1060,height:800})
@@ -302,5 +315,6 @@ export async function skinChecks({ runWindow, screenshot, button }) {
         await p.setViewportSize({width:1060, height:800})
       }
     }
+    await focusArtChecks(p, button, screenshot, papers)
   })
 }

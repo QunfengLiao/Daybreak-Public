@@ -1,12 +1,69 @@
-export default function Seascape({ progress, paused }: { progress: number; paused: boolean }) {
+import { Landscape, Bough, type FocusScene } from './FocusArt'
+import './focus-art.css'
+
+type Props = { scene: FocusScene; dark: boolean; progress: number; paused: boolean }
+
+export default function Seascape({ scene, dark, progress, paused }: Props) {
   return (
-    <svg
-      className={paused ? 'horizon still' : 'horizon'}
-      aria-hidden="true"
-      viewBox="0 0 1000 375"
-      preserveAspectRatio="none"
-      fill="none"
-    >
+    <>
+      <Bough scene={scene} dark={dark} />
+      <svg
+        className={paused ? 'horizon still' : 'horizon'}
+        aria-hidden="true"
+        focusable="false"
+        viewBox="0 0 1000 375"
+        preserveAspectRatio="none"
+        fill="none"
+      >
+        {scene === 'paper' ? <Lighthouse progress={progress} /> : <Landscape scene={scene} dark={dark} />}
+        <Voyage progress={progress} />
+      </svg>
+    </>
+  )
+}
+
+function Voyage({ progress }: { progress: number }) {
+  return (
+    <g className="voyage">
+      <path
+        d="M111 284H866"
+        stroke="var(--route, #eff8ed)"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeDasharray="2 9"
+        opacity=".74"
+      />
+      <path
+        id="fs-voyage"
+        d="M111 284H866"
+        stroke="var(--wake, #f6dc93)"
+        strokeWidth="2.5"
+        strokeDasharray={`${progress * 755} 756`}
+        strokeLinecap="round"
+      />
+      <circle cx="111" cy="284" r="4" fill="var(--wake, #f6dc93)" />
+      <circle cx="866" cy="284" r="6" stroke="var(--finish, #fff5cb)" strokeWidth="2.6" />
+      <g id="fs-boat" transform={`translate(${111 + progress * 755} 284)`}>
+        <g className="vessel">
+          <path d="M-35 10 7 6 32 7 9 11l-26 2 33 6-28 1-6 6-7-9 5-3Z" fill="#fbdfba" opacity=".24" />
+          <g className="sail">
+            <path d="M-31-6 34-8 23 2-20 3Z" fill="var(--hull, #142f47)" />
+            <path d="M-31-8 35-10 34-6-29-4Z" fill="var(--flag, #dc5538)" />
+            <path d="M-4-7v-65m-27 63 26-54 36 53" stroke="#254259" strokeWidth="1.7" />
+            <path d="M-8-60Q-26-30-27-14l20 1Zm7 2Q24-33 27-16l-28 3Z" fill="var(--canvas, #fff9db)" />
+            <path d="M-1-22 3-48 22-19Z" fill="var(--fold, #ead4b0)" />
+            <path d="M-4-73v10l-20-5Z" fill="var(--flag, #d4472d)" />
+            <path d="m-52 2 30-2 13 4L26 0l11 1-10 3-58 1Z" fill="#fef8d9" />
+          </g>
+        </g>
+      </g>
+    </g>
+  )
+}
+
+function Lighthouse({ progress }: { progress: number }) {
+  return (
+    <>
       <defs>
         <linearGradient id="fs-water" x1="0" x2="0" y1="0" y2="1">
           <stop stopColor="#71b6b5" />
@@ -41,10 +98,12 @@ export default function Seascape({ progress, paused }: { progress: number; pause
         <path id="fs-gull" d="M-16-5Q-6-5 0 2 4-6 16-8 5-4 0 6-5 0-16-5Z" fill="#264d64" />
       </defs>
       <g id="fs-day-star" transform={`translate(${224 + progress * 65} ${111 + progress * 90})`}>
-        <circle r="115" fill="url(#fs-glow)" opacity=".7" />
-        <circle r="52" fill="#ffca68" />
-        <circle r="52" fill="#f7734b" className="late" />
-        <circle cx="-3" cy="-1" r="50" fill="#fff2a2" opacity=".21" />
+        <g className="round">
+          <circle r="115" fill="url(#fs-glow)" opacity=".7" />
+          <circle r="52" fill="#ffca68" />
+          <circle r="52" fill="#f7734b" className="late" />
+          <circle cx="-3" cy="-1" r="50" fill="#fff2a2" opacity=".21" />
+        </g>
       </g>
       <g fill="#fffbed" opacity=".78">
         <path d="M-10 67h227l-58-5q-6-8-28-8-7-11-18-10c-3-7-13-12-28-9Q61 9 24 29L-10 14Z" />
@@ -160,36 +219,6 @@ export default function Seascape({ progress, paused }: { progress: number; pause
       <g fill="#a9e1dd" opacity=".25" className="swell">
         <path d="m0 242 37 3 30-1 58 3-87 2-38-2Zm390 37 77-2 82 2-91 2Zm304 52 88-5 56 2 122 5-105 2-55-5Zm-627 8 53-5 68 3 46-1-75 4-34-2Zm472-101 38-2 62 2-49 2Zm-129 63 106-2 36 4-46-2Zm492-9 68-3 30 5Z" />
       </g>
-      <path
-        d="M111 284H866"
-        stroke="#eff8ed"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeDasharray="2 9"
-        opacity=".74"
-      />
-      <path
-        id="fs-voyage"
-        d="M111 284H866"
-        stroke="#f6dc93"
-        strokeWidth="2.5"
-        strokeDasharray={`${progress * 755} 756`}
-        strokeLinecap="round"
-      />
-      <circle cx="111" cy="284" r="4" fill="#f6dc93" />
-      <circle cx="866" cy="284" r="6" stroke="#fff5cb" strokeWidth="2.6" />
-      <g id="fs-boat" transform={`translate(${111 + progress * 755} 284)`}>
-        <path d="M-35 10 7 6 32 7 9 11l-26 2 33 6-28 1-6 6-7-9 5-3Z" fill="#fbdfba" opacity=".24" />
-        <g className="sail">
-          <path d="M-31-6 34-8 23 2-20 3Z" fill="#142f47" />
-          <path d="M-31-8 35-10 34-6-29-4Z" fill="#dc5538" />
-          <path d="M-4-7v-65m-27 63 26-54 36 53" stroke="#254259" strokeWidth="1.7" />
-          <path d="M-8-60Q-26-30-27-14l20 1Zm7 2Q24-33 27-16l-28 3Z" fill="#fff9db" />
-          <path d="M-1-22 3-48 22-19Z" fill="#ead4b0" />
-          <path d="M-4-73v10l-20-5Z" fill="#d4472d" />
-          <path d="m-52 2 30-2 13 4L26 0l11 1-10 3-58 1Z" fill="#fef8d9" />
-        </g>
-      </g>
-    </svg>
+    </>
   )
 }

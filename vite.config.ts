@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => ({
           groups: [
             { name: 'react-runtime', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
             // Keep the illustrations and image catalogues together, available offline.
-            { name: 'paper-art', test: /[\\/](?:components[\\/]Bookplate(?:Art)?\.tsx|controls[\\/]src[\\/]Coast\.tsx|postcards[\\/](?:editions|photography)\.json)$/ },
+            { name: 'paper-art', test: /[\\/](?:components[\\/]Bookplate(?:Art)?\.tsx|features[\\/]focus[\\/](?:FocusArt|Seascape)\.tsx|controls[\\/]src[\\/]Coast\.tsx|postcards[\\/](?:editions|photography)\.json)$/ },
           ],
         },
       },

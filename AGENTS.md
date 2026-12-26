@@ -45,7 +45,7 @@ Daybreak 是一本可离线使用的每日手帐。桌面端用 React 和 TypeSc
 | 功能目录 | 从哪里改 | 关联代码 |
 | --- | --- | --- |
 | [plans/](src/features/plans/) | `DayPlans.tsx` 日程页，`photo-page.css` 管照片背景和明信片收放布局，`usePlanner.ts` 编辑与提交，`drafts.ts` 草稿，`Tomorrow.tsx` 安排明天，`QuickAdd.tsx` 快速记录 | `plans.rs`、`storage.rs`、`continuity.rs`、`capture.rs` |
-| [focus/](src/features/focus/) | `timer.ts` 计算时间，`useFocus.ts` 管理计时与记录，`ambience.ts` 和 `useAmbience.ts` 负责离线环境声，`MiniClock.tsx` 和 `useMini.ts` 负责小窗 | `src/platform/mini.ts`、`mini.rs` |
+| [focus/](src/features/focus/) | `timer.ts` 计算时间，`useFocus.ts` 管理计时与记录，`Seascape.tsx` 和 `FocusArt.tsx` 绘制航程与各套纸张的风景，`ambience.ts` 和 `useAmbience.ts` 负责离线环境声，`MiniClock.tsx` 和 `useMini.ts` 负责小窗 | `src/platform/mini.ts`、`mini.rs` |
 | [journal/](src/features/journal/) | `JournalPage.tsx` 编辑正文、照片和自动保存，`JournalIndex.tsx` 查找历史日记 | `src/platform/pages.ts`、`src/platform/notebook.ts`、`pages.rs` |
 | [life/](src/features/life/) | `LifePage.tsx` 和 `OccasionEditor.tsx` 管重要日子，`dates.ts`、`lunar.ts`、`holidays.ts` 管日期与调休，`CycleDialog.tsx` 管月信和隐藏名称后的个人记录 | `pages.rs`、`privacy.rs`。月历展示另看 `src/components/Calendar.tsx` |
 | [notebook/](src/features/notebook/) | `Notebook.tsx` 管设置、备份和更新，`WeekReview.tsx` 管周回顾，`YearReview.tsx` 保留待年底评估，当前不挂载。`BookCover.tsx` 管封面，`Places.tsx` 管常用入口，`DeviceBackup.tsx` 管本机备份 | `archive.rs` 处理年册与备份文件，`backup.rs` 管自动备份，`places.rs` 管常用路径 |

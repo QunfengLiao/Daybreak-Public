@@ -1,0 +1,116 @@
+/* Both pages share the paper ink. Keep the middle of the sky free for the timer. */
+.coastal-clock:not([data-scene=paper]) {
+  color: var(--ink);
+  background: linear-gradient(var(--sky), var(--haze) 74%);
+  --wake: #fff2c8;
+  --finish: #fff5dc;
+  --route: #fff9ef;
+  --hull: #30253a;
+  --canvas: #fffbed;
+  --fold: #f6ddbd;
+  --flag: #c64138;
+  --sunlight: #fff4c1;
+  --sunset: #ffb878;
+  --star: #fff8d4;
+}
+.coastal-clock:not([data-scene=paper])::before {
+  background: linear-gradient(var(--sky-late), var(--afterglow) 74%);
+}
+.coastal-clock[data-scene=petal] {
+  --sky: #f5c6cd; --haze: #fff4dc; --sky-late: #e7b4c4; --afterglow: #ffc8a4;
+  --water: #f7cbbb; --depth: #9e617d; --sunlight: #ffb569; --sunset: #ef765b;
+  --hull: #4f283d; --flag: #aa304b; --fold: #fac9b6;
+}
+.coastal-clock[data-scene=coast] {
+  --sky: #aad8ef; --haze: #fffbe9; --sky-late: #adc5e0; --afterglow: #ffcfaa;
+  --water: #7ad2d7; --depth: #125484; --sunlight: #ffd475;
+  --hull: #173a59; --fold: #b9deeb; --flag: #e9542d;
+}
+.coastal-clock[data-scene=lilac] {
+  --sky: #d8c9f3; --haze: #fff2ee; --sky-late: #c6b9e6; --afterglow: #ffc5cb;
+  --water: #dac8ee; --depth: #655a9b; --sunlight: #ffdaac;
+  --hull: #32254e; --flag: #854a87; --fold: #e5d1ec;
+}
+.coastal-clock[data-scene=forest] {
+  --sky: #bdd7bf; --haze: #fff4d5; --sky-late: #b4cba9; --afterglow: #f4be81;
+  --water: #86b4a4; --depth: #20483f; --sunlight: #f8b760;
+  --hull: #112f31; --flag: #cc4c2b; --fold: #efca99;
+}
+.coastal-clock[data-scene=cinema] {
+  --sky: #eab284; --haze: #ffe9b7; --sky-late: #daa382; --afterglow: #fb9763;
+  --water: #e69c5d; --depth: #382637; --sunlight: #fffcce;
+  --hull: #241925; --canvas: #ffedb9; --fold: #f9b064; --flag: #802e24;
+}
+.coastal-clock[data-scene=editorial] {
+  --sky: #e5dfd0; --haze: #fffdf5; --sky-late: #d8cfbb; --afterglow: #efdbbd;
+  --water: #dbd6c6; --depth: #787567; --sunlight: #dfc89b; --sunset: #e8aa6c;
+  --hull: #22221d; --fold: #d7cfbd; --flag: #25231f; --wake: #fffef7;
+}
+.coastal-clock[data-scene=poster] {
+  --sky: #eeeada; --haze: #f8f5ed; --sky-late: #eadcc9; --afterglow: #f6e7cf;
+  --water: #272627; --depth: #191819; --sunlight: #fa5125; --sunset: #dc3519;
+  --hull: #f7f3e9; --canvas: #faf7ec; --flag: #ff5828; --fold: #f45225; --wake: #ff6738;
+}
+.coastal-clock[data-scene=poster] .sky-time [role=timer] {
+  font-family: var(--font-sans);
+  font-weight: 810;
+}
+.coastal-clock[data-scene=personal] {
+  --sky: hsl(var(--pigment) 84%); --haze: hsl(var(--pigment) 97%);
+  --sky-late: hsl(var(--pigment) 80%); --afterglow: #ffe3cc;
+  --water: hsl(var(--pigment) 77%); --depth: hsl(var(--pigment) 30%);
+  --sunlight: #fff6c9; --flag: hsl(var(--pigment) 31%); --hull: hsl(var(--pigment) 15%);
+}
+
+:root[data-theme=dark] .coastal-clock:not([data-scene=paper]) {
+  --sunlight: #ffefc4; --sunset: #ffc091;
+  --sky-late: color-mix(in srgb, var(--sky), #000 21%);
+  --afterglow: color-mix(in srgb, var(--haze), #ff976e 30%);
+}
+:root[data-theme=dark] .coastal-clock[data-scene=petal] {
+  --sky: #392235; --haze: #9a5a76; --water: #a06078; --depth: #391f36;
+}
+:root[data-theme=dark] .coastal-clock[data-scene=coast] {
+  --sky: #122e48; --haze: #467795; --water: #347c97; --depth: #0a273f;
+}
+:root[data-theme=dark] .coastal-clock[data-scene=lilac] {
+  --sky: #282141; --haze: #746592; --water: #796c9d; --depth: #271e47;
+}
+:root[data-theme=dark] .coastal-clock[data-scene=forest] {
+  --sky: #0e2b2f; --haze: #506f64; --water: #4b867a; --depth: #0b2829;
+}
+:root[data-theme=dark] .coastal-clock[data-scene=cinema] {
+  --sky: #1e1c25; --haze: #875242; --water: #ad6642; --depth: #281c25;
+  --sunlight: #ffd582; --sunset: #ff9657; --afterglow: #b2603e;
+}
+:root[data-theme=dark] .coastal-clock[data-scene=editorial] {
+  --sky: #232323; --haze: #726d60; --water: #807969; --depth: #2c2927;
+}
+:root[data-theme=dark] .coastal-clock[data-scene=poster] {
+  --sky: #222123; --haze: #3d3a38; --water: #1a1818; --depth: #141314;
+  --sunlight: #ff6439; --sunset: #ff9864; --afterglow: #5e423d;
+}
+:root[data-theme=dark] .coastal-clock[data-scene=personal] {
+  --sky: hsl(var(--pigment) 14%); --haze: hsl(var(--pigment) 38%);
+  --water: hsl(var(--pigment) 34%); --depth: hsl(var(--pigment) 12%);
+}
+
+.coastal-clock:not([data-scene=paper]) .horizon { overflow: visible }
+.horizon :is(.round,.vessel) { transform: scaleX(var(--round-x)); transform-origin: 0 0 }
+.horizon .setting { transform: translate(calc(var(--dusk) * 38px), calc(var(--dusk) * 63px)) }
+.horizon .glimmer { transform: translateX(calc(var(--dusk) * 38px)) }
+.coastal-clock .sky-time { z-index: 1 }
+.coastal-clock .bough {
+  position: absolute;
+  top: 0;
+  width: min(31cqw, 32cqh);
+  pointer-events: none;
+}
+.bough.left { left: 0 }
+.bough.right { right: 0; transform: scaleX(-1) }
+.coastal-clock .bough.short { width: min(21cqw, 21cqh) }
+@container (max-height: 175px) {
+  .coastal-clock .bough { display: none }
+  .voyage > path { stroke-width: 4px }
+  .voyage > path:first-child { stroke-width: 3px; stroke-dasharray: 2 11 }
+}

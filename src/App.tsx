@@ -391,6 +391,8 @@ export default function App() {
               transition={{ duration: 0.2 }}
             >
               <FocusPage
+                scene={targets.personal ? 'personal' : appearance.skin}
+                dark={dark}
                 visible={panel === 'focus'}
                 clock={clock}
                 openMini={openMini}
