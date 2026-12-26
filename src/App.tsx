@@ -172,13 +172,13 @@ export default function App() {
       </div>
     )
 
-  function calendar(day: string) {
+  function calendar(day: string, preview = false) {
     return (
       <Calendar
         first={first}
         selected={day}
         today={today}
-        busy={busy}
+        busy={!preview && busy}
         events={life.events}
         select={select}
         cover={closeBook}
@@ -221,6 +221,10 @@ export default function App() {
   const linkedCover = {
     ...cover,
     linked: targets.cover,
+    onToday: (!dated || selected !== today) && today >= first ? () => {
+      if (!dated) setPanel('plans')
+      visit(today)
+    } : undefined,
     unlink: async () => {
       const photo = editor.data.photo
       if (!photo || editor.busy) return false
@@ -237,7 +241,7 @@ export default function App() {
         key={day}
         day={day}
         today={today}
-        calendar={visible || preview ? calendar(day) : null}
+        calendar={visible || preview ? calendar(day, preview) : null}
         select={select}
         visible={visible}
         font={book.font}
@@ -254,7 +258,7 @@ export default function App() {
   const showingJournal = readable && panel === 'journal'
   const previewPlans = preview === 'spread' && !!(targets.card || background) && (panel !== 'plans' || selected !== today)
   const journalDays = showingJournal && !dirty.includes(selected) ? [...dirty, selected] : dirty
-  const animate = reduced ? false : { opacity: 0, y: 5 }
+  const animate = reduced || peeling ? false : { opacity: 0, y: 5 }
   const workspace = (
     <div className="workspace">
       {background && (
@@ -340,14 +344,10 @@ export default function App() {
       </header>
       <div className="book" data-jacket={jacket}>
         <main className={'paper' + (closed ? ' closed' : '')}>
-          {closed && <BookCover {...linkedCover} onTurn={() => turner.current?.(1)}
-            onToday={(!dated || selected !== today) && today >= first ? () => {
-              if (!dated) setPanel('plans')
-              visit(today)
-            } : undefined} />}
+          {closed && <BookCover {...linkedCover} onTurn={() => turner.current?.(1)} />}
           {preview === 'cover' && <BookCover {...linkedCover} preview />}
           <PageTurn
-            key={panel + selected + closed}
+            key={panel + closed}
             control={turner}
             dated={dated}
             day={selected}
@@ -364,7 +364,7 @@ export default function App() {
                     {panel === 'journal' ? (
                       journal(day, false, true)
                     ) : (
-                      <Underleaf key={day} {...planProps} calendar={calendar(day)} day={day} />
+                      <Underleaf key={day} {...planProps} calendar={calendar(day, true)} day={day} />
                     )}
                   </div>
                 </div>
@@ -386,12 +386,11 @@ export default function App() {
             {readable && panel === 'plans' && (
               <motion.div
                 className="chapter"
-                key={selected}
                 initial={animate}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.16 }}
               >
-                <DayPlans {...planProps} />
+                <DayPlans key={selected} {...planProps} />
               </motion.div>
             )}
             <motion.div

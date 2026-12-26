@@ -1,23 +1,118 @@
+.turnable { touch-action:pan-y pinch-zoom; overscroll-behavior-x:contain }
+.turnable :is(.page-contents,.chapter,.spread,.leaf,.journal-page) { touch-action:pan-y pinch-zoom }
+.turnable.turning { user-select:none; cursor:grabbing }
+.turn-leaf {
+  position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:6;
+  isolation:isolate; user-select:none; --glint:#fffef58c; --shade:#37200d;
+}
+:root[data-theme=dark] .turn-leaf { --glint:#fff9de23; --shade:#050507 }
+.turn-leaf :is(.reveal,.turn-wash,.turn-panel,.turn-print,.turn-light,.shadow-clip) {
+  position:absolute; inset:0; border-radius:inherit;
+}
+.turn-leaf :is(.reveal,.turn-print),.closing-book>.page-contents {
+  background-color:var(--paper); background-image:var(--paper-grain,none);
+  background-size:var(--paper-texture-size,auto);
+}
+.turn-leaf .shadow-clip { overflow:hidden }
+.turn-leaf .turn-shadow {
+  position:absolute; left:50%; top:0; height:100%; width:clamp(58px,14%,215px);
+  transform-origin:left center; opacity:0;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--shade) 27%,transparent),transparent);
+  mask-image:linear-gradient(90deg,#000, #0009 29%,transparent);
+}
+.turn-rim { position:absolute; top:0; left:0; height:100%; transform-origin:left center }
+.turn-wash,.turn-panel,.turn-stack,.turn-leaf:not([data-turn=spread])>.ribbon { display:none }
+.turn-leaf :is(.picture-strip,.subject-picker):disabled { opacity:1 }
+.turn-leaf[data-turn=spread] :is(.turn-print,.reveal) .ribbon { display:none }
+.turn-leaf[data-turn=spread]>.ribbon { clip-path:inset(4px 0 -4px) }
 
-.turnable {touch-action:pan-y pinch-zoom;overscroll-behavior-x:contain}
-.turnable :is(.page-contents,.chapter,.spread,.leaf,.journal-page) {touch-action:pan-y pinch-zoom}
-.turnable.turning {user-select:none;cursor:grabbing}
-.turn-leaf {position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:6;isolation:isolate;user-select:none}
-.turn-leaf.back,.turn-leaf.back .reveal>* {transform:scaleX(-1)}
-.turn-leaf .reveal {
-  position:absolute;inset:0;clip-path:inset(0 0 0 var(--edge));background-color:var(--paper);background-image:var(--paper-grain,none);background-size:var(--paper-texture-size,auto);
+/* The new recto is already flat underneath. The outgoing recto and the
+   incoming verso share one rotating half sheet, hinged at the real gutter. */
+.turn-leaf[data-turn=spread]:not(.back) .reveal { clip-path:inset(0 0 0 50%) }
+.turn-leaf[data-turn=spread].back .reveal { clip-path:inset(0 50% 0 0) }
+.turn-leaf[data-turn=spread] .turn-panel {
+  display:block; clip-path:inset(0 0 0 50%); overflow:hidden;
+  box-shadow:0 2px 1px #140e0b26;
 }
-.turn-leaf .curl {
-  position:absolute;left:0;height:120%;top:-10%;width:min(120px,17%);transform-origin:left center;
-  transform:translate3d(var(--move),0,0) skewX(var(--slant)) scaleX(var(--curl));border-radius:100% 0 0 100% / 50% 0 0 50%;
-  background:linear-gradient(90deg,#4a392238,transparent 13%,var(--curl-light, #ffffff65) 48%,#392c1517 93%,#392c152a),var(--paper);
-  box-shadow:-16px 0 36px -8px #30211042,5px 0 15px #3424132b
+.turn-leaf[data-turn=spread] .turn-panel.left { clip-path:inset(0 50% 0 0) }
+.turn-print * { animation:none!important; transition:none!important }
+.turn-leaf[data-turn=spread] .turn-light {
+  background:linear-gradient(90deg,#180e0475,transparent 28%,var(--glint) 66%,#160e0621 94%,#160d032e);
+  left:50%; border-right:1px solid var(--glint);
 }
-.closed .turn-leaf .curl,.closing-book .turn-leaf .curl {
-  width:min(64px,10%);border-radius:0;
-  transform:translate3d(calc(var(--move) - 1px),0,0) scaleX(var(--curl));
-  background:linear-gradient(90deg,#1516106b,#ffffff30 9%,transparent 24%,#13150f14 68%,#110f1185 98%,var(--foil)), var(--cloth);
-  box-shadow:inset -3px 0 #d8cc9e,12px 0 26px #1b251c45
+.turn-leaf[data-turn=spread] .turn-panel.left .turn-light { left:0; right:50%; transform:scaleX(-1) }
+.turn-leaf[data-turn=spread] .turn-rim {
+  left:50%; width:clamp(8px,1.35%,19px); translate:-50% 0; transform-origin:center;
+  border-radius:55% 25% 25% 55% / 6% 4% 4% 6%;
+  background:linear-gradient(90deg,#30211225,transparent 20%,var(--glint) 41%,#1d160b21 95%,#0a07032b),var(--paper);
+  box-shadow:-3px 0 10px #17120924,1px 0 var(--glint),7px 0 13px #24180821;
 }
-@media(prefers-reduced-motion:reduce) {.turn-leaf {visibility:hidden}}
-:root[data-theme=dark] { --curl-light:#ffffff15 }
+
+/* The front board and its printed inside share a hinge with the rear block.
+   The two strips at the fore-edge are actual faces perpendicular to the paper. */
+.book.folding,.book.folding>.paper { background:transparent; box-shadow:none; transition:none; overflow:visible }
+.desk-nav:has(+ .book.folding) { pointer-events:none }
+.closing-book>.turn-leaf { z-index:auto; isolation:auto }
+.closing-book>.page-contents,.closing-book .turn-panel {
+  box-shadow:0 1px #aba998,0 3px var(--paper),0 1px 0 5px var(--cover);
+}
+.closing-book>.page-contents,.closing-book .turn-wash { clip-path:inset(-10px -10px -12px 49.96%) }
+.closing-book>.page-contents,.closing-book>.hardcover { pointer-events:none }
+.closing-book>.finish-notice { visibility:hidden }
+.closing-book .turn-panel {
+  display:block; clip-path:inset(-10px 49.96% -12px -10px);
+}
+.closing-book .turn-wash {
+  display:block; z-index:1;
+  background:linear-gradient(90deg,transparent 48%,#130c03bb 50%,#1d140747 71%,transparent 93%,var(--glint) 98%,#2413011a);
+}
+.closing-book .turn-light {
+  background:linear-gradient(90deg,#25180224,#21170405 7%,#1a100534 35%,#120903bd 50%);
+}
+.closing-book .shadow-clip { z-index:-1; overflow:visible; filter:blur(13px) }
+.closing-book .turn-shadow {
+  inset:1% auto -2% 50%; width:50%; height:auto; border-radius:inherit; transform-origin:left center;
+  background:#2316063b; mask:none;
+}
+.closing-book :is(.turn-rim,.turn-stack) {
+  display:block; position:absolute; left:50%; top:0; height:100%; width:32px;
+  transform-origin:left center; z-index:2;
+  background:linear-gradient(90deg,#21100521,#ffefc738 23%,#11070429 80%,#180c074f),
+    repeating-linear-gradient(90deg,var(--paper) 0 2px,#998b7991 2px 3px),var(--paper);
+  border-block:1px solid var(--cloth); border-right:7px solid var(--cloth);
+}
+.closing-book .turn-leaf[data-turn=close] .reveal,.book .paper.closing-book>.hardcover {
+  inset-inline:50% 0; transform-origin:left center; z-index:3;
+  box-shadow:var(--jacket-edge),14px 5px 29px -11px #160e0652,inset 0 2px 3px #fffee430,inset -1px -3px 5px #0c131765;
+}
+.closing-book .turn-leaf[data-turn=close] .reveal { visibility:hidden; background:var(--cloth) }
+@media(max-width:820px) {
+  .closing-book>.page-contents,.closing-book .turn-wash {
+    clip-path:none; transform-origin:left center; box-shadow:0 1px 0 1px var(--cover);
+  }
+  .closing-book .turn-panel {
+    inset-inline:-100% 100%; transform-origin:right center; clip-path:none; box-shadow:0 1px 0 1px var(--cover);
+  }
+  .closing-book .turn-light { background:linear-gradient(90deg,#25180224,transparent 25%,#12090391) }
+  .closing-book .turn-wash { background:linear-gradient(90deg,#130c0380,#1d140736 42%,var(--glint) 98%) }
+  .closing-book :is(.turn-rim,.turn-stack,.turn-shadow) { left:0 }
+  .closing-book .turn-shadow { width:100% }
+  .closing-book .turn-leaf[data-turn=close] .reveal { inset-inline:0 }
+}
+
+/* Single leaves have no central binding. Peel from the outside, leaving
+   scrolling vertical. The cover retains its familiar opening direction. */
+.paper:not(.closing-book)>.turn-leaf:is([data-turn=open],[data-turn=single]) { overflow:hidden }
+.paper:not(.closing-book)>.turn-leaf:is([data-turn=open],[data-turn=single]) .turn-shadow { left:0; width:min(35%,190px) }
+.turn-leaf[data-turn=open] .reveal { display:none }
+.paper:not(.closing-book)>.turn-leaf[data-turn=open] .turn-rim {
+  width:min(64px,10%); background:linear-gradient(90deg,#1516106b,#ffffff30 9%,transparent 24%,#13150f14 68%,#110f1185 98%,var(--foil)),var(--cloth);
+  box-shadow:inset -3px 0 #d8cc9e,12px 0 26px #1b251c45;
+}
+.turn-leaf[data-turn=single] .turn-rim {
+  width:min(98px,19%); top:-8%; height:116%;
+  border-radius:45% 6% 9% 50% / 56% 50% 50% 44%;
+  background:linear-gradient(90deg,#341d0d38,transparent 15%,var(--glint) 43%,#391c0412 80%,#28150229),var(--paper);
+  box-shadow:-8px 0 18px -5px #1d140c42,1px 0 var(--glint),6px 0 14px #2918051f;
+}
+@media(prefers-reduced-motion:reduce) { .turn-leaf { visibility:hidden } }

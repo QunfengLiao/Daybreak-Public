@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { ArrowRight, Bookmark, ImagePlus, Timer } from 'lucide-react'
+import { ArrowRight, Bookmark, ImagePlus, Layers, Timer } from 'lucide-react'
 import { Button } from '../../../controls/src/components/ui/fields'
 import { festival } from '../life/lunar'
 import { photoStyle, readPhoto, type Photo, type Skin } from '../skins/appearance'
@@ -53,7 +53,8 @@ export default function BookCover({ book, first, today, skin, bookmark, timerNot
     <section className="hardcover" data-jacket={jacket} aria-label="手帐封面" inert={preview}>
       <div className="linen">
         <div className="cover-tools" data-no-turn>
-          {!preview && <JacketShelf book={book} skin={skin} photo={cover} preview={setTrying} />}
+          {preview ? <Button variant="ghost"><Layers />换书皮</Button> :
+            <JacketShelf book={book} skin={skin} photo={cover} preview={setTrying} />}
           {!preview && (
             <input
               hidden

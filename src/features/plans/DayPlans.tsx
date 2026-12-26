@@ -323,7 +323,7 @@ export default function DayPlans({
             </span>
           )}
           <span className="rule" />
-          {!!p.rows.length && !p.draft && !preview && (
+          {!!p.rows.length && !p.draft && (
             <Share subject={{ kind: 'plans', day: p.selected, rows: p.rows }} disabled={locked}
               label={finished ? '分享日签' : '分享'} />
           )}
@@ -458,13 +458,13 @@ export default function DayPlans({
               <Button variant="ghost" disabled={locked} title={'撤销完成 · ' + undo.title} onClick={() => void complete(undo)}>
                 <Undo2 />撤销完成
               </Button>
-            ) : p.busy ? '正在保存…' : desktop && !preview ? (
+            ) : p.busy ? '正在保存…' : desktop ? (
               <button className="backup-link" aria-label="备份与恢复" onClick={backup} title="打开备份与恢复">
                 {draftInfo}
               </button>
             ) : draftInfo}
           </span>
-          {desktop && !preview && <Places />}
+          {desktop && <Places />}
           <span className="tomorrow-actions">
             {canCarry && (
               <Button

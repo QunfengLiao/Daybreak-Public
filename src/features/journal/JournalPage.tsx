@@ -128,7 +128,7 @@ export default function JournalPage({ day, today, font, visible, calendar, selec
             : '自动保存在本机'
 
   return (
-    <section className="spread journal-page" data-font={font} aria-label="日记">
+    <section className="spread journal-page" data-font={font} aria-label="日记" aria-busy={!ready && !error}>
       <div className="leaf journal-date">
         {calendar}
         {image ? (
@@ -179,7 +179,7 @@ export default function JournalPage({ day, today, font, visible, calendar, selec
           </h1>
           <span className="rule" />
           <JournalIndex day={day} select={select} saving={busy} />
-          {visible && <Share subject={{ kind: 'journal', day, body: text, image }} disabled={!ready || reading} />}
+          {calendar && <Share subject={{ kind: 'journal', day, body: text, image }} disabled={!ready || reading} />}
           <input
             type="file"
             ref={picker}
