@@ -26,8 +26,12 @@ if (existsSync('.git')) {
   const listed = execFileSync('git', ['ls-files', '--cached', '-z'], { encoding: 'utf8' })
   for (const file of listed.split('\0').filter(Boolean)) {
     assert(!/^(?:site|artifacts|test-results|\.tools|node_modules|src-tauri\/target)\//i.test(file), 'Check tracked path: ' + file)
-    assert(!/(?:^|\/)(?:\.env(?:\..*)?|\.npmrc|id_rsa|id_ed25519)$|\.(?:sqlite\d*|db)(?:-.*)?$|\.(?:daybreak|key|pfx|p12|dpapi|pem|exe|dmg|msi|zip|log)$/i.test(file),
-      'Private data or build artifact: ' + file)
+    const sensitive = /(?:^|\/)(?:\.env(?:\..*)?|\.npmrc|id_rsa|id_ed25519)$/i.test(file) ||
+      /\.(?:sqlite\d*|db)(?:-.*)?$/i.test(file) ||
+      /\.(?:daybreak|bak|dump|dmp|key|pfx|p8|p12|dpapi|pem|jks|keystore|mobileprovision|minisign)$/i.test(file) ||
+      /\.key\.(?!pub$).+$/i.test(file)
+    const built = /\.(?:exe|dmg|msi|zip|log)$/i.test(file)
+    assert(!sensitive && !built, 'Private data or build artifact: ' + file)
     files.add(file)
   }
 }

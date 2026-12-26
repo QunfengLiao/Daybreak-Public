@@ -12,6 +12,8 @@
 
 请先完成[首发清单](publish.md)中的源码、许可、构建检查和发布授权。
 
+发布工作流会在构建安装包前复查跟踪文件、文档引用、配图来源和提示音。可在本机运行 `pnpm run check:public` 复现。文件名检查只覆盖常见风险，仍需人工审阅变更内容、图片和提交历史。
+
 源码和安装包共用 [QunfengLiao/Daybreak](https://github.com/QunfengLiao/Daybreak)。客户端读取固定的[更新清单](https://github.com/QunfengLiao/Daybreak/releases/latest/download/latest.json)。仓库和第一份带清单的 Release 就绪前，手动检查可能提示暂未找到清单。
 
 1. 确认源码、历史提交和资源适合公开，再将代码放到这个**公开仓库**的默认分支并启用 Actions。标准托管运行器在公开仓库可[免费使用](https://docs.github.com/en/actions/concepts/billing-and-usage)。本方案需要匿名读取发布附件，私有仓库不会触发发版。请勿把 GitHub 令牌放进客户端。
