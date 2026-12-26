@@ -17,6 +17,7 @@ import {
 import { heights, paginate, type PageData, type Ratio, type Row } from './model'
 
 export type Assets = { photo: HTMLImageElement; logo: HTMLImageElement }
+export type DownloadCode = { url: string; rows: string[] }
 export async function loadAssets(src: string) {
   async function decode(url: string) {
     const image = new Image()
@@ -128,6 +129,8 @@ type Composition = {
   step: number
   typeSize: number
   focus: number
+  code: DownloadCode | null
+  extra: number
 }
 
 const dateOrPage = (p: Composition) =>
@@ -135,8 +138,35 @@ const dateOrPage = (p: Composition) =>
     .filter(Boolean)
     .join('      ')
 
+// Reserve a full footer before laying out the picture, body and attribution.
+// The square includes a four-module blank margin, including on dark stock.
+function downloadFooter(p: Composition, color: string, rule: string, detail: string, magazine = false) {
+  const { c, h, assets, data, code } = p
+  if (!code) return
+  const edge = magazine ? 72 : 80
+  const center = h - 106
+  const size = (code.rows.length + 8) * 4
+  const x = 1080 - edge - size
+  const y = center - size / 2
+  fill(c, rule, edge, h - 213, 1080 - edge * 2, magazine ? 3 : 2)
+  if (data.art.author && !p.page) {
+    label(c, 'Photo · ' + data.art.author + ' / CC0', edge, h - 231, color, 20, { face: sans, width: 900 })
+  }
+  c.drawImage(assets.logo, edge, center - 35, 70, 70)
+  label(c, 'Daybreak', edge + 88, center + (detail ? -1 : 14), color, 42, { face: display, weight: 600 })
+  if (detail) label(c, detail, edge + 89, center + 37, color, 24, { face: sans, width: 468, weight: 460 })
+  label(c, '扫码下载', x - 26, center + 10, color, 28, { face: sans, align: 'right', weight: 520 })
+  fill(c, '#fff', x, y, size, size)
+  code.rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) {
+      if (row[i] === '1') fill(c, '#102523', x + 16 + i * 4, y + 16 + j * 4, 4, 4)
+    }
+  })
+}
+
 function footer(p: Composition, color: string, rule: string, bottomLabel?: string) {
   const { c, data, assets, h } = p
+  if (p.code) return downloadFooter(p, color, rule, bottomLabel ?? dateOrPage(p))
   stroke(c, 'M80 ' + (h - 129) + 'H1000', rule, 1.7)
   c.drawImage(assets.logo, 78, h - 88, 50, 50)
   label(c, 'Daybreak', 141, h - 51, color, 39, { face: display, weight: 600 })
@@ -150,7 +180,7 @@ function footer(p: Composition, color: string, rule: string, bottomLabel?: strin
 function scrapbook(p: Composition) {
   const { c, assets, data, h, rows, step, typeSize, short, tall, focus } = p
   paperStock(c, h, paper)
-  const textTop = h - (data.art.author ? 214 : 180) - rows.length * step
+  const textTop = h - p.extra - (data.art.author ? 214 : 180) - rows.length * step
   const large =
     !!data.counter &&
     (rows.length === 0 || (!short && data.kind === 'occasion' && rows.length <= 2) || (tall && rows.length <= 2))
@@ -214,7 +244,7 @@ function cinematic(p: Composition) {
   const background = '#101d29'
   const white = '#fff8e6',
     gold = '#ffd389'
-  const end = h - (data.art.author ? 210 : 174)
+  const end = h - p.extra - (data.art.author ? 210 : 174)
   const content = end - rows.length * step
   const titleY = content - (rows.length ? 52 : short ? 44 : 94)
   const hasSpace = !short || !rows.length
@@ -256,7 +286,7 @@ function press(p: Composition) {
           ? ['#ffdf72', '#21221e', '#a33420']
           : ['#e4eadd', '#172f35', '#b64232']
   paperStock(c, h, stock)
-  const base = h - (data.art.author ? 203 : 160) - rows.length * step
+  const base = h - p.extra - (data.art.author ? 203 : 160) - rows.length * step
   const compact = short && rows.length > 1
   const head = compact ? 104 : 125
   label(c, 'Daybreak', 67, head, ink, compact ? 82 : 99, { face: display, weight: 660 })
@@ -278,6 +308,10 @@ function press(p: Composition) {
   c.strokeStyle = ink
   c.strokeRect(72, imageTop, 936, imageH)
   writeRows(c, rows, base, step, typeSize, ink, accent)
+  if (p.code) {
+    const detail = data.art.personal ? data.category : data.category + '   /   ' + data.art.title
+    return downloadFooter(p, ink, ink, detail, true)
+  }
   if (data.art.author)
     label(c, 'Photo · ' + data.art.author + ' / CC0', 74, h - 141, ink, 20, { face: sans, width: 900 })
   fill(c, ink, 72, h - 114, 936, 3)
@@ -301,7 +335,7 @@ function continuation(p: Composition) {
   footer(p, ink, dark ? '#fff4' : '#d6cfbf')
 }
 
-export function compose(data: PageData, assets: Assets, ratio: Ratio, focus: number) {
+export function compose(data: PageData, assets: Assets, ratio: Ratio, focus: number, code: DownloadCode | null = null) {
   const canvas = document.createElement('canvas')
   const h = heights[ratio],
     short = h === 1080,
@@ -312,7 +346,8 @@ export function compose(data: PageData, assets: Assets, ratio: Ratio, focus: num
   const step = short ? 60 : 68
   const typeSize = short ? 38 : 41
   const rows = measureRows(measure, data, typeSize)
-  const pages = paginate(rows, short ? 3 : tall ? 8 : 5, Math.floor((h - 459) / step))
+  const extra = code ? 84 : 0
+  const pages = paginate(rows, short ? 3 : tall ? 8 : 5, Math.floor((h - extra - 459) / step))
   function draw(page: number, target = canvas) {
     target.width = 1080
     target.height = h
@@ -324,6 +359,8 @@ export function compose(data: PageData, assets: Assets, ratio: Ratio, focus: num
       data,
       assets,
       focus,
+      code,
+      extra,
       rows: pages[page],
       h,
       short,

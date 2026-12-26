@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import jsQR from 'jsqr'
 
 const folder = resolve('test-results/posters')
 
 // Exercise the real compositor with synthetic entries only. No OS clipboard writes,
 // no save dialogs, no privileged filesystem commands in the WebView.
-export async function posterChecks({ runWindow, button, visit, screenshot }) {
+export async function posterChecks({ runWindow, button, visit, screenshot, download }) {
   await mkdir(folder, { recursive: true })
   await runWindow(async (p) => {
     await p.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
@@ -17,6 +18,7 @@ export async function posterChecks({ runWindow, button, visit, screenshot }) {
     const share = p.getByRole('dialog', { name: '分享日签' })
     const note = share.locator('.share-note')
     const heading = share.locator('.share-title')
+    const code = share.getByRole('switch', { name: '附下载二维码' })
     const cmd = (name) => button(share, name).click()
     const close = async () => {
       await cmd('关闭日签')
@@ -47,6 +49,32 @@ export async function posterChecks({ runWindow, button, visit, screenshot }) {
       await writeFile(join(folder, name + '.png'), data)
       console.log('✓ poster', name)
       return data
+    }
+    async function scan(bytes, expected, scaled = false) {
+      // Reload the actual PNG, then optionally simulate a compressed chat image.
+      // Only send the footer pixels to the independent decoder in Node.
+      const { rgba, size } = await p.evaluate(async ({ src, scaled }) => {
+        const img = new Image()
+        img.src = src
+        await img.decode()
+        const canvas = document.createElement('canvas')
+        const scale = scaled ? 0.5 : 1
+        canvas.width = img.width * scale
+        canvas.height = img.height * scale
+        const c = canvas.getContext('2d')
+        c.drawImage(img, 0, 0, canvas.width, canvas.height)
+        if (scaled) {
+          img.src = canvas.toDataURL('image/jpeg', 0.68)
+          await img.decode()
+          c.drawImage(img, 0, 0)
+        }
+        const size = 300 * scale
+        const data = c.getImageData(canvas.width - size, canvas.height - size, size, size).data
+        let raw = ''
+        for (let i = 0; i < data.length; i += 8192) raw += String.fromCharCode(...data.subarray(i, i + 8192))
+        return { rgba: btoa(raw), size }
+      }, { src: 'data:image/png;base64,' + bytes.toString('base64'), scaled })
+      assert.equal(jsQR(new Uint8ClampedArray(Buffer.from(rgba, 'base64')), size, size)?.data, expected)
     }
     // Record actual glyph runs, independent of hidden editor controls.
     const record = () =>
@@ -104,6 +132,19 @@ export async function posterChecks({ runWindow, button, visit, screenshot }) {
     const preview = await poster('01-finished')
     assert(!(await ink()).includes('私人事项'))
     await screenshot(p, 'share-plan')
+    await scan(preview, undefined)
+    if (download) {
+      assert.equal(await code.isChecked(), false)
+      await code.focus()
+      await p.keyboard.press('Space')
+      const stamped = await poster('qr-plan')
+      assert(!(await ink()).includes('私人事项'))
+      await scan(stamped, download)
+      await scan(stamped, download, true)
+      await screenshot(p, 'share-qr-plan')
+      await code.click()
+      assert(preview.equals(await poster('qr-restored')), 'Removing the code must restore the exact print')
+    } else assert.equal(await code.count(), 0)
     // Replace just the final clipboard write, with an in-memory PNG comparison.
     const supportsClipboard = await p.evaluate(() => {
       if (typeof navigator.clipboard?.write !== 'function' || !window.ClipboardItem) return false
@@ -118,22 +159,33 @@ export async function posterChecks({ runWindow, button, visit, screenshot }) {
       return true
     })
     assert(supportsClipboard, 'WebView2 does not expose image clipboard support')
-    await cmd('复制图片')
-    await share.getByText(/图片已复制/).waitFor({ timeout: 15000 })
-    // Compare against the PNG we actually saved. Re-encoding a second canvas
-    // inside the mock clipboard write can delay the application's completion.
-    const copied = await p.evaluate(async () => {
-      const blob = window.copiedPoster
-      if (blob?.type !== 'image/png') return null
-      const reader = new FileReader()
-      return new Promise((resolve, reject) => {
-        reader.onload = () => resolve(reader.result)
-        reader.onerror = () => reject(reader.error)
-        reader.readAsDataURL(blob)
+    async function copyProof() {
+      await p.evaluate(() => { window.copiedPoster = null })
+      await cmd('复制图片')
+      await share.getByText(/图片已复制/).waitFor({ timeout: 15000 })
+      // Compare against the PNG we actually saved. Re-encoding a second canvas
+      // inside the mock clipboard write can delay the application's completion.
+      const copied = await p.evaluate(async () => {
+        const blob = window.copiedPoster
+        if (blob?.type !== 'image/png') return null
+        const reader = new FileReader()
+        return new Promise((resolve, reject) => {
+          reader.onload = () => resolve(reader.result)
+          reader.onerror = () => reject(reader.error)
+          reader.readAsDataURL(blob)
+        })
       })
-    })
-    assert(copied?.startsWith('data:image/png;base64,'), 'Clipboard must contain a PNG')
-    assert(preview.equals(Buffer.from(copied.split(',')[1], 'base64')), 'Copied image differs from the preview')
+      assert(copied?.startsWith('data:image/png;base64,'), 'Clipboard must contain a PNG')
+      return Buffer.from(copied.split(',')[1], 'base64')
+    }
+    assert(preview.equals(await copyProof()), 'Copied image differs from the preview')
+    if (download) {
+      await code.click()
+      const bytes = await copyProof()
+      assert(bytes.equals(await poster('qr-copy')))
+      await scan(bytes, download)
+      await code.click()
+    }
     await share.locator('summary').click()
     for (const text of subjects.slice(0, 3)) await share.getByLabel(text, { exact: true }).check()
     await poster('02-list')
@@ -142,6 +194,10 @@ export async function posterChecks({ runWindow, button, visit, screenshot }) {
     await poster('03-magazine')
     await cmd('1:1')
     await poster('04-square', 1080)
+    if (download) {
+      await code.click()
+      await scan(await poster('qr-press-square', 1080), download, true)
+    }
     await p.setViewportSize({ width: 370, height: 530 })
     await screenshot(p, 'share-mobile')
     assert(await share.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
@@ -155,6 +211,7 @@ export async function posterChecks({ runWindow, button, visit, screenshot }) {
     await clear()
     await button(p, '分享手记').click()
     await ready()
+    if (download) assert.equal(await code.isChecked(), false, 'The choice must reset on reopening')
     assert(!(await ink()).includes('面包店'))
     assert(!(await note.inputValue()).includes('台阶'))
     await share.getByLabel('摘录手记').check()
@@ -167,6 +224,11 @@ export async function posterChecks({ runWindow, button, visit, screenshot }) {
     await cmd('电影画幅')
     await cmd('9:16')
     await poster('06-diary-photo', 1920)
+    if (download) {
+      await code.click()
+      await scan(await poster('qr-private-photo', 1920), download, true)
+      await code.click()
+    }
     await cmd('纸上手帐')
     await cmd('3:4')
     await cmd('配图 · 早班电车')
@@ -189,6 +251,16 @@ export async function posterChecks({ runWindow, button, visit, screenshot }) {
     await poster('17-ending')
     assert((await ink()).includes('就读十分钟'))
     assert(await button(share, '下一张日签').isDisabled())
+    if (download) {
+      await code.click()
+      await cmd('下一张日签')
+      await scan(await poster('qr-continuation'), download, true)
+      await clear()
+      for (let i = 0; i < 5 && await button(share, '下一张日签').isEnabled(); i++) await cmd('下一张日签')
+      assert(await button(share, '下一张日签').isDisabled())
+      await scan(await poster('qr-last'), download)
+      assert((await ink()).includes('就读十分钟'))
+    }
     await close()
     assert.equal(await p.locator('#journal-text').inputValue(), story)
     // Seed the same validated repository used by the editor.
@@ -221,6 +293,7 @@ export async function posterChecks({ runWindow, button, visit, screenshot }) {
     await clear()
     await button(p, '分享妈妈的生日').click()
     await ready()
+    if (download) assert.equal(await code.isChecked(), false)
     assert(!(await ink()).includes('妈妈'))
     assert((await ink()).split(' ').includes('12'))
     assert((await ink()).includes('截至'))
@@ -243,6 +316,17 @@ export async function posterChecks({ runWindow, button, visit, screenshot }) {
     await share.getByLabel('使用日子的原名').check()
     await poster('10-together')
     assert((await ink()).includes('520'))
+    if (download) {
+      await code.click()
+      await scan(await poster('qr-together'), download, true)
+      await screenshot(p, 'share-qr-together')
+      await p.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+      await p.setViewportSize({ width: 390, height: 844 })
+      await screenshot(p, 'share-qr-portrait')
+      await p.setViewportSize({ width: 1060, height: 800 })
+      await p.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+      await code.click()
+    }
     await cmd('纸上手帐')
     await cmd('相伴起点')
     await poster('11-together-paper')

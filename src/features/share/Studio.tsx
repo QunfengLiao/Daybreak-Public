@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Copy, Download, ImagePlus, LockKeyhole } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Copy, Download, ImagePlus, LockKeyhole, QrCode } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '../../../controls/src/components/ui/fields'
+import { Button, Switch } from '../../../controls/src/components/ui/fields'
 import { usePostcards } from '../postcards/Postcards'
 import { art, classic, drawings, unique, type Print } from '../postcards/gallery'
 import { readPhoto } from '../skins/appearance'
@@ -16,8 +16,11 @@ import {
   type Ratio,
   type Subject,
 } from './model'
-import { compose, loadAssets, type Assets } from './paint'
+import { compose, loadAssets, type Assets, type DownloadCode } from './paint'
 import { copyPage, save } from './export'
+
+declare const __DAYBREAK_DOWNLOAD__: DownloadCode | null
+const download = __DAYBREAK_DOWNLOAD__
 
 type Editor = { subject: Subject; busy: boolean; setBusy: (v: boolean) => void }
 
@@ -34,6 +37,7 @@ export default function Studio({ subject, busy, setBusy }: Editor) {
   const [more, setMore] = useState(false)
   const [excerpt, setExcerpt] = useState(false)
   const [named, setNamed] = useState(false)
+  const [includeCode, setIncludeCode] = useState(false)
   const [notice, setNotice] = useState('')
   const [working, setWorking] = useState(false)
   const [showPrivate, setShowPrivate] = useState(false)
@@ -92,8 +96,10 @@ export default function Studio({ subject, busy, setBusy }: Editor) {
   }, [src])
 
   const artwork = useMemo(
-    () => (assets?.src === draft.art.src ? compose(draft, assets.result, ratio, focus) : undefined),
-    [assets, draft, ratio, focus],
+    () => assets?.src === draft.art.src
+      ? compose(draft, assets.result, ratio, focus, includeCode ? download : null)
+      : undefined,
+    [assets, draft, ratio, focus, includeCode],
   )
   const count = artwork?.count ?? 1
   const page = Math.min(number, count - 1)
@@ -207,6 +213,27 @@ export default function Studio({ subject, busy, setBusy }: Editor) {
             ))}
           </div>
         </div>
+        {download && (
+          <div className="share-code">
+            <QrCode aria-hidden />
+            <label htmlFor="include-download">
+              附下载二维码
+              <small id="share-code-hint">{count > 1 ? '每张都附上 · ' : ''}扫码打开 Daybreak 下载页</small>
+            </label>
+            <Switch
+              id="include-download"
+              aria-label="附下载二维码"
+              aria-describedby="share-code-hint"
+              checked={includeCode}
+              disabled={busy}
+              onCheckedChange={(value) => {
+                setIncludeCode(value)
+                setNumber(0)
+                setNotice('')
+              }}
+            />
+          </div>
+        )}
         <section className="share-pictures">
           <div className="share-section-title">
             <h3>配图</h3>

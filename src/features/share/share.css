@@ -48,6 +48,14 @@
 .share-options button[aria-pressed=true] { color:var(--accent); background:var(--panel); box-shadow:0 1px 5px #173c2820,0 0 0 1px var(--fine) }
 .share-ratios button { display:flex; align-items:center; justify-content:center; gap:7px; font-size:14px; font-variant-numeric:tabular-nums }
 .share-ratios i { border:1.5px solid currentColor; height:16px; border-radius:2px }
+.share-code {
+  display:grid; grid-template-columns:36px 1fr auto; align-items:center; gap:10px;
+  padding:2px 4px 11px 0; border-bottom:1px solid var(--fine);
+}
+.share-code>svg { width:19px; height:19px; color:var(--muted); stroke-width:1.65 }
+.share-code:has([aria-checked=true])>svg { color:var(--accent) }
+.share-code label { display:grid; align-content:center; min-height:44px; cursor:pointer; font:550 14px/1.5 var(--font-sans) }
+.share-code small { font:440 12px/1.55 var(--font-sans); color:var(--muted) }
 .share-section-title,.photo-actions { display:flex; align-items:center; justify-content:space-between; gap:12px }
 .share-section-title { margin:12px 0 6px; min-height:29px }
 .share-section-title button,.photo-actions,.share-explanation,.photo-adjust,.share-toggle { font:460 13px/1.55 var(--font-sans); color:var(--muted) }

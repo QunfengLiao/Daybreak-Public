@@ -80,6 +80,7 @@ Daybreak 是一本可离线使用的每日手帐。桌面端用 React 和 TypeSc
 | 桌面交互与持久化 | Windows 用 `pnpm run test:ui` 检查 WebView2、Tauri、SQLite 和重启。发布构建复测用 `pnpm run test:ui:release`。检查窄屏、暗色、键盘操作和保存失败后的恢复 |
 | 共享控件 | `pnpm run test:controls`，影响客户端时补测对应页面 |
 | 环境声、日历、明信片、皮肤或日签 | Windows 用 `node scripts/ui-test.mjs` 分别带 `--sounds-only`、`--calendar-only`、`--postcards-only`、`--skins-only` 或 `--posters-only` 做定向回归 |
+| 日签下载码 | `node scripts/ui-test.mjs --posters-only --test-download` 只用测试地址。再跑不带 `--test-download` 的日签回归验证默认构建。正式入口见[安装与发版](docs/updates.md#日签下载入口) |
 | 桌面升级 | Windows x64 用 `pnpm run test:updates` 检查拒绝无效包、自动下载、确认重启和数据保留。与使用同一构建目录的其他桌面测试串行执行 |
 
 评审时沿实际操作检查界面、权限、数据读写及出错后的行为。交付时说明改动、实测结果和未覆盖的平台。模拟视口、测试安装包和本地服务的结果要注明验证范围。

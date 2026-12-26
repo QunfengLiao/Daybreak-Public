@@ -34,6 +34,8 @@ Star the one thing you want to get done this morning. Start a focus timer and wa
 
 Choose a journal excerpt, a completed plan or a special date. Pick an illustration or a local photo, edit the caption, then preview your card. Copy it or save it as a PNG in portrait, story or square format. Long entries can span several pages. Daybreak never posts on your behalf.
 
+Cards have no QR code before downloads open. Once available, you can choose whether to include a link to the Daybreak download page each time you make a card.
+
 <details>
 <summary><strong>See all eight paper styles</strong> · From Spring Letter to Pine Forest</summary>
 

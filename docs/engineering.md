@@ -82,7 +82,9 @@
 | 导出与复制 | 1080 像素宽的三种画幅，三套版式，长文翻页。逐张、组图和复制均符合预览。取消保存不报错，不覆盖同名文件。重复保存组图创建新目录 |
 | Windows 打包 | 核对版本、手帐标识和 16、24、32、48、64、256 像素图标，保留字体、摄影来源及其他许可说明 |
 
-`node scripts/ui-test.mjs --posters-only` 用虚构数据生成 PNG 并检查画布文字。剪贴板仅在独立窗口中用内存替身验证。实际选目录与粘贴操作留作系统走查。`node scripts/ui-test.mjs --postcards-only --live-photos` 会下载真实目录内的图片。运行过日签测试后，可在 `src-tauri` 执行 `cargo test --locked --lib -- --ignored` 复查联网校验及样图回读。
+`node scripts/ui-test.mjs --posters-only` 用虚构数据生成 PNG 并检查画布文字。加上 `--test-download` 时只在测试子进程中启用保留的 .test 地址，检查首次关闭、开关还原、连续多页、压缩后解码和重新打开。剪贴板仅在独立窗口中用内存替身验证。实际选目录与粘贴操作留作系统走查。测试后按常规流程重新构建再分发。
+
+`node scripts/ui-test.mjs --postcards-only --live-photos` 会下载真实目录内的图片。运行过日签测试后，可在 `src-tauri` 执行 `cargo test --locked --lib -- --ignored` 复查联网校验及样图回读。
 
 ## 0.5.0 · 独立体验版验收
 

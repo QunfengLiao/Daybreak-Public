@@ -86,6 +86,8 @@ jobs:
         run: pnpm run test:updates
       - name: Build without signing credentials
         shell: bash
+        env:
+          DAYBREAK_DOWNLOAD_URL: ${{ vars.DAYBREAK_DOWNLOAD_URL }}
         run: node scripts/release.mjs build "$PLATFORM"
       - name: Package and verify the signed update
         shell: bash

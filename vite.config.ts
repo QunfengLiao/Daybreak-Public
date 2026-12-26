@@ -1,9 +1,13 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
+import { downloadCode } from './scripts/download-code.mjs'
 
 const host = process.env.TAURI_DEV_HOST
 export default defineConfig(({ mode }) => ({
+  define: {
+    __DAYBREAK_DOWNLOAD__: JSON.stringify(downloadCode(process.env.DAYBREAK_DOWNLOAD_URL, process.env.DAYBREAK_POSTER_TEST === '1')),
+  },
   // The standalone web preview can stay open while Tauri manages its own Vite process.
   cacheDir: mode === 'desktop' ? 'node_modules/.vite-desktop' : undefined,
   plugins: [react(), tailwind()],

@@ -12,6 +12,7 @@ import { dailyChecks } from './daily-test.mjs'
 import { soundChecks } from './sound-test.mjs'
 import { postcardChecks } from './postcard-test.mjs'
 import { posterChecks } from './poster-test.mjs'
+import { testDownloadPage } from './download-code.mjs'
 import { skinChecks } from './skin-test.mjs'
 import { trial } from './edition.mjs'
 import './toolchain.mjs'
@@ -20,6 +21,8 @@ assert.equal(process.platform, 'win32', 'This check exercises the actual Windows
 const calendarOnly = process.argv.includes('--calendar-only')
 const postcardsOnly = process.argv.includes('--postcards-only')
 const postersOnly = process.argv.includes('--posters-only')
+const testCode = process.argv.includes('--test-download')
+if (testCode && !postersOnly) throw new Error('--test-download requires --posters-only')
 const skinsOnly = process.argv.includes('--skins-only')
 const soundsOnly = process.argv.includes('--sounds-only')
 const quick = calendarOnly || postcardsOnly || postersOnly || skinsOnly || soundsOnly
@@ -35,7 +38,10 @@ const config = {
 execFileSync(process.execPath, [
   resolve('node_modules/@tauri-apps/cli/tauri.js'), 'build', ...(release ? [] : ['--debug']), '--no-bundle',
   '--config', JSON.stringify(config),
-], { stdio: 'inherit' })
+], {
+  stdio: 'inherit',
+  env: testCode ? { ...process.env, DAYBREAK_DOWNLOAD_URL: testDownloadPage, DAYBREAK_POSTER_TEST: '1' } : process.env,
+})
 
 const exe = resolve(process.env.CARGO_TARGET_DIR || 'src-tauri/target', release ? 'release' : 'debug', config.mainBinaryName + '.exe')
 await mkdir('test-results/react', { recursive: true })
@@ -898,7 +904,8 @@ if (!quick) {
   await clearSession()
 }
 if (!quick || postersOnly) {
-  await posterChecks({ runWindow, button, visit, screenshot })
+  await posterChecks({ runWindow, button, visit, screenshot,
+    download: testCode ? testDownloadPage : process.env.DAYBREAK_DOWNLOAD_URL })
   await clearSession()
 }
 if (!quick || postcardsOnly) {
