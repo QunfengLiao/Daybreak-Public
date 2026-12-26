@@ -525,7 +525,7 @@ export default function FocusPage(props: Props) {
                 </>
               )}
             </div>
-            <FocusStats {...props} />
+            <FocusStats {...props} category={active ? active.category : category} />
           </>
         ) : (
           busy && <p role="status">正在读取计时…</p>

@@ -824,6 +824,7 @@ await session(async p => {
   await button(p,'不记录').click()
   await button(p,'开始专注').waitFor()
   await button(p,'专注记录').click()
+  await p.locator('.stats-tools').waitFor()
   assert.equal(await p.locator('.record-row').filter({hasText:'误触测试'}).count(),0)
   await button(p,'关闭专注记录').click()
   const base = Date.now()
@@ -865,6 +866,7 @@ await session(async p => {
   }
   await p.setViewportSize({width:1060,height:800})
   await button(p,'专注记录').click()
+  await p.locator('.record-row').first().waitFor()
   assert.equal(await p.locator('.record-row').count(),8)
   await p.locator('.stats-scroll').evaluate(el=>el.scrollTop=el.scrollHeight)
   await screenshot(p,'history')

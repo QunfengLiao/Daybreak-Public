@@ -171,6 +171,7 @@ export async function soundChecks({ runWindow, button, screenshot, visit }) {
     await active(false)
     await action('知道了')
     await action('专注记录')
+    await p.locator('.record-row').first().waitFor()
     assert.equal(await p.locator('.record-row').count(), 1)
     await action('关闭专注记录')
     await action('试听 6 秒')

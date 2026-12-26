@@ -122,6 +122,19 @@
 .target-track { flex:1; background:var(--line); height:5px; border-radius:4px; overflow:hidden }
 .target-track i { display:block; height:100%; background:var(--accent); border-radius:inherit; transition:width .22s var(--out) }
 .target-met,.weekly-goals .goal-add { color:var(--accent) }
+.focus-ledger:has(.goal-glance) { display:grid; grid-template-columns:minmax(0,1fr) auto; row-gap:0 }
+.goal-glance {
+  grid-column:1/-1; display:flex; align-items:center; gap:11px; text-align:left; font-size:13px;
+  color:var(--muted); font-variant-numeric:tabular-nums; min-height:42px; padding-right:8px;
+}
+.goal-glance>span:first-child { max-width:40%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.goal-glance .target-track { height:4px; min-width:24px }
+.goal-glance .lucide { width:14px; height:14px; margin-left:-4px }
+.goal-glance:is(:hover,:focus-visible) { color:var(--accent) }
+@media(max-width:400px) {
+  .goal-glance { gap:7px; font-size:12px }
+  .goal-glance>span:first-child { max-width:34% }
+}
 .goal-add { margin:8px auto 0 }
 .goal-editor { margin-top:14px; font-size:14px }
 .goal-category,.goal-duration { padding-block:11px; border-bottom:var(--hair) solid var(--line) }

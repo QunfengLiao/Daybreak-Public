@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   categoryInk, categoryNames, editGoal, goalProgress, goalsFor, indexSessions, minute, movePeriod,
-  periodDays, summarize, unassigned, validCategory,
+  periodDays, summarize, unassigned, validCategory, weeklyHint,
 } from '../src/features/focus/statistics'
 import { finish, type Focus, type WeeklyGoal } from '../src/features/focus/timer'
 import { isWritten } from '../src/features/plans/drafts'
@@ -87,5 +87,15 @@ describe('calendar navigation and effective weekly targets', () => {
     expect(goalProgress(minute - 1, 1)).toEqual({ left: 1, percent: 99, reached: false })
     expect(goalProgress(minute, 1)).toEqual({ left: 0, percent: 100, reached: true })
     expect(goalProgress(minute * 3, 1)).toEqual({ left: 0, percent: 100, reached: true })
+  })
+  it('shows the selected subject first, then the total, without double-counting goals', () => {
+    const index = indexSessions([entry('英语', 80), entry('数学', 45), entry('数学', 60, '12:00', '2026-12-27')])
+    const subjects = [{ week: monday, category: '数学', minutes: 75 }, { week: monday, category: '英语', minutes: 60 }]
+    const goals = [...subjects, { week: monday, minutes: 180 }]
+    expect(weeklyHint(index, undefined, today)).toBeUndefined()
+    expect(weeklyHint(index, goals, today, '数学')).toMatchObject({ kind: 'time', left: 30 * minute, percent: 60 })
+    expect(weeklyHint(index, goals, today, '语文')).toMatchObject({ kind: 'time', left: 55 * minute })
+    expect(weeklyHint(index, subjects, today)).toEqual({ kind: 'count', done: 1, count: 2, percent: 50 })
+    expect(weeklyHint(index, subjects, next, '英语')).toMatchObject({ left: 60 * minute, percent: 0 })
   })
 })

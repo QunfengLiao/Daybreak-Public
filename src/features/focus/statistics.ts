@@ -123,3 +123,20 @@ export function goalProgress(ms: number, minutes: number) {
   const left = Math.max(0, target - ms)
   return { left, percent: Math.min(100, Math.floor(ms * 100 / target)), reached: left === 0 }
 }
+
+export function weeklyHint(index: Map<string, FocusDay>, history: WeeklyGoal[] | undefined, today: string, subject?: string) {
+  const goals = goalsFor(history, today)
+  if (!goals.length) return
+  const days = weekOf(today).filter(day => day <= today).map(day => index.get(day))
+  const progress = (goal: WeeklyGoal) => {
+    const ms = days.reduce((sum, day) => sum + ((goal.category ? day?.totals.get(goal.category) : day?.ms) ?? 0), 0)
+    return goalProgress(ms, goal.minutes)
+  }
+  const goal = goals.find(g => g.category === subject) ?? goals.find(g => !g.category)
+    ?? (!subject && goals.length === 1 ? goals[0] : undefined)
+  if (goal) return { kind: 'time' as const, category: goal.category, ...progress(goal) }
+  // Targets can overlap. When there is no relevant time target, report
+  // completed goals rather than adding up unrelated durations.
+  const done = goals.filter(g => progress(g).reached).length
+  return { kind: 'count' as const, done, count: goals.length, percent: Math.floor(100 * done / goals.length) }
+}
