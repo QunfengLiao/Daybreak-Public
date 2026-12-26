@@ -117,6 +117,10 @@ export async function soundChecks({ runWindow, button, screenshot, visit }) {
     assert(await p.locator('.focus-ledger').evaluate(el =>
       el.getBoundingClientRect().bottom <= el.closest('.chapter').getBoundingClientRect().bottom + 1))
     await p.setViewportSize({ width: 1060, height: 800 })
+    // The last check looks in today's history. Keep the simulated focus
+    // session on this date even when the machine is close to midnight.
+    const start = new Date().setHours(12, 0, 0, 0)
+    await p.clock.setFixedTime(start)
     await action('开始专注')
     await active(true)
     await p.waitForFunction(() => window.measureBed().peak > .001)
@@ -166,7 +170,7 @@ export async function soundChecks({ runWindow, button, screenshot, visit }) {
     await active(false)
     await action('播放环境声')
     await active(true)
-    await p.clock.setFixedTime(new Date(Date.now() + 26 * 60_000))
+    await p.clock.setFixedTime(start + 26 * 60_000)
     await p.locator('.finish-notice').waitFor()
     await active(false)
     await action('知道了')

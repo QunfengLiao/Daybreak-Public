@@ -248,6 +248,9 @@ export async function dailyChecks({ runWindow, screenshot, visit, button, choose
     await p.getByText('已保存在本机',{exact:true}).waitFor()
     assert((await p.locator('#journal-text').inputValue()).includes('风也小了'))
     await visit(p, 'plans')
+    // Both focus sessions and the quick-add window must use the same day
+    // as the eight plans, even when this test is run just before midnight.
+    await p.clock.setFixedTime(new Date().setHours(12, 0, 0, 0))
     await choose(p,'计划专注时长','15 分钟')
     await button(p,'开始专注').click()
     await button(p,'暂停').waitFor()
