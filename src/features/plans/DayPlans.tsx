@@ -20,6 +20,7 @@ import { PaperPage, SelectField } from '../../../controls/src/components/ui/laye
 import { Bookplate } from '../../components/Bookplate'
 import { desktop } from '../../platform/notebook'
 import { displayTime } from '../focus/timer'
+import { CategoryDot, CategoryPicker } from '../focus/CategoryPicker'
 import type { useFocus } from '../focus/useFocus'
 import Places from '../notebook/Places'
 import { photoStyle, type Photo, type Skin } from '../skins/appearance'
@@ -44,7 +45,7 @@ function focusTitle() {
   field?.setSelectionRange(field.value.length, field.value.length)
 }
 
-function Editor({ planner: p, today, preview }: { planner: Planner; today: boolean; preview: boolean }) {
+function Editor({ planner: p, today, preview, timer }: { planner: Planner; today: boolean; preview: boolean; timer: Props['timer'] }) {
   const [confirm, setConfirm] = useState(false)
   const [note, setNote] = useState(!!p.draft?.note)
   const composing = useRef(false)
@@ -140,6 +141,8 @@ function Editor({ planner: p, today, preview }: { planner: Planner; today: boole
         </div>
       ) : (
         <div className="edit-buttons">
+          <CategoryPicker clock={timer} label="计划分类" value={draft.category}
+            onChange={category => p.patch({ category })} disabled={disabled || preview} />
           {!note && (
             <Button
               variant="ghost"
@@ -269,7 +272,7 @@ export default function DayPlans({
   const canCarry = isToday && p.selected < '2100-12-31' && p.rows.some((row) => !row.completed)
   const showLetter = writing && canCarry && !preview && !photoProof
   const locked = p.busy || p.reload
-  const changed = !!(p.draft?.existing || p.draft?.title || p.draft?.note)
+  const changed = !!(p.draft?.existing || p.draft?.title || p.draft?.note || p.draft?.category)
   const draftInfo = {
     saving: '草稿保存中…', saved: '草稿已存本机', empty: changed ? '正在编辑' : p.rows.length ? '已保存在本机' : '本机手帐',
     conflict: '草稿有冲突', failed: '草稿未保存',
@@ -349,7 +352,7 @@ export default function DayPlans({
         )}
         {p.draftStatus === 'failed' && <p role="alert">草稿未能写入本机，请检查存储空间。退出前请先记下计划。</p>}
         <div className="agenda-body" ref={list}>
-          {p.draft && <Editor key={p.draft.id} planner={p} today={isToday} preview={preview} />}
+          {p.draft && <Editor key={p.draft.id} planner={p} today={isToday} preview={preview} timer={timer} />}
           {finished && !p.draft && (
             <p className="all-finished">
               <Check />
@@ -383,6 +386,12 @@ export default function DayPlans({
                         transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
                       >
                         {item.title}
+                        {item.category && (
+                          <small className="plan-subject" title={item.category}>
+                            <CategoryDot name={item.category} custom={timer.data.categories} />
+                            <span>{item.category}</span>
+                          </small>
+                        )}
                       </motion.span>
                     </button>
                     {item.note && (

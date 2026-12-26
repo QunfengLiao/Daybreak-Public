@@ -18,6 +18,7 @@ import DayPlans from './features/plans/DayPlans'
 import { useFocus } from './features/focus/useFocus'
 import { useMini } from './features/focus/useMini'
 import FocusPage from './features/focus/FocusPage'
+import type { HistoryRequest } from './features/focus/FocusStats'
 import JournalPage from './features/journal/JournalPage'
 import LifePage from './features/life/LifePage'
 import { useLife } from './features/life/useLife'
@@ -81,7 +82,7 @@ export default function App() {
   const [panel, setPanel] = useState<Section>('plans')
   const editor = useSkinEditor()
   const { value: appearance, targets, preview } = editor
-  const [history, setHistory] = useState('')
+  const [history, setHistory] = useState<HistoryRequest>()
   const [dirty, setDirty] = useState<string[]>([])
   const { dark, toggle } = useTheme(appearance.skin)
   const background = targets.background
@@ -113,7 +114,7 @@ export default function App() {
   const clock = useFocus()
   const openMini = useMini(clock, { skin: appearance.skin, dark, tone }, () => {
     setClosed(false)
-    setHistory('')
+    setHistory(undefined)
     setPanel('focus')
   })
   const turner = useRef<((dir: number) => void) | null>(null)
@@ -201,8 +202,8 @@ export default function App() {
     dark,
     timer: clock,
     begin: async (item, minutes) => {
-      setHistory('')
-      if (!clock.active && !(await clock.start(item.title, minutes, { id: item.id, day: selected }))) return
+      setHistory(undefined)
+      if (!clock.active && !(await clock.start(item.title, minutes, { id: item.id, day: selected }, item.category))) return
       setPanel((current) => (current === 'plans' ? 'focus' : current))
     },
     resume: () => setPanel('focus'),
@@ -297,8 +298,8 @@ export default function App() {
             today={today}
             first={first}
             sessions={clock.data.records}
-            onVisit={(day, section) => {
-              setHistory(section === 'focus' ? day : '')
+            onVisit={(day, section, period = 'day') => {
+              setHistory(section === 'focus' ? { day, period } : undefined)
               select(day)
               setPanel(section)
             }}
@@ -400,8 +401,9 @@ export default function App() {
                 day={planner.current}
                 featured={planner.featured}
                 todayPlans={todayPlans}
-                historyDay={history}
-                onVisited={() => setHistory('')}
+                first={first}
+                history={history}
+                onVisited={() => setHistory(undefined)}
               />
             </motion.div>
             {journalDays.map((day) => (
@@ -437,7 +439,7 @@ export default function App() {
                   disabled={clock.busy || !clock.ready}
                   onClick={async () => {
                     const last = clock.finished
-                    if (last && await clock.start(last.label, 10, last.source)) setPanel('focus')
+                    if (last && await clock.start(last.label, 10, last.source, last.category)) setPanel('focus')
                   }}
                 >
                   再专注 10 分钟

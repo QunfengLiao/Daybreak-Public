@@ -12,7 +12,7 @@ type Props = {
   first: string
   today: string
   sessions: Session[]
-  onVisit: (day: string, section: 'plans' | 'journal' | 'focus') => void
+  onVisit: (day: string, section: 'plans' | 'journal' | 'focus', period?: 'day' | 'week') => void
 }
 function shortDate(day: string) {
   const date = localDate(day)
@@ -35,9 +35,9 @@ export default function WeekReview({ onVisit, ...props }: Props) {
         </Button>
       }
     >
-      <WeekDetails {...props} onVisit={(day, section) => {
+      <WeekDetails {...props} onVisit={(day, section, period) => {
         setOpen(false)
-        onVisit(day, section)
+        onVisit(day, section, period)
       }} />
     </FolioDialog>
   )
@@ -86,7 +86,8 @@ function WeekDetails({ first, today, sessions, onVisit }: Props) {
           <dl className="year-totals">
             <div><dt>有记录</dt><dd>{days.filter((d) => d.ms || d.plans || d.journal).length} 天</dd></div>
             <div><dt>完成计划</dt><dd>{totals.done} / {totals.plans} 件</dd></div>
-            <div><dt>专注时间</dt><dd>{duration(totals.ms)}</dd></div>
+            <div><dt>专注时间</dt><dd><button className="weekly-summary-link" aria-label="查看本周专注统计"
+              onClick={() => onVisit(current ? today : end, 'focus', 'week')}>{duration(totals.ms)}<ChevronRight /></button></dd></div>
             <div><dt>留下日记</dt><dd>{totals.journals} 篇</dd></div>
           </dl>
           <ol className="week-index">

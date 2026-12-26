@@ -71,5 +71,5 @@ export function usePage<T extends { kind: string }>(initial: T, repo?: PageRepos
   useEffect(() => {
     void store.load()
   }, [store])
-  return { ...state, load: store.load, save: store.save }
+  return { ...state, read: store.read, load: store.load, save: store.save }
 }

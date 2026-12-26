@@ -6,7 +6,7 @@
 .plan-heading span,.plan-foot>span { font-size:12.5px; color:var(--muted) }
 .plan-heading .key,.plan-foot .key { color:var(--accent); padding-inline:6px; gap:5px; font-size:14px }
 .agenda-body { min-height:0; padding:5px 9px; margin:-5px -9px }
-.plan-composer { display:grid; gap:12px; margin-bottom:10px; --writing:var(--font-serif) }
+.plan-composer { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin-bottom:10px; --writing:var(--font-serif) }
 .paper-input {
   border-radius:11px; border:1px solid var(--edge); padding:0 16px;
   background:color-mix(in srgb,var(--panel) 72%,transparent);

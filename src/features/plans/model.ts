@@ -1,6 +1,6 @@
 import type { PageRepository } from '../../platform/pages'
 
-export interface PlanText { title: string; note: string }
+export interface PlanText { title: string; note: string; category?: string }
 export interface Plan extends PlanText {
   id: string
   priority: boolean

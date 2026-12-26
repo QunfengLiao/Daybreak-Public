@@ -1,0 +1,199 @@
+/* One paper insert, shared across all three scales. Keep controls and the
+   return to a running clock reachable even in a very short window. */
+.insert.slip.focus-records {
+  --margin:clamp(18px,4vw,34px); width:min(710px,calc(100vw - 28px));
+  display:flex; flex-direction:column; padding-block:22px 12px;
+  overflow:hidden; font-variant-numeric:tabular-nums;
+}
+.focus-records:before {
+  content:""; position:absolute; top:0; right:calc(var(--margin) + 154px);
+  width:14px; height:17px; background:var(--clay);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 79%,0 100%);
+}
+.focus-records .insert-heading { flex:none; margin:-5px 0 0; padding-bottom:10px; border-bottom:var(--hair) solid var(--line) }
+.focus-records .insert-heading+p { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+.focus-records .show-goals { position:absolute; top:17px; right:calc(var(--margin) + 43px); font-size:14px; gap:6px; color:var(--accent) }
+.stats-tools,.stats-navigation,.stats-foot,.stats-change,.stats-filter { display:flex; align-items:center; gap:6px }
+.stats-tools { flex:none; justify-content:space-between; padding:14px 0 9px }
+.stats-navigation { min-width:0; gap:2px; margin-left:-7px }
+.stats-navigation>strong,.stats-navigation .stats-date { font:620 clamp(16px,2vw,19px)/1.55 var(--font-serif); white-space:nowrap }
+.stats-navigation>.key { min-width:32px; height:38px; padding-inline:6px; background:none; box-shadow:none; border:none }
+.stats-navigation .stats-date { color:var(--ink); gap:7px }
+.stats-navigation .stats-date .chevron { width:12px; height:12px; color:var(--muted) }
+.stats-navigation .key.stats-reset { color:var(--accent); font-size:13px; padding-inline:8px }
+.stats-navigation .key:focus-visible { box-shadow:var(--ring) }
+.stats-tools .segment { height:33px; font-size:14px; min-width:59px; padding-inline:10px }
+.stats-scroll { flex:1 1 auto; overflow-y:auto; min-height:0; overscroll-behavior:contain; scrollbar-width:thin;
+  margin-inline:-10px; padding-inline:10px; scrollbar-color:var(--line) transparent }
+.stats-content { animation:stats-unfold .2s var(--out) }
+@keyframes stats-unfold { from { opacity:.48; transform:translateY(3px) } }
+.stats-foot { justify-content:space-between; font-size:12px; color:var(--muted); min-height:36px; margin-top:10px; flex:none }
+.stats-change { min-width:0 }
+.stats-change span { max-width:18em; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.stats-foot .key { font-size:13px; color:var(--accent); padding:0 6px; gap:4px; height:34px; flex:none }
+.stats-foot .lucide { width:15px }
+.stats-muted { color:var(--muted); text-align:center; padding:40px 0 }
+.stats-empty { padding:18px 0 30px; text-align:center; font-size:14px }
+.stats-empty>div { display:flex; flex-direction:column; align-items:center; justify-content:center;
+  width:172px; aspect-ratio:1; margin:0 auto 18px; border-radius:50%;
+  border:14px solid color-mix(in srgb,var(--muted) 11%,transparent) }
+.stats-empty p { font:600 18px/1.65 var(--font-serif); margin-bottom:5px }
+.stats-empty span,.ring-reading>span { color:var(--muted); font-size:13px; line-height:1.55 }
+.distribution { display:grid; grid-template-columns:minmax(184px, .85fr) minmax(0,1.15fr); gap:46px;
+  align-items:center; padding:6px 4px 20px }
+.focus-ring { width:min(100%,224px); aspect-ratio:1; align-self:center; justify-self:center; position:relative }
+.focus-ring svg { height:100%; width:100%; overflow:visible }
+.focus-ring circle { cursor:pointer; transition:opacity .16s,stroke-width .18s var(--out) }
+.ring-reading { position:absolute; inset:18% 14%; text-align:center; display:flex; flex-direction:column; justify-content:center; gap:5px; pointer-events:none }
+.ring-reading>span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.ring-reading strong,.stats-empty strong { font:600 45px/1.16 var(--font-serif); letter-spacing:-.04em }
+.ring-reading .ring-hours { font-size:26px; letter-spacing:-.025em; white-space:nowrap; padding-block:3px }
+.ring-reading small { font-size:13px; margin-inline:3px; letter-spacing:0 }
+.subject-key { padding:3px 5px; margin-inline:-5px; min-width:0 }
+.subject-line { width:100%; display:grid; align-items:center; gap:10px; font-size:14px; line-height:1.6;
+  grid-template-columns:minmax(65px,1fr) auto 57px 12px; min-height:51px;
+  text-align:right; border-top:var(--hair) solid var(--line); transition:color .14s }
+.subject-line.key-head { min-height:33px; font-size:12px; color:var(--muted); border:0 }
+.subject-line>span:first-child { display:flex; gap:10px; align-items:center; text-align:left }
+.subject-line b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600 }
+.subject-line strong { font-size:17px; font-weight:580 }
+.subject-line .lucide { width:13px; color:var(--muted) }
+.subject-line[data-active=true] { color:var(--accent) }
+.subject-line[aria-pressed=true] .lucide { transform:rotate(90deg); color:currentColor }
+.subject-line[aria-pressed=true] b { text-decoration:underline; text-underline-offset:4px }
+.stats-filter { justify-content:space-between; color:var(--accent); margin-block:-10px 8px; font-size:14px }
+.stats-filter>span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.stats-filter .key { flex:none; font-size:13px; padding-inline:6px }
+.stats-filter .lucide { width:14px }
+.stats-heading { display:flex; align-items:baseline; gap:9px; min-height:38px; padding-block:7px 10px;
+  font-size:15px; font-weight:600; border-bottom:var(--hair) solid var(--line) }
+.stats-heading span,.stats-heading small { font-size:12px; font-weight:450; color:var(--muted) }
+.stats-heading small,.week-targets .stats-heading button { margin-left:auto }
+.stats-heading button,.weekly-summary-link,.month-summary button { display:inline-flex; color:var(--accent); gap:4px; align-items:center }
+.stats-heading button .lucide,.weekly-summary-link .lucide,.month-summary button .lucide { width:14px; height:14px }
+.weekly-summary-link { justify-content:center; font:inherit; white-space:nowrap }
+.session-list+.session-list { margin-top:22px }
+.session-list .record-row { display:grid; align-items:center; grid-template-columns:46px minmax(0,1fr) minmax(74px,24%) minmax(88px,auto);
+  min-height:52px; gap:10px; font-size:14px; padding-block:4px }
+.session-list .record-row+.record-row { border-top:var(--hair) solid var(--line) }
+.session-list time { font-size:13px; color:var(--muted) }
+.session-name { line-height:1.6; overflow-wrap:anywhere }
+.session-list .subject-picker { justify-self:start; max-width:100%; font-size:13px }
+.session-list b { font-size:14px; font-weight:540; justify-self:end; white-space:nowrap }
+.more-records { display:flex; margin:8px auto 0 }
+.week-plot { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; padding-block:10px 4px }
+.week-plot button { display:grid; justify-items:center; gap:4px; border-radius:6px; color:var(--muted); font-size:13px; padding-block:5px }
+.week-plot button>span:first-child { font-weight:540; color:var(--ink) }
+.week-plot [aria-current=date]>span:last-child { color:var(--accent); font-weight:640 }
+.week-plot button:disabled { opacity:.45 }
+.week-plot .column { display:flex; align-items:end; height:88px; width:min(60%,30px) }
+.week-plot .column>span { display:flex; flex-direction:column-reverse; overflow:hidden; width:100%; border-radius:5px 5px 2px 2px; transition:height .25s var(--out) }
+.week-plot i { display:block; width:100% }
+.week-targets { margin-top:20px }
+.week-targets .stats-heading button { font-weight:500; font-size:13px }
+.month-summary { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:13px; padding-block:6px }
+.month-summary b { color:var(--ink) }
+.month-summary button { font-size:14px; font-weight:550; height:38px }
+.month-summary button span { color:var(--muted); font-weight:450; margin-right:5px }
+.line-plot { margin:0 17px 32px 42px; position:relative; height:116px; color:var(--series); touch-action:pan-y }
+.line-plot .axis-label { position:absolute; left:0; right:0; height:1px; line-height:1px; border-top:1px solid var(--line);
+  text-indent:-39px; font-size:11px; pointer-events:none; color:var(--muted) }
+.line-plot svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible }
+.line-plot button { height:100%; position:absolute; top:0; translate:-50% 0; color:inherit }
+.line-plot button>i { width:5px; height:5px; background:currentColor; position:absolute; left:50%; translate:-50% -50%;
+  border-radius:50%; transition:transform .16s var(--out) }
+.line-plot [aria-pressed=true]::before { content:""; position:absolute; left:50%; inset-block:0; border-left:1px dashed currentColor; opacity:.4 }
+.line-plot [aria-pressed=true] i { transform:scale(1.8); box-shadow:0 0 0 1.5px var(--panel) }
+.line-plot button span { color:var(--muted); font-size:12px; position:absolute; bottom:-25px; left:50%; translate:-50% 0; white-space:nowrap }
+
+.slip.weekly-goals { width:min(452px,calc(100vw - 28px)) }
+.weekly-progress { display:grid; gap:2px }
+.weekly-progress>button,.weekly-progress>div { width:100%; text-align:left; padding:13px 0 }
+.weekly-progress>button+button,.weekly-progress>div+div { border-top:var(--hair) solid var(--line) }
+.weekly-goals .weekly-progress { margin-top:12px }
+.target-title,.target-line,.target-met,.goal-duration,.goal-duration label,.goal-actions,.goal-category {
+  display:flex; align-items:center; gap:8px;
+}
+.target-title { font-size:14px }
+.target-title>b { max-width:45%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-weight:600 }
+.target-title>span { font-size:13px; margin-left:auto; color:var(--muted) }
+.target-title>.lucide,.target-met .lucide { width:15px; height:15px; color:var(--accent); flex:none }
+.target-line { color:var(--muted); font-size:12px; gap:16px; margin-top:8px }
+.target-track { flex:1; background:var(--line); height:5px; border-radius:4px; overflow:hidden }
+.target-track i { display:block; height:100%; background:var(--accent); border-radius:inherit; transition:width .22s var(--out) }
+.target-met,.weekly-goals .goal-add { color:var(--accent) }
+.goal-add { margin:8px auto 0 }
+.goal-editor { margin-top:14px; font-size:14px }
+.goal-category,.goal-duration { padding-block:11px; border-bottom:var(--hair) solid var(--line) }
+.goal-category>span,.goal-duration>span { margin-right:auto }
+.goal-category .subject-picker { font-size:15px; max-width:65% }
+.goal-duration input { width:62px; text-align:center; padding-inline:4px }
+.goal-editor small,.goal-editor .danger { color:var(--error) }
+.goal-editor>p,.goal-editor small { display:block; margin-top:12px }
+.goal-actions { margin-top:22px; justify-content:flex-end; flex-wrap:wrap }
+.goal-actions .key { padding-inline:12px }
+.goal-actions .danger:first-child { margin-right:auto; padding-inline:4px }
+@media (hover:hover) {
+  .week-plot button:enabled:hover,.stats-navigation .key:enabled:hover { background-color:var(--wash) }
+  .weekly-progress button:hover .target-title,.weekly-summary-link:hover { color:var(--accent); text-decoration:underline; text-underline-offset:4px }
+}
+@media(max-height:760px) and (min-width:601px) {
+  .distribution { padding-block:5px 12px }
+  .focus-ring { width:min(100%,198px) }
+  .subject-line { min-height:44px }
+  .stats-tools { padding-block:10px 4px }
+  .session-list .record-row { min-height:46px; padding-block:2px }
+  .week-plot .column { height:65px }
+  .line-plot { height:94px }
+  .week-targets { margin-top:10px }
+}
+@media(max-width:600px) {
+  .insert.slip.focus-records { max-height:calc(100dvh - 16px); padding-block:15px 7px;
+    width:calc(100vw - 16px); --margin:clamp(12px,4.5vw,22px) }
+  .focus-records:before { display:none }
+  .focus-records .show-goals { top:10px; right:calc(var(--margin) + 32px); font-size:13px }
+  .focus-records .insert-heading { padding-bottom:5px }
+  .focus-records .insert-heading h2 { font-size:20px }
+  .stats-navigation { margin:0 auto }
+  .stats-navigation>strong { font-size:15px; text-align:center; white-space:normal; text-wrap:balance }
+  .stats-navigation>.key { flex:none; min-width:28px; padding-inline:4px }
+  .stats-tools { flex-wrap:wrap; gap:4px; padding:6px 0 }
+  .stats-tools .segments { width:100% }
+  .stats-tools .segment { height:32px; font-size:13px }
+  .distribution { padding-block:4px 15px; grid-template-columns:100%; gap:2px }
+  .subject-line { gap:6px; min-height:44px; grid-template-columns:minmax(48px,1fr) auto 50px 12px; font-size:13px }
+  .subject-line strong { font-size:16px }
+  .focus-ring { width:178px }
+  .ring-reading .ring-hours { font-size:22px }
+  .ring-reading strong { font-size:37px }
+  .ring-reading { gap:3px }
+  .week-plot { gap:0 }
+  .week-plot .column { height:70px; width:50% }
+  .week-plot button { font-size:12px }
+  .stats-foot { margin-top:4px; font-size:11px; min-height:30px; gap:4px }
+  .stats-foot .key { font-size:12px; padding-inline:3px }
+  .stats-change { gap:2px }
+  .session-list .record-row { grid-template-columns:37px minmax(0,1fr) minmax(55px,25%) minmax(53px,auto); gap:6px }
+  .session-list .record-row :is(b,time,.key) { font-size:12px }
+  .session-name { font-size:13px }
+  .session-list .subject-picker { gap:4px; padding-inline:1px; min-height:40px }
+  .session-list .subject-picker .lucide-chevron-down { flex:none }
+  .month-summary { padding-block:1px }
+  .line-plot { height:88px; margin-left:31px; margin-bottom:26px }
+  .line-plot .axis-label { text-indent:-30px }
+  .stats-scroll:has(.month-plot) .distribution { padding-bottom:8px }
+  .goal-actions { gap:5px }
+  .goal-actions .key { padding-inline:9px; font-size:14px }
+  .goal-duration input { width:50px }
+  .goal-duration,.goal-duration label { gap:6px }
+}
+@media(max-height:480px) {
+  .insert.slip.focus-records { max-height:calc(100dvh - 14px); overflow:auto }
+  .stats-scroll { overflow:visible }
+  .stats-foot { flex-wrap:wrap }
+  .stats-navigation>.key { height:32px }
+}
+@media(prefers-reduced-motion:reduce) {
+  .stats-content { animation:none }
+  .week-plot .column>span,.focus-ring circle,.target-track i,.line-plot button>i { transition:none }
+}

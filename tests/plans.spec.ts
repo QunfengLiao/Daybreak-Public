@@ -38,6 +38,22 @@ describe('local calendar', () => {
 })
 
 describe('planning', () => {
+  it('round-trips a category, keeps it on a rename and allows clearing it', async () => {
+    const vm = createPlanner(fixture(), fri)
+    await vm.open(fri)
+    vm.patch({ title: '阅读理解', category: '英语' })
+    await vm.save()
+    vm.edit(view(vm.read()).featured)
+    expect(view(vm.read()).draft?.original?.category).toBe('英语')
+    vm.patch({ title: '阅读理解第一篇' })
+    await vm.save()
+    expect(view(vm.read()).featured?.category).toBe('英语')
+    vm.edit(view(vm.read()).featured)
+    vm.patch({ category: undefined })
+    await vm.save()
+    expect(view(vm.read()).featured?.category).toBeUndefined()
+  })
+
   it('shows a single item once without assigning a priority', async () => {
     const repo = fixture()
     const vm = createPlanner(repo, fri)

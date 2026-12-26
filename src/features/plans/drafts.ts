@@ -10,7 +10,9 @@ type DraftPage = { kind: 'draft'; day: string; draft: Draft | null }
 export type DraftStatus = 'empty' | 'saving' | 'saved' | 'failed' | 'conflict'
 
 export function isWritten(d: Draft) {
-  return d.original ? d.title !== d.original.title || d.note !== d.original.note : !!(d.title || d.note)
+  return d.original
+    ? d.title !== d.original.title || d.note !== d.original.note || d.category !== d.original.category
+    : !!(d.title || d.note || d.category)
 }
 
 // Serialize writes independently for each date. The first keystroke starts a write

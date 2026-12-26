@@ -40,7 +40,7 @@ export function view(state: State) {
     featured,
     visible,
     completed: rows.filter((item) => item.completed).length,
-    hasDraft: Object.values(state.drafts).some((d) => d.existing || d.title || d.note),
+    hasDraft: Object.values(state.drafts).some((d) => d.existing || d.title || d.note || d.category),
   }
 }
 
@@ -73,8 +73,8 @@ export function createPlanner(repo: PlanRepository, initialDay: string) {
   }
   function edit(plan?: Plan) {
     const { current, busy, draft } = view(read())
-    if (busy || !current || (draft && (draft.existing || draft.title || draft.note))) return
-    const original = plan && { title: plan.title, note: plan.note }
+    if (busy || !current || (draft && (draft.existing || draft.title || draft.note || draft.category))) return
+    const original = plan && { title: plan.title, note: plan.note, category: plan.category }
     replaceDraft(plan && original ? { id: plan.id, existing: true, ...original, original } : emptyDraft())
   }
   function patch(fields: Partial<PlanText>) {
@@ -102,12 +102,12 @@ export function createPlanner(repo: PlanRepository, initialDay: string) {
       const original = draft?.original
       const saved = current.plans.find((item) => item.id === draft?.id)
       let message = ''
-      if (draft && original && (!saved || original.title !== saved.title || original.note !== saved.note)) {
+      if (draft && original && (!saved || original.title !== saved.title || original.note !== saved.note || original.category !== saved.category)) {
         // Editing a deleted or externally changed plan must never overwrite it.
-        draft = { ...emptyDraft(), title: draft.title, note: draft.note }
+        draft = { ...emptyDraft(), title: draft.title, note: draft.note, category: draft.category }
         message = '原计划已变更，保留了你的草稿。记下后会新增一条计划。'
       }
-      if (draft && !draft.existing && !draft.title && !draft.note && current.plans.length) draft = undefined
+      if (draft && !draft.existing && !draft.title && !draft.note && !draft.category && current.plans.length) draft = undefined
       draft ??= current.plans.length ? undefined : emptyDraft()
       const next = { ...drafts }
       if (draft) next[day] = draft
@@ -155,7 +155,11 @@ export function createPlanner(repo: PlanRepository, initialDay: string) {
   async function save(again = false) {
     const { draft, busy, reload } = view(read())
     if (!draft || busy || reload) return false
-    const value = { title: draft.title.trim().replace(/[\r\n]+/g, ' '), note: draft.note.trim() }
+    const value = {
+      title: draft.title.trim().replace(/[\r\n]+/g, ' '),
+      note: draft.note.trim(),
+      ...(draft.category && { category: draft.category }),
+    }
     const message = textProblem(value)
     if (message) {
       update({ message })

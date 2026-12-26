@@ -1,0 +1,40 @@
+.subject-dot {
+  display:inline-block; width:9px; height:9px; border-radius:50%; flex:none;
+}
+:root {
+  --subject-0:#206f60; --subject-1:#cd6c3e; --subject-2:#5178a4; --subject-3:#936691;
+  --subject-4:#a47b2d; --subject-5:#b55468; --subject-6:#68814d;
+  --subject-none:#8c9993; --subject-tone:43% 43%;
+}
+:root[data-theme=dark] {
+  --subject-0:#87d4bc; --subject-1:#f7ad7d; --subject-2:#9fbde5; --subject-3:#d8abdc;
+  --subject-4:#e7c16c; --subject-5:#ee99af; --subject-6:#afce80;
+  --subject-none:#9faba6; --subject-tone:54% 72%;
+}
+.key.subject-picker { padding-inline:7px; gap:6px; font-size:14px; max-width:10em; min-width:0 }
+.subject-picker>span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.subject-picker .lucide-chevron-down { width:12px; height:12px; flex:none }
+.subject-picker:has(.subject-dot) { color:var(--ink) }
+.subject-menu.popover {
+  width:min(226px,calc(100vw - 24px)); display:flex; flex-direction:column;
+  max-height:min(358px,var(--radix-popover-content-available-height));
+}
+.subject-menu .subject-options { min-height:0; overflow:auto; overscroll-behavior:contain }
+.subject-menu .menu-item { display:flex; align-items:center; gap:11px; padding:6px 12px; font:500 14px/1.6 var(--font-sans) }
+.subject-options .menu-item span { flex:1; text-align:left; overflow-wrap:anywhere }
+.subject-options .lucide { flex:none }
+.new-subject { display:flex; align-items:center; gap:3px; padding:8px 3px 3px; margin-top:5px; border-top:1px solid var(--line) }
+.new-subject .field { width:100%; min-width:0; height:36px; padding:5px 10px; font-size:14px }
+.new-subject .key { padding:0; min-width:34px; color:var(--accent) }
+.subject-menu small { padding:4px; color:var(--error) }
+.plan-subject { display:inline-flex; align-items:center; vertical-align:middle; gap:6px; max-width:7.5em; margin-left:12px;
+  color:var(--muted); font:500 12px/1.7 var(--font-sans); letter-spacing:0 }
+.plan-subject>span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.plan-subject .subject-dot, .key.subject-picker .subject-dot { width:7px; height:7px }
+.edit-buttons .subject-picker { max-width:8em; flex-shrink:2 }
+@media (max-width: 1020px) {
+  .edit-buttons .subject-picker { max-width:6.8em }
+}
+@media (max-width: 480px) {
+  .edit-buttons .subject-picker { max-width:6em }
+}

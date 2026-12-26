@@ -10,6 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
 import { dailyChecks } from './daily-test.mjs'
 import { soundChecks } from './sound-test.mjs'
+import { statisticsChecks } from './statistics-test.mjs'
 import { postcardChecks } from './postcard-test.mjs'
 import { posterChecks } from './poster-test.mjs'
 import { testDownloadPage } from './download-code.mjs'
@@ -25,7 +26,8 @@ const testCode = process.argv.includes('--test-download')
 if (testCode && !postersOnly) throw new Error('--test-download requires --posters-only')
 const skinsOnly = process.argv.includes('--skins-only')
 const soundsOnly = process.argv.includes('--sounds-only')
-const quick = calendarOnly || postcardsOnly || postersOnly || skinsOnly || soundsOnly
+const statsOnly = process.argv.includes('--statistics-only')
+const quick = calendarOnly || postcardsOnly || postersOnly || skinsOnly || soundsOnly || statsOnly
 const dailyOnly = process.argv.includes('--daily-only') || quick
 const release = process.argv.includes('--release')
 const config = {
@@ -864,7 +866,7 @@ await session(async p => {
   await p.setViewportSize({width:1060,height:800})
   await button(p,'专注记录').click()
   assert.equal(await p.locator('.record-row').count(),8)
-  await p.locator('.history-body').evaluate(el=>el.scrollTop=el.scrollHeight)
+  await p.locator('.stats-scroll').evaluate(el=>el.scrollTop=el.scrollHeight)
   await screenshot(p,'history')
   await noOverflow(p,'history')
   await button(p,'关闭专注记录').click()
@@ -891,6 +893,10 @@ async function clearSession() {
   await rmdir(data)
 }
 if (!dailyOnly) await clearSession()
+if (!quick || statsOnly) {
+  await statisticsChecks({ runWindow, button, screenshot, visit })
+  await clearSession()
+}
 if (!quick || soundsOnly) {
   await soundChecks({ runWindow, screenshot, button, visit })
   await clearSession()

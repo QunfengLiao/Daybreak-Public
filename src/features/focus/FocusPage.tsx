@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   Bell,
   BellOff,
@@ -6,35 +6,33 @@ import {
   ChevronRight,
   CornerDownRight,
   Headphones,
-  History,
   ListTodo,
   Pause,
   PenLine,
   PictureInPicture2,
   Play,
-  Timer,
   Volume2,
   X,
 } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Button, Input, Switch } from '../../../controls/src/components/ui/fields'
 import {
-  ClosePage,
   ClosePopover,
   PaperPage,
   PaperPopover,
-  SelectField,
 } from '../../../controls/src/components/ui/layers'
 import { plans } from '../../platform/plans'
-import { dayKey, localDate, shift } from '../plans/calendar'
+import { localDate, shift } from '../plans/calendar'
 import type { Day, Plan } from '../plans/model'
-import { displayTime, duration, remaining, validMinutes, type PlanSource, type Session } from './timer'
+import { displayTime, duration, remaining, validMinutes, type PlanSource } from './timer'
 import type { useFocus } from './useFocus'
 import { skins } from '../skins/appearance'
 import type { FocusScene } from './FocusArt'
 import Seascape from './Seascape'
 import './react-focus.css'
 import { FocusSounds } from './FocusSounds'
+import FocusStats, { type HistoryRequest } from './FocusStats'
+import { CategoryPicker } from './CategoryPicker'
 
 type Clock = ReturnType<typeof useFocus>
 type Props = {
@@ -47,24 +45,12 @@ type Props = {
   day?: Day
   featured?: Plan
   todayPlans?: Plan[]
-  historyDay: string
+  first: string
+  history?: HistoryRequest
   onVisited: () => void
 }
 const presets = [15, 25, 45, 60]
 const time = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
-const allDays = '全部日期'
-
-function dailyRecords(records: Session[]) {
-  const days = new Map<string, { day: string; ms: number; items: Session[] }>()
-  for (const item of records) {
-    const day = dayKey(new Date(item.endedAt))
-    const group = days.get(day) ?? { day, ms: 0, items: [] as Session[] }
-    group.ms += item.elapsedMs
-    group.items.push(item)
-    days.set(day, group)
-  }
-  return new Map([...days].sort(([a], [b]) => b.localeCompare(a)))
-}
 
 function Reminders({ clock }: { clock: Clock }) {
   const { data, busy, ready, toggleSound, error, playing, chime, soundError, permission, desktop, toggleDesktop } =
@@ -133,87 +119,6 @@ function Reminders({ clock }: { clock: Clock }) {
       </p>
       {error && <p role="alert">{error}</p>}
     </PaperPage>
-  )
-}
-
-function Records({ clock, today, historyDay, onVisited }: Props) {
-  const [filter, setFilter] = useState(allDays)
-  const [open, setOpen] = useState(false)
-  const groups = useMemo(() => dailyRecords(clock.data.records), [clock.data.records])
-  const summary = groups.get(today)
-  const visible = open ? [...groups.values()].filter((g) => filter === allDays || g.day === filter) : []
-  useEffect(() => {
-    if (historyDay) {
-      setFilter(historyDay)
-      setOpen(true)
-      onVisited()
-    }
-  }, [historyDay, onVisited])
-  return (
-    <div className="focus-ledger">
-      <p>
-        {clock.active ? '今日已记录' : '今日专注'} <strong>{duration(summary?.ms ?? 0)}</strong>
-      </p>
-      <PaperPage
-        title="专注记录"
-        description="按结束日期汇总，暂停时间不计入专注。"
-        closeLabel="关闭专注记录"
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next)
-          if (next) setFilter(allDays)
-        }}
-        contentClassName="focus-records"
-        trigger={
-          <Button variant="ghost" aria-label="专注记录">
-            <History />
-            专注记录
-            <ChevronRight />
-          </Button>
-        }
-      >
-        {groups.size > 0 && (
-          <SelectField
-            className="history-filter"
-            label="按日期查看专注"
-            value={filter}
-            options={[allDays, ...groups.keys()]}
-            onChange={setFilter}
-          />
-        )}
-        <div className="history-body" key={filter} tabIndex={0}>
-          {!visible.length && (
-            <p>{filter === allDays ? '完成专注后，这里会记下事项和实际用时。' : '这一天还没有专注记录。'}</p>
-          )}
-          {visible.map((group) => (
-            <section key={group.day} className="history-day">
-              <h3>
-                {group.day === today
-                  ? '今天'
-                  : localDate(group.day).toLocaleDateString('zh-CN', { dateStyle: 'long' })}
-                <small>{group.items.length} 次</small>
-                <strong>{duration(group.ms)}</strong>
-              </h3>
-              {group.items.map((item, i) => (
-                <div key={i} className="record-row">
-                  <time dateTime={new Date(item.endedAt).toISOString()}>{time.format(item.endedAt)}</time>
-                  <span>{item.label}</span>
-                  <b>{duration(item.elapsedMs)}</b>
-                </div>
-              ))}
-            </section>
-          ))}
-        </div>
-        {clock.active && (
-          <ClosePage asChild>
-            <Button variant="ghost" className="history-back">
-              <Timer />
-              返回专注　{displayTime(clock.left)}
-            </Button>
-          </ClosePage>
-        )}
-      </PaperPage>
-    </div>
   )
 }
 
@@ -428,6 +333,7 @@ export default function FocusPage(props: Props) {
   const { data, active, busy, error, ready, left } = clock
   const [label, setLabel] = useState('')
   const [picked, setPicked] = useState<PlanSource>()
+  const [category, setCategory] = useState<string>()
   const link = active ? active.source : picked
   const source = useLinkedPlan(link, props)
   const fromPlan = !!link && link.day === day?.day && link.id === featured?.id
@@ -436,9 +342,10 @@ export default function FocusPage(props: Props) {
   const suggestOpened = !!day && !!featured && !fromPlan
   const suggestion = suggestOpened ? featured : available[0]
   const suggestionDay = suggestOpened ? day.day : today
-  function pick(value: string, id?: string, date = today) {
+  function pick(value: string, plan?: Plan, date = today) {
     setLabel(value)
-    setPicked(id ? { id, day: date } : undefined)
+    setPicked(plan ? { id: plan.id, day: date } : undefined)
+    if (plan || !value) setCategory(plan?.category)
   }
   const [typed, setTyped] = useState<string>()
   const amount = typed ?? String(clock.minutes)
@@ -453,7 +360,7 @@ export default function FocusPage(props: Props) {
   const progress = active ? 1 - left / (data.minutes * 60_000) : 0
   const display = active ? left : valid ? minutes * 60_000 : 0
   function start() {
-    if (valid) void clock.start(label, minutes, source ? picked : undefined)
+    if (valid) void clock.start(label, minutes, source ? picked : undefined, category)
   }
 
   return (
@@ -488,6 +395,13 @@ export default function FocusPage(props: Props) {
             <div className="focus-setup">
               <div className="section-head">
                 <h2>专注事项</h2>
+                <CategoryPicker clock={clock} label="专注分类" value={active ? active.category : category}
+                  onChange={next => {
+                    if (!active) return setCategory(next)
+                    const current = clock.read().data
+                    if (current.active !== active) return Promise.resolve(false)
+                    return clock.save({ ...current, active: { ...active, category: next } })
+                  }} />
                 <span className="rule" />
                 {active && props.openMini && (
                   <Button variant="ghost" className="float-trigger" aria-label="打开专注小窗"
@@ -560,7 +474,7 @@ export default function FocusPage(props: Props) {
                             variant="ghost"
                             className="use-plan"
                             disabled={busy}
-                            onClick={() => pick(suggestion.title, suggestion.id, suggestionDay)}
+                          onClick={() => pick(suggestion.title, suggestion, suggestionDay)}
                           >
                             <CornerDownRight />
                             带入{dateLabel(suggestionDay, today)}计划 <span>{suggestion.title}</span>
@@ -583,7 +497,7 @@ export default function FocusPage(props: Props) {
                               <button
                                 type="button"
                                 className="menu-item focus-option"
-                                onClick={() => pick(item.title, item.id)}
+                                onClick={() => pick(item.title, item)}
                               >
                                 {item.title}
                               </button>
@@ -611,7 +525,7 @@ export default function FocusPage(props: Props) {
                 </>
               )}
             </div>
-            <Records {...props} />
+            <FocusStats {...props} />
           </>
         ) : (
           busy && <p role="status">正在读取计时…</p>

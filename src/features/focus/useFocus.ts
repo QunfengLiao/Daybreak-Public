@@ -2,7 +2,8 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import bell from '../../assets/chime.wav'
 import { usePage } from '../usePage'
 import { useAmbience } from './useAmbience'
-import { finish, remaining, validMinutes, type Focus, type PlanSource } from './timer'
+import { finish, remaining, validMinutes, type Focus, type PlanSource, type Session, type WeeklyGoal } from './timer'
+import { editGoal, validCategory } from './statistics'
 
 function notificationPermission() {
   return 'Notification' in window ? Notification.permission : 'unsupported'
@@ -17,7 +18,7 @@ export function useFocus() {
   const minutes = selected ?? data.minutes
   const [now, setNow] = useState(Date.now)
   const [notice, setNotice] = useState('')
-  const [finished, setFinished] = useState<{ label: string; source?: PlanSource }>()
+  const [finished, setFinished] = useState<{ label: string; source?: PlanSource; category?: string }>()
   const left = active ? remaining(active, now) : data.minutes * 60_000
   const ambience = useAmbience(ready && !!active && active.resumedAt !== null && left > 0)
   const audio = useRef<HTMLAudioElement | null>(null)
@@ -76,7 +77,7 @@ export function useFocus() {
     const expired = remaining(active, current) === 0
     if (automatic && !expired) return
     if (!(await save(finish(data, current))) || !expired) return
-    setFinished({ label: active.label, source: active.source })
+    setFinished({ label: active.label, source: active.source, category: active.category })
     setNotice('专注时间到 · ' + active.label)
     if (data.sound) void chime(false)
     if (desktop) {
@@ -120,7 +121,7 @@ export function useFocus() {
     }
   }, [active])
 
-  async function start(label: string, minutes: number, source?: PlanSource) {
+  async function start(label: string, minutes: number, source?: PlanSource, category?: string) {
     if (!ready || busy || active || !validMinutes(minutes)) return
     ambience.prepare()
     const current = Date.now()
@@ -130,6 +131,7 @@ export function useFocus() {
       minutes,
       active: {
         source,
+        category,
         label: label.trim() || '自由专注',
         remainingMs: minutes * 60_000,
         resumedAt: current,
@@ -141,6 +143,30 @@ export function useFocus() {
       setNotice('')
     }
     return saved
+  }
+
+  async function addCategory(name: string) {
+    if (!validCategory(name)) return false
+    const current = page.read().data
+    const categories = current.categories ?? []
+    return categories.includes(name) || save({ ...current, categories: [...categories, name] })
+  }
+
+  // Delayed actions (including Undo) must never write an old snapshot over
+  // sessions that finished meanwhile. Equal labels/timestamps are not identities.
+  async function reclassify(item: Session, category?: string) {
+    const current = page.read().data
+    const records = [...current.records]
+    const index = records.indexOf(item)
+    if (index < 0) return
+    const updated = { ...item, category }
+    records[index] = updated
+    if (await save({ ...current, records })) return updated
+  }
+
+  function setGoal(goal: WeeklyGoal) {
+    const current = page.read().data
+    return save({ ...current, goals: editGoal(current.goals ?? [], goal) })
   }
 
   function toggle() {
@@ -162,6 +188,9 @@ export function useFocus() {
 
   return {
     ...page,
+    addCategory,
+    reclassify,
+    setGoal,
     ambience,
     minutes,
     selectMinutes(value: number) {
