@@ -25,12 +25,12 @@ export type PageData = {
   tasks: Task[]
 }
 
-export function primaryArt(subject: Subject, current: Print) {
+export function primaryArt(subject: Subject, current: Print | null) {
   if (subject.kind === 'occasion') {
     return art({ birthday: 43, annual: 44, together: 44, until: 49, since: 15 }[subject.event.mode])
   }
   // Do not reveal the cover photo, a personal album, or a private birthday via an automatic choice.
-  if (current.personal || (current.chapter === '特别邮戳' && current !== dailyArt(subject.day)))
+  if (!current || current.personal || (current.chapter === '特别邮戳' && current !== dailyArt(subject.day)))
     return dailyArt(subject.day)
   return current
 }
@@ -51,7 +51,7 @@ export function eventDate(subject: Extract<Subject, { kind: 'occasion' }>) {
 
 // Only these deliberately constructed fields can reach the canvas. In particular,
 // there is no source event, notebook entry, file name, note or raw plan list.
-export function initialPage(subject: Subject, current: Print, today = subject.day): PageData {
+export function initialPage(subject: Subject, current: Print | null, today = subject.day): PageData {
   const artwork = primaryArt(subject, current)
   const isToday = subject.day === today
   const base = { kind: subject.kind, date: subject.day, art: artwork, tasks: [], text: '' }

@@ -105,14 +105,38 @@ export function scheduledId(shelf: Shelf, day: string) {
   return dailyArt(day, shelf.events).id
 }
 
-export function selection(shelf: Shelf, day: string, legacy?: string | null) {
+// Start at the chosen date, not IndexedDB completion order. Fill any gaps
+// from the rest of the cached photography catalog, never a different source.
+function photoRoll(shelf: Shelf, day: string) {
+  const start = index(day, photography.length)
+  const photos: Print[] = []
+  for (let i = 0; i < photography.length && photos.length < 7; i++) {
+    const photo = shelf.available.get(photography[(start + i) % photography.length].id)
+    if (photo) photos.push(photo)
+  }
+  return photos
+}
+
+export function selection(shelf: Shelf, day: string, legacy?: string | null): Print | null {
   const { state, today, available } = shelf
   const chosen = state.choices[day] ?? legacy
   const manual = chosen && (available.get(chosen) || classic.find(c => c.title === chosen)
     || (chosen === '我的照片' ? shelf.skin : undefined))
   if (manual) return manual
   const previous = day < today && available.get(state.history[day])
-  return previous || available.get(scheduledId(shelf, day)) || dailyArt(day, shelf.events)
+  const scheduled = previous || available.get(scheduledId(shelf, day))
+  if (scheduled) return scheduled
+  if (state.mode === 'online') return photoRoll(shelf, day)[0] ?? null
+  return dailyArt(day, shelf.events)
+}
+
+export function photoNote(shelf: Shelf, day: string, print: Print | null, legacy?: string | null) {
+  const { state, today } = shelf
+  if (!print || state.mode !== 'online' || assignedSeries(shelf, day) || print.id === dailyPhoto(day).id) return
+  const choice = state.choices[day] ?? legacy
+  if (choice === print.id || choice === print.title) return 'chosen'
+  if (day < today && print.id === state.history[day]) return 'archive'
+  return 'cached'
 }
 
 export function unique(prints: (Print | null | undefined)[]) {
@@ -124,20 +148,21 @@ export function unique(prints: (Print | null | undefined)[]) {
   })
 }
 
-export function reel(shelf: Shelf, day: string, current: Print) {
+export function reel(shelf: Shelf, day: string, current: Print | null) {
   const { available, skin, album, state } = shelf
-  const daily = dailyArt(day, shelf.events)
-  const first = available.get(scheduledId(shelf, day)) || daily
   const assigned = assignedSeries(shelf, day)
   if (assigned) {
     const { prints } = assigned.series
-    const at = prints.indexOf(first)
+    const at = prints.indexOf(assigned.print)
     // Flip through the scheduled collection in order, starting on today's print.
     return unique([...prints.slice(at), ...prints.slice(0, at), current])
   }
-  const series = state.mode === 'album' ? album : state.mode === 'online'
-    ? nextPhotos(day).map(p => available.get(p.id))
-    : chapter(day)
+  // A manually chosen or archived image can still be shown on its own
+  // day. Once the user moves off it, it drops out of the photographic roll.
+  if (state.mode === 'online') return unique([...photoRoll(shelf, day), current])
+  const daily = dailyArt(day, shelf.events)
+  const first = available.get(scheduledId(shelf, day)) || daily
+  const series = state.mode === 'album' ? album : chapter(day)
   return unique([first, ...series, daily, skin, ...classic, current])
 }
 

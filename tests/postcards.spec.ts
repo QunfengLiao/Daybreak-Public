@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { shift } from '../src/features/plans/calendar'
 import {
   art, chapter, classic, dailyArt, dailyPhoto, drawings, emptyGallery, forgetPhoto, nextPhotos, photoIndex, reel,
-  scheduledId, selection, type Print, type Shelf, weekly, withSkin,
+  photoNote, scheduledId, selection, type Print, type Shelf, weekly, withSkin,
 } from '../src/features/postcards/gallery'
 import { solarTerm } from '../src/features/postcards/terms'
 
@@ -79,17 +79,43 @@ it('restores legacy selections, uses past pictures even after a mode change, and
   expect(scheduledId(s, monday)).toBe(scheduledId(s, shift(monday, 2)))
 })
 
-it('never requires a network request to render the initial frame, and deduplicates slides', () => {
+it('leaves an empty photography frame offline and only cycles through cached catalog photos', () => {
   const s = shelf()
   s.state = { ...emptyGallery, mode: 'online' }
-  expect(selection(s, s.today)).toBe(dailyArt(s.today))
+  expect(selection(s, s.today)).toBeNull()
   const photo = dailyPhoto(s.today)
   const print: Print = { ...photo, caption: '', src: 'data:image/jpeg;base64,abc' }
   s.available.set(print.id, print)
   expect(selection(s, s.today)).toBe(print)
   const slides = reel(s, s.today, print)
-  expect(slides[0]).toBe(print)
-  expect(new Set(slides).size).toBe(slides.length)
+  expect(slides).toEqual([print])
   const ids = Array.from({ length: 56 }, (_, i) => dailyPhoto(shift(monday, i)).id)
   expect(new Set(ids).size).toBe(photoIndex.size)
+})
+
+it('never adds Windmill Island, a skin, or vintage drawings to a photography rotation', () => {
+  const s = shelf()
+  const date = '2026-12-29'
+  expect(dailyArt(date).title).toBe('风车岛')
+  s.state = { ...emptyGallery, mode: 'online' }
+  s.skin = { ...art(5), id: 'skin', personal: true }
+  s.available.set(s.skin.id, s.skin)
+  const photos = nextPhotos(date).map(item => ({ ...item, caption: '', src: 'cached-' + item.id }))
+  for (const photo of photos.slice().reverse()) s.available.set(photo.id, photo)
+  expect(reel(s, date, photos[0])).toEqual(photos)
+  s.available.delete(photos[0].id)
+  expect(selection(s, date)).toBe(photos[1])
+  expect(photoNote(s, date, selection(s, date))).toBe('cached')
+  expect(reel(s, date, photos[1])).toEqual(photos.slice(1))
+  s.state = { ...s.state, choices: { [date]: 'p09' } }
+  expect(selection(s, date)).toBe(art(9))
+  expect(photoNote(s, date, selection(s, date))).toBe('chosen')
+  s.today = '2026-12-30'
+  s.state = { ...s.state, choices: {}, history: { [date]: 'p09' } }
+  expect(photoNote(s, date, selection(s, date))).toBe('archive')
+  s.state.history = {}
+  s.state = { ...s.state, choices: {}, weeks: { '2026-12-28': 'series-p08' } }
+  expect(selection(s, date)).toBe(art(9))
+  expect(photoNote(s, date, selection(s, date))).toBeUndefined()
+  expect(reel(s, date, art(9)).every(p => p.chapter === '沿海慢车')).toBe(true)
 })

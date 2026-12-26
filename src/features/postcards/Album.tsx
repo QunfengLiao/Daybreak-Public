@@ -15,7 +15,7 @@ const modes = { auto: '每日精选', daily: '每日精选', online: '每日摄�
 const tabs = ['选图', '换图方式', '收藏', '年册'] as const
 type Tab = typeof tabs[number]
 
-function Sources({ day, print }: { day: string; print: Print }) {
+function Sources({ day, print }: { day: string; print: Print | null }) {
   const shelf = usePostcards()
   const { state, skin, album, downloading, cached, available, ready } = shelf
   const arrangement = assignedSeries(shelf, day)
@@ -24,8 +24,8 @@ function Sources({ day, print }: { day: string; print: Print }) {
   const active = rotation ? 'group' : state.mode === 'auto' ? (skin ? 'fixed' : 'daily') : state.mode
   const fixed = (state.mode === 'auto' ? skin : available.get(state.fixed || '')) || print
   const mode = (id: Exclude<Gallery['mode'], 'auto'>, hint: string) => (
-    <button aria-pressed={id === active} disabled={!ready || (id === 'album' && !album.length)}
-      onClick={() => shelf.change(day, id, id === 'fixed' ? print.id : undefined)}>
+    <button aria-pressed={id === active} disabled={!ready || (id === 'album' && !album.length) || (id === 'fixed' && !print)}
+      onClick={() => shelf.change(day, id, id === 'fixed' ? print?.id : undefined)}>
       <b>{modes[id]}</b><small>{hint}</small>
       {active === id && <Check />}
     </button>
@@ -37,7 +37,7 @@ function Sources({ day, print }: { day: string; print: Print }) {
       {mode('daily', '每周一个故事，离线可用')}
       {mode('online', '联网取景，预存七天')}
       {mode('album', album.length ? '每天轮换一张自己的照片' : '先在下方添加照片')}
-      {mode('fixed', '一直用「' + (active === 'fixed' ? fixed : print).title + '」')}
+      {mode('fixed', print ? '一直用「' + (active === 'fixed' && fixed ? fixed : print).title + '」' : '请先选一张图片')}
     </div>
     {!!state.groups?.length && <div className="continuous">
       <strong>每天轮换我的分组</strong>
@@ -47,10 +47,10 @@ function Sources({ day, print }: { day: string; print: Print }) {
         {rotation && g.id === rotation.id && <Check />}
       </button>)}
     </div>}
-    <p className="source-hint">「每日摄影」从 Flickr 轮换 56 张精选 CC0 照片。联网时预存一周，没有缓存时先看本地插画。</p>
+    <p className="source-hint">「每日摄影」从 Flickr 的 56 张 CC0 作品中每天选一张。横滑只看已缓存的摄影。自选图片和单独安排的周会保留。</p>
     {state.mode === 'online' && (
       <div className="print-status">
-        <span role="status">{downloading ? '正在取图' : available.has(dailyPhoto(day).id) ? '本日照片已存本机' : '本日暂用插画'} · 已存 {cached} / 7 天</span>
+        <span role="status">{downloading ? '正在取图' : available.has(dailyPhoto(day).id) ? '本日照片已存本机' : '本日照片未缓存'} · 已存 {cached} / 7 天</span>
         <Button variant="ghost" disabled={downloading} onClick={shelf.retry}><RefreshCw />重试</Button>
       </div>
     )}
@@ -64,7 +64,7 @@ function Sources({ day, print }: { day: string; print: Print }) {
     </p>}
     {album.length > 0 && <div className="print-grid">
       {album.map((item, i) => <div key={item.id} className="album-entry">
-        <Thumb print={item} onClick={() => shelf.remember(day, item.id, true)} selected={item.id === print.id}>
+        <Thumb print={item} onClick={() => shelf.remember(day, item.id, true)} selected={item.id === print?.id}>
           照片 {i + 1}
         </Thumb>
         {confirm === item.id ? <div className="remove-print">
@@ -77,15 +77,15 @@ function Sources({ day, print }: { day: string; print: Print }) {
   </div>
 }
 
-type Props = { day: string; print: Print; weeks: WeekInfo[] }
+type Props = { day: string; print: Print | null; weeks: WeekInfo[] }
 
 export default function Album({ day, print, weeks, view, browse }: Props & {
   view: string | null; browse: (value: string | null) => void
 }) {
   return <PaperPage title="明信片册" description="选择当天的图片，查看每周安排，或编辑自己的分组。" closeLabel="关闭明信片册"
     contentClassName="print-album" open={view !== null} onOpenChange={v => browse(v ? '' : null)}
-    trigger={<button className="print-name" aria-label="打开明信片册" title={print.title + ' · 查看明信片与换图方式'}>
-      <span aria-live="polite">{print.title}</span><ChevronDown />
+    trigger={<button className="print-name" aria-label="打开明信片册" title={(print?.title || '每日摄影') + ' · 查看明信片与换图方式'}>
+      <span aria-live="polite">{print?.title || '每日摄影'}</span><ChevronDown />
     </button>}>
     {view !== null && <Pages day={day} print={print} weeks={weeks} start={view} close={() => browse(null)} />}
   </PaperPage>
@@ -99,8 +99,8 @@ function Pages({ day, print, weeks, start, close }: Props & { start: string; clo
   const [show, setShow] = useState(start === 'modes' ? '' : start)
   const scroll = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => { scroll.current?.scrollTo({top: 0, behavior: 'instant'}) }, [show, tab])
-  const liked = !!state.favorites[print.id]
-  const pinned = (state.mode === 'fixed' && state.fixed === print.id) || (state.mode === 'auto' && skin?.id === print.id)
+  const liked = !!print && !!state.favorites[print.id]
+  const pinned = !!print && ((state.mode === 'fixed' && state.fixed === print.id) || (state.mode === 'auto' && skin?.id === print.id))
   const manual = !!(state.choices[day] ?? legacyChoice(day))
   function choose(p: Print) { shelf.remember(day, p.id, true) }
 
@@ -132,13 +132,13 @@ function Pages({ day, print, weeks, start, close }: Props & { start: string; clo
     const liked = Object.keys(state.favorites).reverse().map(id => available.get(id)).filter((p): p is Print => !!p)
     return !liked.length ? <p className="album-empty"><Heart />点一下明信片旁的爱心，把喜欢的画留下来。</p>
       : <div className="print-grid favorites">
-        {liked.map(p => <Thumb key={p.id} print={p} selected={p.id === print.id} onClick={() => choose(p)} />)}
+        {liked.map(p => <Thumb key={p.id} print={p} selected={p.id === print?.id} onClick={() => choose(p)} />)}
       </div>
   }
 
   return <div className="album-spread">
     <aside className="album-overview">
-      <div className="album-intro">
+      {print ? <div className="album-intro">
         <img src={print.src} alt={print.title} />
         <div className="album-letter">
           <small>{day.slice(5).replace('-', ' / ')}　{print.chapter}</small>
@@ -158,11 +158,15 @@ function Pages({ day, print, weeks, start, close }: Props & { start: string; clo
               <Pin />{pinned ? '取消固定' : '固定这张'}
             </Button>
           </div>
-          {manual && <button className="restore-print" onClick={() => shelf.follow(day)}>
+          {(manual || shelf.note(day, print) === 'archive') && <button className="restore-print" onClick={() => shelf.follow(day)}>
             <RotateCcw />恢复当天安排
           </button>}
         </div>
-      </div>
+      </div> : <div className="album-letter waiting-letter">
+        <small>{day.slice(5).replace('-', ' / ')}　每日摄影</small>
+        <h3>{dailyPhoto(day).title}</h3>
+        <p>{!shelf.ready || shelf.downloading ? '正在取图…' : '照片还没有缓存。联网后可重试，也可以手动选图。'}</p>
+      </div>}
       <WeekLinks weeks={weeks} show={tab === '选图' ? show : ''} select={id => { setShow(id); setTab('选图') }} />
     </aside>
     <div className="album-browser">

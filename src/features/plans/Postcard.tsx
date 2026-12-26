@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowRight, ChevronLeft, ChevronRight, Heart, Maximize2, Minimize2 } from 'lucide-react'
+import { ArrowRight, Camera, ChevronLeft, ChevronRight, Heart, Maximize2, Minimize2, RotateCw } from 'lucide-react'
 import { photoStyle } from '../skins/appearance'
-import { dailyPhoto, reel } from '../postcards/gallery'
+import { reel } from '../postcards/gallery'
 import { usePostcards } from '../postcards/Postcards'
 import { weekPair } from '../postcards/week'
-import { assignedSeries } from '../postcards/groups'
 import Album from '../postcards/Album'
 import '../postcards/album.css'
 
@@ -145,8 +144,10 @@ export default function Postcard({ day, preview, proof, backdrop }: {
   const slides = reel(shelf, day, selected)
   const ids = slides.map(p => p.id)
   const list = ids.join(',')
-  const index = ids.indexOf(selected.id)
-  const liked = !!shelf.state.favorites[selected.id]
+  const index = selected ? ids.indexOf(selected.id) : 0
+  const liked = !!selected && !!shelf.state.favorites[selected.id]
+  const note = shelf.note(day, selected)
+  const fetching = !ready || shelf.downloading
 
   // The modal blocks scrolling on narrow layouts where the photo is below
   // the agenda. Bring it into view and restore the original reading position.
@@ -174,15 +175,13 @@ export default function Postcard({ day, preview, proof, backdrop }: {
     }
   }, [proof, backdrop])
 
-  // A past day prefers its recorded print. Saving the offline placeholder
-  // while its photo is in flight would prevent the real photo from appearing.
-  const waitingForPhoto = day < today && shelf.state.mode === 'online' && !assignedSeries(shelf, day) && !shelf.available.has(dailyPhoto(day).id)
   const recorded = shelf.state.history[day]
+  // A temporary stand-in must never become the permanent yearbook entry.
   useEffect(() => {
-    if (!preview && !previewing && ready && day <= today && !waitingForPhoto && recorded !== selected.id) {
+    if (!preview && !previewing && ready && day <= today && selected && note !== 'cached' && recorded !== selected.id) {
       remember(day, selected.id)
     }
-  }, [preview, previewing, ready, today, day, remember, recorded, selected.id, waitingForPhoto])
+  }, [preview, previewing, ready, today, day, remember, recorded, selected, note])
 
   useLayoutEffect(() => {
     if (preview || ids.length < 2) {
@@ -203,9 +202,14 @@ export default function Postcard({ day, preview, proof, backdrop }: {
 
   return (
     <div className="postcard-stage" data-docked={docked ? '' : undefined}>
-      <figure className="postcard" data-print-mode={selected.position?.presentation?.mode}
+      <figure className="postcard" data-print-mode={selected?.position?.presentation?.mode}
         data-no-turn aria-label="每日明信片" aria-roledescription="轮播图">
-        <div ref={strip} className="picture-strip" role="button" tabIndex={preview ? -1 : 0} aria-label="换一张图片" aria-disabled={slides.length < 2}>
+        <div ref={strip} className="picture-strip" role={selected ? 'button' : undefined} tabIndex={preview || !selected ? -1 : 0} aria-label={selected ? '换一张图片' : undefined} aria-disabled={selected ? slides.length < 2 : undefined}>
+          {!selected && <div className="photo-empty" role="status">
+            <Camera aria-hidden />
+            <strong>{fetching ? '正在取图…' : '暂无缓存照片'}</strong>
+            {!fetching && <button type="button" disabled={preview} onClick={shelf.retry}><RotateCw />重新取图</button>}
+          </div>}
           {slides.map((p, i) => p.position ? (
             <span className="personal-print" key={p.id} aria-hidden={i !== index}>
               <img src={p.src} style={photoStyle(p.position)} alt={p.title} draggable={false} />
@@ -215,11 +219,12 @@ export default function Postcard({ day, preview, proof, backdrop }: {
               loading={i === index || Math.abs(i - index) < 2 ? 'eager' : 'lazy'} />
           ))}
         </div>
+        {note && <span className="picture-note">{{ chosen: '本日自选', archive: '已记录', cached: '暂用缓存' }[note]}</span>}
         <figcaption>
           <button aria-label="上一张" disabled={slides.length < 2} onClick={() => actions.current?.advance(-1)}><ChevronLeft /></button>
           <Album day={day} print={selected} weeks={weeks} view={view} browse={browse} />
-          <button className="like-print" aria-label={liked ? '取消收藏明信片' : '收藏明信片'} aria-pressed={liked}
-            onClick={() => shelf.favorite(day, selected.id)}><Heart fill={liked ? 'currentColor' : 'none'} /></button>
+          {selected && <button className="like-print" aria-label={liked ? '取消收藏明信片' : '收藏明信片'} aria-pressed={liked}
+            onClick={() => shelf.favorite(day, selected.id)}><Heart fill={liked ? 'currentColor' : 'none'} /></button>}
           <button aria-label="下一张" disabled={slides.length < 2} onClick={() => actions.current?.advance(1)}><ChevronRight /></button>
           {backdrop && (
             <button className="expand-print" aria-expanded={!docked}

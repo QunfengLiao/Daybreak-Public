@@ -35,6 +35,37 @@
 .postcard-weeks span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .postcard-weeks svg { width:15px; height:15px; flex:none; color:var(--muted) }
 .picture-strip[aria-disabled=true] { cursor:default }
+.picture-note {
+  pointer-events:none; position:absolute; left:calc(6% + 2px); bottom:calc(54px + 2%);
+  padding:4px 8px; color:#fffdf6; background:#162c29bb; border-radius:4px;
+  font:480 12px/1.5 var(--font-sans); letter-spacing:.03em
+}
+.picture-strip>.photo-empty {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px;
+  pointer-events:auto; color:inherit; background:color-mix(in srgb,currentColor 6%,transparent)
+}
+.photo-empty>svg { width:26px; height:26px; stroke-width:1.4; opacity:.6 }
+.photo-empty strong { font:560 clamp(14px,5.2cqw,17px)/1.5 var(--font-serif) }
+.photo-empty button {
+  display:flex; align-items:center; gap:6px; padding:9px 13px; border-radius:7px;
+  background:color-mix(in srgb,currentColor 8%,transparent); font-size:13px
+}
+.photo-empty button svg { width:14px; height:14px }
+.picture-strip:has(.photo-empty) { cursor:default }
+[data-docked] .picture-note,[data-docked] .photo-empty :is(button,strong) { display:none }
+[data-docked] .photo-empty>svg { display:block; width:18px; height:18px }
+.waiting-letter { margin-block:12px 18px }
+.print-pending { font-size:12px; color:var(--muted); overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.print-pending span {
+  display:flex; align-items:center; justify-content:center; gap:4px; aspect-ratio:1.2;
+  background:var(--wash); border-radius:5px; margin-bottom:6px
+}
+.print-pending svg { width:15px; height:15px }
+@container(max-width:165px) {
+  .photo-empty>svg,.picture-note { display:none }
+  .picture-strip>.photo-empty { gap:2px }
+  .photo-empty button { padding:4px; font-size:12px }
+}
 .postcard figcaption button:disabled { opacity:.35 }
 @media(min-width:821px) and (min-height:480px) {
   .print-leaf .postcard-stage .postcard[data-print-mode=personal] { --clearance:150px }

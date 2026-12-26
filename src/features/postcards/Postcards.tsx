@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { readPhoto, type Photo } from '../skins/appearance'
 import type { Occasion } from '../life/dates'
 import {
-  classic, dailyPhoto, drawings, forgetPhoto, nextPhotos, selection, withSkin, type Gallery, type Print, type Shelf,
+  classic, dailyPhoto, drawings, forgetPhoto, nextPhotos, photoNote, selection, withSkin, type Gallery, type Print, type Shelf,
 } from './gallery'
 import { addPicture, cachedPictures, fetchPrint, legacyChoice, loadGallery, removePicture, saveGallery } from './cache'
 import { removeGroup, saveGroup, setWeek, type PrintGroup } from './groups'
@@ -29,7 +29,8 @@ type Postcards = Shelf & {
   saveGroup: (group: PrintGroup) => void
   deleteGroup: (id: string) => void
   remove: (id: string) => Promise<void>
-  current: (day: string) => Print
+  current: (day: string) => Print | null
+  note: (day: string, print: Print | null) => ReturnType<typeof photoNote>
   visit: (day: string) => void
 }
 
@@ -62,7 +63,13 @@ export default function PostcardProvider({ children, photo, today, selected, eve
   const [round, setRound] = useState(0)
   const stored = useRef(new Set<string>())
   const warned = useRef(false)
-  const retry = useCallback(() => setRound(r => r + 1), [])
+  const retry = useCallback(() => {
+    if (!navigator.onLine) {
+      toast.info('当前离线，联网后会自动重试')
+      return
+    }
+    setRound(r => r + 1)
+  }, [])
 
   useEffect(() => {
     let live = true
@@ -71,7 +78,7 @@ export default function PostcardProvider({ children, photo, today, selected, eve
       stored.current = new Set(results.map(p => p.id))
       setExtra(results)
     }).catch(() => {
-      if (live) toast.error('暂时无法读取本机相册，已使用内置插画')
+      if (live) toast.error('暂时无法读取本机相册，请稍后重试')
     }).finally(() => { if (live) setReady(true) })
     return () => { live = false }
   }, [])
@@ -92,6 +99,7 @@ export default function PostcardProvider({ children, photo, today, selected, eve
     const queue = new Set([dailyPhoto(selected || today).id, ...nextPhotos(today).map(p => p.id)])
     async function load() {
       setDownloading(true)
+      let misses = 0
       for (const id of queue) {
         if (!live || !navigator.onLine) break
         if (stored.current.has(id)) continue
@@ -102,10 +110,11 @@ export default function PostcardProvider({ children, photo, today, selected, eve
           if (stored.current.has(id)) continue
           stored.current.add(id)
           setExtra(rows => [...rows, print])
+          misses = 0
         } catch {
           // Do not hold the whole screen on a slow connection. Retry on reconnect
           // or on explicit request, never in a background polling loop.
-          if (!stored.current.has(dailyPhoto(today).id)) break
+          if (++misses >= 2 || !navigator.onLine) break
         }
       }
       if (live) setDownloading(false)
@@ -223,8 +232,9 @@ export default function PostcardProvider({ children, photo, today, selected, eve
   const shelf = { state, today, events, skin, album, available }
   const cached = nextPhotos(today).filter(p => available.has(p.id)).length
   const current = (day: string) => selection(shelf, day, legacyChoice(day))
+  const note = (day: string, print: Print | null) => photoNote(shelf, day, print, legacyChoice(day))
   return <Context.Provider value={{
-    ...shelf, current, ready, adding, downloading, cached, retry, change, remember, favorite, add, remove, visit,
+    ...shelf, current, note, ready, adding, downloading, cached, retry, change, remember, favorite, add, remove, visit,
     arrange: (day, id) => update(old => setWeek(old, day, id)),
     follow,
     saveGroup: group => update(old => saveGroup(old, group)),

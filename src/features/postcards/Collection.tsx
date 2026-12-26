@@ -43,24 +43,23 @@ function WeekPreview({ week, day, choose }: { week: WeekInfo; day: string; choos
         const p = shelf.current(date)
         const pick = automatic ? dailyPick(date, shelf.events) : undefined
         const manual = shelf.state.choices[date] ?? legacyChoice(date)
-        const reason = manual ? '自选' : date < shelf.today && shelf.state.history[date] && p.id !== scheduledId(shelf, date) ? '已记录'
-          : pick?.print.id === p.id ? pick.reason : undefined
-        const offline = !week.once && shelf.state.mode === 'online' && !shelf.available.has(dailyPhoto(date).id) &&
-          !shelf.state.choices[date] && !shelf.state.history[date]
+        const reason = manual ? '自选' : p && date < shelf.today && shelf.state.history[date] === p.id && p.id !== scheduledId(shelf, date) ? '已记录'
+          : pick && pick.print.id === p?.id ? pick.reason : undefined
         return <div key={date} className="week-print" data-current={date === day}>
           <time dateTime={date} data-special={!!reason} title={weekdays[i]}>
             {reason || weekdays[i]} · {shortDate(date)}
           </time>
-          <Thumb print={p} onClick={() => choose(p)}>
-            {offline ? '暂用插画' : p.title}
-          </Thumb>
+          {p && shelf.note(date, p) !== 'cached' ? <Thumb print={p} onClick={() => choose(p)} /> :
+            <div className="print-pending" title="翻到当天时联网取图">
+              <span><Images />未缓存</span>{dailyPhoto(date).title}
+            </div>}
         </div>
       })}
     </div>
   </>
 }
 
-export function Collection({ day, print, weeks, show, select }: Browse & { day: string; print: Print }) {
+export function Collection({ day, print, weeks, show, select }: Browse & { day: string; print: Print | null }) {
   const shelf = usePostcards()
   const { state, available, skin, album, today, ready } = shelf
   const groups = state.groups || []
@@ -114,7 +113,7 @@ export function Collection({ day, print, weeks, show, select }: Browse & { day: 
       </p>
       {group && !visible.length && <p className="album-empty">没有可用的图片，请编辑分组重新选择。</p>}
       <div className="print-grid" key={show}>{visible.map(p =>
-        <Thumb key={p.id} print={p} selected={p.id === print.id} onClick={() => choose(p)}>
+        <Thumb key={p.id} print={p} selected={p.id === print?.id} onClick={() => choose(p)}>
           {p.personal && p.id !== 'skin' ? '照片 ' + (album.indexOf(p) + 1) : p.title}
         </Thumb>)}
       </div>
