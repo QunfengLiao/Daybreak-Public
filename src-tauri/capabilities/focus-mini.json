@@ -1,0 +1,10 @@
+{
+  "identifier": "focus-mini",
+  "description": "The floating timer can only receive a timer view and send fixed controls to the main notebook.",
+  "windows": ["focus-mini"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-mini-action"
+  ]
+}

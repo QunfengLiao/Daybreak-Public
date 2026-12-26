@@ -1,0 +1,20 @@
+[[configurations]]
+id = "user:daybreak-desktop"
+name = "Daybreak 桌面开发"
+kind = "npm"
+command = "pnpm"
+args = ["run", "desktop"]
+
+[[configurations]]
+id = "user:daybreak-controls"
+name = "Daybreak 控件预览"
+kind = "npm"
+command = "pnpm"
+args = ["run", "controls"]
+
+[[configurations]]
+id = "user:daybreak-react-trial"
+name = "Daybreak React 独立试用"
+kind = "npm"
+command = "pnpm"
+args = ["run", "desktop:trial"]

@@ -1,0 +1,274 @@
+.focus-page .watch-leaf,
+.focus-page .focus-controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+.focus-page .focus-controls { gap: clamp(28px, 5vh, 68px) }
+.focus-setup, .focus-ledger { width: 100%; min-width: 0 }
+.focus-page .section-head { display: flex; align-items: center; margin-bottom: clamp(15px, 3.5vh, 36px) }
+.focus-page .section-head .key, .focus-ledger .key { padding-inline: 8px; gap: 7px }
+.focus-page .section-head h2 { font: 650 var(--lead)/1.5 var(--font-serif); letter-spacing: .04em }
+.coastal-clock {
+  position: relative;
+  isolation: isolate;
+  border-radius: 5px;
+  overflow: hidden;
+  width: 100%;
+  height: clamp(245px, min(58dvh, 39vw), 630px);
+  min-height: 150px;
+  color: #193f44;
+  box-shadow: 0 0 0 var(--hair) var(--edge), 0 3px 7px -5px #231d1233;
+  background: linear-gradient(#b7d7d8, #e1ebe0 35%, #ffefce 78%, #88b9b7);
+  container-type: size;
+}
+.coastal-clock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#cfbdca, #ffe1c6 52%, #ffb789 88%);
+  opacity: var(--dusk);
+}
+.coastal-clock .horizon {
+  position: absolute;
+  bottom: 0;
+  left: -6%;
+  width: 112%;
+  max-width: none;
+  height: min(60cqh, 42cqw);
+  pointer-events: none;
+}
+@container (aspect-ratio > 8/5) { #fs-day-star circle { transform: scaleX(.78) } }
+@container (aspect-ratio > 11/5) { #fs-day-star circle { transform: scaleX(.58) } }
+.horizon .late { opacity: var(--dusk) }
+.horizon .sail { animation: sail 4.8s ease-in-out infinite; transform-origin: 0 0 }
+.horizon .swell { animation: wave 8s ease-in-out infinite alternate }
+.horizon.still :is(.sail,.swell) { animation-play-state: paused }
+@keyframes sail { 0%,100% { transform: rotate(-1deg) } 50% { transform: translateY(-3px) rotate(2deg) } }
+@keyframes wave { from { transform: translateX(-6px) } to { transform: translateX(8px) } }
+@media(prefers-reduced-motion:reduce) { .horizon :is(.sail,.swell) { animation: none !important } }
+
+.sky-time {
+  position: absolute;
+  inset: 0 0 min(50cqh, 42cqw);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(3px, 2cqh, 16px);
+  font-size: clamp(13px, 3.7cqw, 21px);
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+.sky-time [role=timer] {
+  font: 510 min(26cqh, 22cqw)/1.2 var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0;
+}
+.sky-time [role=timer]>span { display: inline-block; width: .56em; text-align: center }
+.sky-time [role=timer] .colon { width: .32em }
+:root[data-theme=dark] .coastal-clock {
+  color: #ffeed8;
+  background: linear-gradient(#173443, #395966 41%, #809d9f 75%, #597e85);
+}
+:root[data-theme=dark] .coastal-clock::before { background: linear-gradient(#132531, #465063 54%, #d29b8c) }
+:root[data-theme=dark] .horizon { filter: brightness(.82) saturate(.8) }
+:root[data-theme=dark] .horizon .beam { opacity: .62 }
+:root[data-theme=dark] #fs-day-star circle:nth-child(2) { fill: #fff4cb }
+.focus-setup h1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font: 610 clamp(25px, 2.5vw, 38px)/1.54 var(--font-serif);
+  margin-bottom: 8px;
+}
+.write-item { position: relative }
+.write-item>.lucide, .write-item .key { position: absolute; top: 50%; translate: 0 -50% }
+.write-item>.lucide { left: 15px; color: var(--muted) }
+.write-item .key { right: 1px; padding-inline: 12px }
+.write-item input.field {
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 43px;
+  font-weight: 520;
+  font-size: clamp(16px, 1.35vw, 21px);
+}
+.focus-suggestions { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 4px }
+.focus-page .choose-plan { flex: none; padding-inline: 5px; color: var(--accent) }
+.popover .menu-item.focus-option { width: min(302px, calc(100vw - 40px)); overflow-wrap: anywhere; text-align: left }
+.focus-page :is(.use-plan,.focus-note) {
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 5px;
+  white-space: nowrap;
+  font-weight: 440;
+}
+.focus-page :is(.use-plan,.focus-note) span { overflow: hidden; text-overflow: ellipsis; text-align: left }
+.focus-page :is(.use-plan,.focus-note) svg { flex: none; width: 15px }
+.focus-page .focus-note svg:first-child { color: var(--clay) }
+.focus-page.running .focus-note { margin-left: -5px; font: 500 clamp(16px, 1.34vw, 20px)/1.6 var(--writing, var(--font-serif)) }
+.focus-full-note .insert-heading+p { overflow-wrap: anywhere; white-space: pre-wrap; font: 500 17px/1.9 var(--writing, var(--font-serif)); color: var(--ink) }
+.focus-elapsed {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block: clamp(18px, 4.5vh, 58px);
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.focus-elapsed b { color: var(--ink); font-weight: 570; margin-left: 4px }
+.elapsed-track { height: 3px; width: 100%; background: var(--track); border-radius: 2px }
+.elapsed-track span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform-origin: left }
+@media(prefers-reduced-motion:no-preference) { .elapsed-track span { transition: transform .35s var(--out) } }
+.brief-session .page-actions { gap: 6px; flex-wrap: wrap }
+.brief-session .close, .focus-full-note .close { margin-left: auto }
+.brief-session .page-actions .key { padding-inline: clamp(7px, 2.4vw, 15px) }
+.brief-session .key-ghost { margin-right: auto }
+.focus-buttons { display: flex; gap: 14px; align-items: center }
+.focus-setup .pause { min-width: 8.5em; min-height: 46px; font-size: 16px }
+.focus-page .finish { padding-inline: 6px; min-height: 44px }
+.timer-options { margin: clamp(18px, 3.4vh, 36px) 0 }
+.focus-suggestions+.timer-options { margin-top: 8px }
+.timer-options .segments, .chimes .segments { display: grid; grid-auto-columns: minmax(0,1fr); --hit: 46px }
+.minute-input.segment { gap: 1px; color: var(--accent); padding: 0 2px }
+.minute-input.segment::after { display: none }
+.minute-input input {
+  appearance: textfield;
+  width: 3.3ch;
+  min-width: 0;
+  font-size: 16px;
+  text-align: center;
+  background: transparent;
+  outline: none;
+}
+.minute-input input::-webkit-inner-spin-button, .minute-input input::-webkit-outer-spin-button { appearance: none }
+.minute-input:focus-within { box-shadow: var(--ring) }
+.minute-input:has([aria-invalid=true]) { box-shadow: 0 0 0 1px var(--error); color: var(--error) }
+.timer-options [role=alert] { display: block; margin-top: 6px }
+.focus-ledger {
+  border-top: var(--hair) solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.focus-ledger p { display: flex; flex-wrap: wrap; column-gap: 9px; align-items: baseline }
+.focus-ledger strong { color: var(--ink); font-weight: 570; font-size: 16px }
+.focus-ledger .key .lucide:last-child { width: 14px }
+.focus-ledger .key { flex: none }
+.chimes .segments { margin-top: 20px }
+.chimes p, .history-body>p { font-size: 14px; color: var(--muted) }
+.chimes p[role=alert] { color: var(--error) }
+.chimes .listen { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 62px; font-size: 14px }
+.chimes .listen+.listen { border-top: var(--hair) solid var(--line) }
+.chimes .audition { flex: none; color: var(--accent); margin-right: -8px; padding-inline: 8px }
+.chimes .audition[aria-pressed=true] { color: var(--clay) }
+.chimes .toggle::before { inset-block: 9px }
+.slip.focus-records { width: min(530px, calc(100vw - 28px)) }
+.focus-records .history-filter { margin-top: 18px }
+.history-body {
+  margin-top: 18px;
+  max-height: 350px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 44%, transparent) transparent;
+  padding-right: 8px;
+}
+/* Keep each scrollport an integral number of regular rows at both ends. */
+@media(min-height:900px) { .history-body { max-height: 450px } }
+@media(max-height:700px) { .history-body { max-height: 250px } }
+@media(max-height:540px) { .history-body { max-height: 150px } }
+.history-day h3, .history-day .record-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 50px;
+  padding: 12.5px 2px;
+  line-height: 25px;
+  font-size: 14px;
+}
+.history-day h3 { position: sticky; top: 0; background: var(--panel); font-weight: 570 }
+.history-day h3 small, .history-day time { color: var(--muted); font-weight: 440; font-size: 13px }
+.history-day h3 strong { margin-left: auto; color: var(--clay); font-weight: 550 }
+.history-day .record-row { box-shadow: inset 0 var(--hair) var(--line) }
+.history-day .record-row span { overflow-wrap: anywhere; flex: 1 }
+.history-day .record-row b { font-weight: 530; white-space: nowrap }
+.focus-records .history-back { margin-top: 14px; color: var(--accent) }
+
+@media(min-width:821px) and (max-height:700px) {
+  .focus-page .focus-controls { gap: 13px }
+  .focus-page .section-head, .focus-setup h1 { margin-bottom: 9px }
+  .timer-options { margin-block: 12px }
+  .focus-suggestions+.timer-options { margin-top: 1px }
+  .focus-elapsed { margin-block: 14px; gap: 7px }
+  .focus-ledger { padding-top: 3px }
+}
+@media(max-width:820px) {
+  .focus-page.spread { display: flex; flex-direction: column; justify-content: center; gap: 16px }
+  .focus-page .focus-controls { gap: 17px }
+  .focus-page .section-head { margin-bottom: 9px }
+  .coastal-clock { height: clamp(174px, 32dvh, 330px) }
+  .focus-page.running .coastal-clock { height: clamp(170px, 34dvh, 355px) }
+  .focus-elapsed { margin-block: 12px 18px; gap: 6px; font-size: 13px }
+  .timer-options { margin-block: 16px }
+  .focus-setup h1 { font-size: 24px; margin-bottom: 4px; -webkit-line-clamp: 2 }
+  .focus-ledger { padding-top: 5px }
+}
+@media(max-width:820px) and (max-height:700px) {
+  .focus-page.running .coastal-clock { height: clamp(130px, 27dvh, 190px); min-height: 130px }
+  .focus-elapsed { display: none }
+  .focus-page.spread, .focus-page .focus-controls { gap: 8px }
+  .focus-page .section-head { margin-bottom: 2px }
+  .focus-setup h1 { font-size: 20px; margin-bottom: 8px; -webkit-line-clamp: 1 }
+  .focus-ledger { padding-top: 1px }
+}
+@media(min-width:545px) and (max-width:820px) {
+  .focus-page.spread { max-width: 520px; margin-inline: auto }
+  .focus-page.running .coastal-clock { height: clamp(150px, 33dvh, 322px) }
+  .sky-time { font-size: 16px }
+}
+@media(max-width:820px) and (min-height:701px) and (max-height:820px) {
+  .focus-page.running .coastal-clock { height: min(34dvh, calc(100dvh - 500px)) }
+  .focus-page.running:has(.focus-note) .coastal-clock { height: min(34dvh, calc(100dvh - 546px)) }
+}
+@media(max-width:820px) and (max-height:680px) {
+  .focus-page:not(.running) .coastal-clock {
+    height: clamp(94px, calc(100dvh - 460px), 176px);
+    min-height: 94px;
+  }
+  .focus-page:not(.running) .sky-time {
+    inset: 0 0 45%;
+    gap: 10px;
+    font-size: 13px;
+    flex-direction: row;
+  }
+  .focus-page:not(.running) [role=timer] { font-size: clamp(30px, 30cqh, 42px) }
+  .focus-page:not(.running) .horizon { height: 57cqh }
+  .focus-page:not(.running) #fs-day-star circle { transform: scaleX(.64) }
+  .timer-options { margin-block: 9px }
+  .focus-suggestions+.timer-options { margin-top: 3px }
+}
+@media(max-width:370px) {
+  .focus-ledger, .timer-options .segment, .chimes .segment { font-size: 13px }
+  .focus-ledger strong { font-size: 14px }
+  .focus-ledger .key { gap: 4px }
+  .focus-buttons { gap: 6px }
+  .focus-setup .pause { min-width: 7em }
+}
+
+.focus-page .section-head:has(.float-trigger) { gap:6px }
+.focus-page .section-head .float-trigger { color:var(--accent) }
+@media(max-width:420px), (min-width:821px) and (max-width:940px) {
+  .focus-page .float-trigger span { display:none }
+  .focus-page .section-head:has(.float-trigger) { gap:3px }
+  .focus-page .section-head:has(.float-trigger) .key { padding-inline:5px; font-size:13px }
+}

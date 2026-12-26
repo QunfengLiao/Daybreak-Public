@@ -1,0 +1,26 @@
+name: 提出建议 · Feature request
+description: 说明你想用 Daybreak 完成的一件事。
+title: "[Idea] "
+body:
+  - type: markdown
+    attributes:
+      value: 使用虚构例子，不要贴私人手帐或联系方式。
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 在什么情况下遇到了什么困难
+      placeholder: 例如临睡前想把没写完的事项留到明天，第二天常常忘了写到哪一步。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 怎样才算解决了
+      description: 可以写一个期望结果和目前的替代方式。
+    validations:
+      required: true
+  - type: textarea
+    id: tradeoffs
+    attributes:
+      label: 还有哪些细节需要考虑
+      description: 比如离线使用、旧手帐兼容、隐私、无障碍或窄屏。

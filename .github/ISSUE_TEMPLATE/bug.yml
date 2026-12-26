@@ -1,0 +1,41 @@
+name: 报告故障 · Bug report
+description: 用虚构记录说明出现的问题和复现步骤。
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这里的内容公开可见。请只使用虚构的记录，删除系统路径和用户名。
+        涉及隐私、越权或数据泄露的问题，请按照 SECURITY.md 私下报告。
+  - type: input
+    id: system
+    attributes:
+      label: 版本与环境
+      description: 应用版本、操作系统、芯片架构、安装方式。
+      placeholder: 例如 0.7.0，Windows 11 x64，独立体验版
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 怎样复现
+      description: 从空白测试手帐开始，用最少的操作描述。
+      placeholder: |
+        1. 新建一条测试计划
+        2. 点击……
+    validations:
+      required: true
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: 期望结果和实际结果
+      description: 说明重启后是否仍然发生。涉及界面时可补充主题与窗口尺寸。
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 发布前检查
+      options:
+        - label: 内容不含真实日记、私人照片、数据库、备份、密钥或身份信息。
+          required: true

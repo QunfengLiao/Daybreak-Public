@@ -1,0 +1,159 @@
+/* Forced states in the sample book use the same values as pointer and keyboard input. */
+.key, .segment, .toggle, .field, .menu-item {
+  outline: none;
+  transition: transform var(--speed) var(--out), background-color var(--speed),
+    color var(--speed), border-color var(--speed), box-shadow var(--speed);
+}
+.key {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: var(--hit);
+  padding-inline: 17px;
+  font-size: var(--label-size);
+  font-weight: 510;
+  line-height: 1.4;
+  border: var(--hair) solid transparent;
+  border-radius: var(--radius);
+}
+.key-primary {
+  color: var(--accent-ink);
+  background: var(--accent);
+  font-weight: 575;
+  border-color: #071d1829;
+  padding-inline: 21px;
+  box-shadow: inset 0 1px #ffffff14, 0 1px 2px #152c2317;
+}
+.key-primary:disabled {
+  background: color-mix(in srgb, var(--paper), var(--muted) 13%);
+  color: var(--muted); opacity: 1; border-color: transparent; box-shadow: none;
+}
+.key-primary .lucide { width: 15px; height: 15px }
+.key-secondary, .key-icon, .picker {
+  background-color: var(--key);
+  border-color: var(--edge);
+  box-shadow: var(--elevation);
+}
+.key-icon, .close { width: var(--hit); padding: 0 }
+.key-icon[aria-pressed=true] { color: var(--clay) }
+.key-ghost { padding-inline: 12px; color: var(--muted) }
+.picker { gap: 10px; padding-inline: var(--pad); font-variant-numeric: tabular-nums }
+.chevron { width: 15px; height: 15px; transition: transform var(--speed) var(--out); color: var(--muted) }
+[aria-expanded=true] > .chevron { transform: rotate(180deg) }
+.key[aria-expanded=true], .menu-item[aria-pressed=true] { background-color: var(--wash); color: var(--accent) }
+.segments {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  place-items: stretch;
+  padding: var(--inset);
+  border-radius: var(--radius);
+  background: var(--track);
+  box-shadow: inset 0 1px 2px #1b250b0e, inset 0 0 0 var(--hair) #3e402008;
+  isolation: isolate;
+}
+.segment {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: relative;
+  min-height: calc(var(--hit) - 2 * var(--inset));
+  font-size: var(--label-size);
+  color: var(--muted);
+  border-radius: calc(var(--radius) - var(--inset));
+  white-space: nowrap;
+}
+.segment::after { content:""; position:absolute; inset: calc(-1 * var(--inset)) 0 }
+.segment .lucide { width: 16px; height: 16px }
+.selection {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--key);
+  border: var(--hair) solid var(--fine);
+  box-shadow: var(--inner), 0 1px 2px #2016040a, 0 1px 5px #20160412;
+}
+.segment[data-state=on] { font-weight: 570; color: var(--ink) }
+.segments:has(:disabled) { opacity: .5 }
+.segments .segment:disabled { opacity: 1 }
+
+.toggle {
+  position: relative;
+  width: 47px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  border-radius: 99px;
+}
+.toggle::before {
+  content: "";
+  position: absolute;
+  inset: 8px 0;
+  background: var(--track-off);
+  border-radius: inherit;
+  box-shadow: inset 0 1px 2px #16292026, inset 0 0 0 var(--hair) #1629200a;
+  transition: background-color var(--speed);
+}
+.toggle[data-state=checked]::before { background: var(--accent) }
+.toggle [data-slot=switch-thumb] {
+  background: #fffefb;
+  height: 23px;
+  width: 23px;
+  position: absolute;
+  left: 2.5px;
+  border-radius: inherit;
+  box-shadow: 0 1px 3px #09171033, 0 0 0 var(--hair) #10231a10;
+  transition: transform 190ms var(--out), width var(--speed) var(--out);
+}
+.toggle[data-state=checked] [data-slot=switch-thumb] { transform: translateX(19px) }
+.field {
+  display: block;
+  font-family: var(--writing);
+  font-weight: 540;
+  border-radius: var(--radius);
+  line-height: 1.7;
+  color: var(--ink);
+  caret-color: var(--accent);
+  background: var(--well);
+  box-shadow: inset 0 0 0 var(--hair) var(--edge), inset 0 1px 3px #4539170a, 0 1px var(--raised);
+  padding: 10px 15px;
+  font-size: 17px;
+}
+.field::placeholder { color: var(--muted) }
+textarea.field { resize: none; field-sizing: content; min-height: 85px; max-height: 170px; scrollbar-width: thin }
+input.field { font-size: 19px; font-weight: 610 }
+.field[aria-invalid=true] { --focus: var(--error) }
+[role=alert] { color: var(--error); font-size: 13px }
+@media (hover:hover) and (pointer:fine) {
+  .key:enabled:hover:not(.key-primary), .segment[data-state=off]:hover:enabled, .menu-item:hover {
+    background-color: color-mix(in srgb, var(--key), var(--accent) 7%); color: var(--accent)
+  }
+  .key-primary:enabled:hover { background-color: var(--press) }
+  .toggle:enabled:hover { filter: brightness(1.09) }
+  .field:enabled:hover { background-color: var(--key) }
+}
+[data-preview=hover] .key:enabled:not(.key-primary), [data-preview=hover] .segment[data-state=off] {
+  background-color: color-mix(in srgb, var(--key), var(--accent) 7%); color: var(--accent)
+}
+[data-preview=hover] .key-primary:enabled { background-color: var(--press) }
+[data-preview=hover] .toggle { filter: brightness(1.09) }
+[data-preview=hover] .field:enabled { background-color: var(--key) }
+.key:enabled:active, .segment:enabled:active, [data-preview=press] :is(.key:enabled,.segment[data-state=on]) {
+  transform: var(--down);
+  background-color: color-mix(in srgb, var(--key), var(--accent) 14%);
+  box-shadow: inset 0 1px 2px #091f171a;
+}
+.key-primary:enabled:active, [data-preview=press] .key-primary:enabled { background-color: var(--press) }
+:is(.toggle:enabled:active, [data-preview=press] .toggle) [data-slot=switch-thumb] { width: 26px }
+:is(.toggle:enabled:active, [data-preview=press] .toggle)[data-state=checked] [data-slot=switch-thumb] { transform: translateX(16px) }
+.field:focus, [data-preview=press] .field, [data-preview=focus] .field { background-color: var(--key); box-shadow: var(--ring) }
+:is(.key,.segment):focus-visible,
+[data-preview=focus] :is(.key:enabled, .segment[data-state=on]) { box-shadow: var(--ring) }
+.toggle:focus-visible::before, [data-preview=focus] .toggle::before { box-shadow: var(--ring) }
+@media (forced-colors: active) {
+  :is(button,input,textarea):focus-visible { outline: 2px solid Highlight }
+  .selection, .toggle::before, .toggle [data-slot] { border: 1px solid ButtonText }
+  .toggle [data-slot] { background: ButtonText }
+}

@@ -1,0 +1,6 @@
+{
+  "identifier": "quick-add",
+  "description": "The quick entry window can append one new task and cannot browse the notebook.",
+  "windows": ["quick-add"],
+  "permissions": ["allow-capture-plan", "core:window:allow-start-dragging"]
+}

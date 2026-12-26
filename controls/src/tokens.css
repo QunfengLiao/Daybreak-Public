@@ -1,0 +1,123 @@
+@import "tailwindcss" source(none);
+@source "./";
+@source "../../src";
+
+@font-face {
+  font-family: Notebook Sans;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../../src/assets/notosc-ui.woff2') format("woff2");
+}
+@font-face {
+  font-family: Notebook Serif;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('../assets/notoserif.woff2') format("woff2");
+}
+
+@theme {
+  --font-sans: "Notebook Sans", -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-serif: "Notebook Serif", "Songti SC", "STSong", SimSun, serif;
+}
+
+:root {
+  color-scheme: light;
+  --desktop: #e6e5de;
+  --paper: #fcfaf3;
+  --cover: #335449;
+  --panel: #fffdf7;
+  --key: #fffef9;
+  --ink: #203832;
+  --muted: #63706b;
+  --faint: #5c6861;
+  --line: #44351724;
+  --fine: #44351717;
+  --raised: #ffffffda;
+  --edge: #49381729;
+  --well: #fffefa96;
+  --track: #575a4816;
+  --track-off: #c7cbc3;
+  --accent: #1b5d50;
+  --accent-ink: #fffefa;
+  --press: #104c40;
+  --wash: #1b5d5010;
+  --sun: #dd6437;
+  --clay: #aa4b29;
+  --focus: #1c7764;
+  --focus-halo: #1c776424;
+  --error: #aa3622;
+  --shade: #302710;
+  --inner: inset 0 1px 0 var(--raised);
+  --elevation: inset 0 1px #ffffff73, 0 1px 2px #3129070c;
+  --depth: 0 0 0 var(--hair) var(--edge), var(--inner), 0 3px 6px -3px #261f151c, 0 13px 32px -12px #241d1142;
+  --ring: 0 0 0 2.5px color-mix(in srgb, var(--focus) 63%, transparent);
+  --space: 4px;
+  --pad: calc(var(--space) * 3);
+  --radius: 11px;
+  --inset: 3px;
+  --outer: calc(var(--radius) + var(--pad));
+  --hit: 42px;
+  --label-size: 14px;
+  --body-size: 15px;
+  --lead: clamp(21px, 2vw, 25px);
+  --speed: 150ms;
+  --open: 190ms;
+  --close: 130ms;
+  --out: cubic-bezier(.22, 1, .36, 1);
+  --down: scale(.972);
+  --hair: 1px;
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --desktop: #101917;
+  --paper: #202f2c;
+  --panel: #273936;
+  --key: #314440;
+  --cover: #0f2420;
+  --ink: #f6f3e8;
+  --muted: #b3c1b9;
+  --faint: #b4c2bc;
+  --line: #ddf0d624;
+  --fine: #dcf4e01c;
+  --raised: #ffffff14;
+  --edge: #c7dfcf26;
+  --track: #0c1b187f;
+  --track-off: #55665f;
+  --well: #0e1c1966;
+  --accent: #96d6be;
+  --accent-ink: #142e26;
+  --press: #82bfa9;
+  --wash: #a8ffe515;
+  --sun: #f08e57;
+  --clay: #ffab7b;
+  --focus: #a3efd5;
+  --focus-halo: #a3efd529;
+  --error: #ffa690;
+  --shade: #020c08;
+  --elevation: inset 0 1px #ffffff0a, 0 1px 2px #07101020;
+  --depth: 0 0 0 var(--hair) var(--edge), var(--inner), 0 8px 32px #06100c66;
+}
+@media (min-resolution: 2dppx) { :root { --hair: .5px } }
+@media (pointer: coarse), (max-width: 760px) { :root { --hit: 44px } }
+@media (prefers-contrast: more) {
+  :root, :root[data-theme] { --line: var(--muted); --edge: var(--muted); --faint: var(--ink) }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --down: none; --speed: 0ms; --open: 0ms; --close: 0ms }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important }
+}
+
+body {
+  font: 450 var(--body-size)/1.55 var(--font-sans);
+  color: var(--ink);
+  background: var(--desktop);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+:where(input,textarea,button) { color: inherit; font: inherit; font-variant-numeric: tabular-nums }
+:where(button) { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+:where(button,input,textarea):disabled { cursor: not-allowed; opacity: .46 }
+:where(.lucide) { width: 18px; height: 18px; stroke-width: 1.7; flex: none; pointer-events: none }
+:where([data-font=serif]) { --writing: var(--font-serif) }
+:where([data-font=sans]) { --writing: var(--font-sans) }
+::selection { background: color-mix(in srgb, var(--accent) 21%, transparent); color: var(--ink) }

@@ -1,0 +1,22 @@
+.quick-add {
+  height:100dvh; display:flex; flex-direction:column; padding:12px 24px 18px;
+  background:var(--paper); color:var(--ink); border:1px solid var(--edge); box-shadow:inset 0 4px var(--accent)
+}
+.quick-add header,.quick-add footer { display:flex; align-items:center; gap:10px }
+.quick-add header { margin-bottom:8px; color:var(--accent) }
+.quick-add h1 { flex:1; font:600 17px var(--font-serif); letter-spacing:.04em }
+.quick-add header .key { padding-inline:8px; margin-right:-8px; color:var(--muted) }
+.quick-add input.field,.quick-add textarea.field {
+  width:100%; background:transparent; padding:10px 3px; outline:none; box-shadow:none;
+  border:0; border-bottom:1px solid var(--line); border-radius:0
+}
+.quick-add input.field { font:640 22px/1.5 var(--font-serif) }
+.quick-add textarea.field { margin:4px 0 12px; flex:1; min-height:55px; font:440 15px/1.7 var(--font-sans) }
+.quick-add .field:focus-visible { box-shadow:none; border-color:var(--accent); outline:none }
+.quick-add footer { font-size:13px; color:var(--muted) }
+.quick-add footer span { flex:1 }
+.quick-add footer .key { min-width:90px }
+@media (prefers-color-scheme:dark) {
+  .quick-add { --paper:#1f302b; --ink:#f6f0e1; --muted:#b9cbc3; --accent:#92d6be; --accent-ink:#123628;
+    --line:#53625d; --press:#78c1aa; --wash:#32453b; --key:#32453b }
+}

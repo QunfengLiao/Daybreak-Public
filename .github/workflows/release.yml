@@ -1,0 +1,147 @@
+name: Release Daybreak
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daybreak-stable
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: >-
+      github.repository == 'QunfengLiao/Daybreak' &&
+      !github.event.repository.private &&
+      (github.ref_type == 'tag' || github.ref_name == github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - id: version
+        name: Check repository, tag and current version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          published=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName')
+          tag=$(PUBLISHED_TAGS="$published" node scripts/release.mjs validate)
+          if [[ "$GITHUB_REF_TYPE" != tag ]]; then
+            existing=$(git ls-remote --tags "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$tag")
+            if [[ -n "$existing" ]]; then
+              echo "::error::Tag $tag already exists. Run the workflow on that tag or bump the version."
+              exit 1
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows-x86_64
+          - os: macos-latest
+            platform: darwin-aarch64
+          - os: macos-latest
+            platform: darwin-x86_64
+    env:
+      PLATFORM: ${{ matrix.platform }}
+      RUSTUP_TOOLCHAIN: stable
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy --no-self-update
+      - if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - if: matrix.platform != 'darwin-x86_64'
+        run: pnpm run check
+      - if: runner.os == 'Windows'
+        run: pnpm run test:updates
+      - name: Build without signing credentials
+        shell: bash
+        run: node scripts/release.mjs build "$PLATFORM"
+      - name: Package and verify the signed update
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: node scripts/release.mjs bundle "$PLATFORM"
+      - name: Check the macOS app inside the signed archive
+        if: runner.os == 'macOS'
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          files="artifacts/releases/$TAG"
+          extracted=$(mktemp -d "$RUNNER_TEMP/daybreak.XXXXXX")
+          tar -xzf "$files/"*.app.tar.gz -C "$extracted"
+          app="$extracted/Daybreak.app"
+          codesign --verify --deep --strict "$app"
+          binary=$(plutil -extract CFBundleExecutable raw -o - "$app/Contents/Info.plist")
+          arch=x86_64
+          if [[ "$PLATFORM" == darwin-aarch64 ]]; then arch=arm64; fi
+          lipo "$app/Contents/MacOS/$binary" -verify_arch "$arch"
+          hdiutil verify "$files/"*.dmg
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.platform }}
+          path: artifacts/releases/${{ needs.prepare.outputs.tag }}/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  publish:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: artifacts/releases/${{ needs.prepare.outputs.tag }}
+          merge-multiple: true
+      - name: Verify all platforms and assemble latest.json
+        run: |
+          node scripts/release.mjs manifest
+          (cd "artifacts/releases/$TAG" && sha256sum --check SHA256SUMS)
+      - name: Publish after all assets have uploaded
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          options=(--target "$GITHUB_SHA")
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then options=(--verify-tag); fi
+          gh release create "$TAG" "artifacts/releases/$TAG/"* "${options[@]}" \
+            --repo "$GITHUB_REPOSITORY" --title "Daybreak $TAG" \
+            --notes-file docs/release-notes.md --latest

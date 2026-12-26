@@ -1,0 +1,190 @@
+.life-page {
+  --life-gap: clamp(14px, 2.5vh, 25px);
+  --life-title: 650 var(--lead)/1.45 var(--font-serif);
+  container: life / inline-size;
+}
+.life-heading, .life-actions, .event-option, .print-caption,
+.memory-kind, .next-event, .event-reminder > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.life-heading { min-height: var(--hit); margin-bottom: var(--life-gap) }
+.life-heading :is(h1,h2), .event-confirm h2, .life-intro h2 {
+  font: var(--life-title); letter-spacing: .035em;
+}
+.life-heading .rule { flex: 1; height: var(--hair); background: var(--line); margin-inline: 5px }
+.life-heading .key { padding-inline: 13px }
+.life-page:has(.life-main) { grid-template-rows: 1fr auto; row-gap: var(--life-gap) }
+.life-main { grid-row: span 2 }
+@media(min-width:821px) and (min-height:660px) {
+  .life-page:has(.life-main) { height:100%; grid-template-rows:minmax(0,1fr) auto }
+  .life-index { display:flex; flex-direction:column; min-height:0 }
+  .life-list { min-height:0; overflow:auto; margin-inline:-4px; padding-inline:4px }
+  .life-list > button:focus-visible { outline-offset:-2px }
+}
+.life-page .life-add-mobile { display: none }
+.life-shortcut, .memory {
+  width: 100%; text-align: start;
+  transition: background var(--speed), transform var(--speed) var(--out);
+  border-radius: var(--radius); outline: none;
+}
+.life-shortcut:focus-visible, .memory:focus-visible { box-shadow: var(--ring) }
+.life-shortcut:active, .memory:active { transform: var(--down) }
+.life-shortcut {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 15px; align-items: center; padding: clamp(8px, calc(7vh - 41px), 24px) 12px;
+  font: 650 18px/1.45 var(--font-serif);
+}
+.life-shortcut > .lucide:first-child { width: 22px; height: 22px; color: var(--clay); stroke-width: 1.55 }
+.life-shortcut > .lucide:last-child { color: var(--muted); width: 16px }
+.life-shortcut small { display: block; margin-top: 4px; color: var(--muted); font: 450 13px/1.55 var(--font-sans) }
+.life-shortcut + .life-shortcut {
+  background-image: linear-gradient(var(--fine), var(--fine)); background-size: calc(100% - 24px) var(--hair);
+  background-position: 50% 0; background-repeat: no-repeat;
+}
+.life-intro { text-align: center; padding-top: clamp(16px, 5vh, 56px) }
+.life-intro h2 { margin-top: clamp(20px, 4vh, 48px) }
+.memory-print, .memory-feature .memory-image {
+  position: relative; background: var(--panel); border-radius: 3px; padding: 10px;
+  box-shadow: 0 0 0 var(--hair) var(--fine), 0 2px 4px #261a1314, 0 8px 22px -9px #241b1638;
+}
+.memory-print {
+  width: min(94%, 53dvh, 480px); margin: 0 auto;
+  transform: rotate(-1.5deg);
+}
+.memory-print::before, .memory-feature .memory-image::before {
+  content: ""; position: absolute; z-index: 1; pointer-events: none;
+  width: 32%; height: 23px; left: 34%; top: -10px; transform: rotate(4deg);
+  background: #e4c48791;
+  clip-path: polygon(1% 0,99% 0,100% 16%,99% 32%,100% 60%,99% 80%,100% 100%,0 100%,1% 84%,0 64%,1% 38%,0 15%);
+}
+.occasion-art { width: 100%; height: 100%; display: block; object-fit: cover }
+.occasion-art.amber { filter: sepia(.65) saturate(1.1) }
+.memory-print > .occasion-art, .memory-feature .occasion-art { height: auto; aspect-ratio: 3/2 }
+.memory-image { display: block; overflow: hidden }
+.memory-text { min-width: 0; display: flex; flex-direction: column; gap: 6px }
+.memory-kind { color: var(--clay); font-size: 13px; flex-wrap: wrap; gap: 6px }
+.memory-kind small { color: var(--muted); font-size: 12px; margin-left: 2px }
+.memory-kind .lucide { width: 16px; height: 16px }
+.memory-pencil { margin-left: auto; color: var(--muted) }
+.memory-text strong { font: 660 19px/1.42 var(--font-serif); overflow-wrap: anywhere; letter-spacing: .03em }
+.memory-count { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 6px; font-size: var(--label-size) }
+.memory-count b { font: 560 25px/1.25 var(--font-serif); color: var(--clay); letter-spacing: -.045em }
+.memory-date { color: var(--muted); font-size: 13px }
+.memory-feature { display: block; padding: 12px 2px 2px; border-radius: 4px }
+.memory-feature .memory-image { overflow: visible; transform: rotate(-1deg); max-width: min(97%, 50dvh); margin: 0 auto clamp(16px,3vh,30px); padding: 8px }
+.memory-feature .memory-text { gap: clamp(6px, 1.1vh, 12px) }
+.memory-feature strong { font-size: clamp(23px, 2.5vw, 32px) }
+.memory-feature .memory-count { font-size: 17px }
+.memory-feature .memory-count b { font-size: clamp(36px, 5.6vh, 55px) }
+.memory-row {
+  display: grid; grid-template-columns: 30% 1fr; gap: clamp(12px,1.5vw,22px); align-items: center;
+  padding: clamp(14px, 2.5vh, 26px) 8px;
+}
+.memory-row .memory-image { aspect-ratio: 1.15; border-radius: 5px }
+.memory-row .memory-text { gap: 4px }
+@media (hover:hover) {
+  .memory-feature:hover .memory-pencil { color: var(--clay) }
+  .memory-feature:hover strong { color: var(--accent) }
+  .life-shortcut:hover, .memory-row:hover { background-color: var(--wash) }
+}
+
+/* The preview and the editable page face each other, sharing a single draft. */
+.occasion-editor .life-photo { display: flex; align-items: center; padding: 24px 0 }
+.occasion-editor .memory-print { padding-bottom: 3px }
+.occasion-editor .memory-print:has(.crop-grid) { transform: none }
+.life-photo .crop-grid.compact { grid-template-columns: minmax(0, 1fr); gap: 12px }
+.life-photo .crop-options { padding-inline: 5px }
+.life-photo .photo-range { margin-top: 5px }
+.life-photo .crop-frame { width: 100%; border-radius: 3px }
+.life-photo .crop-options .key { margin-block: -3px }
+.print-caption { justify-content: space-between; margin: 4px -5px 0 }
+.occasion-editor .life-heading h1 { font-size: clamp(20px, 2.2vw, 27px) }
+.occasion-editor .life-heading .key-primary { border-radius: 8px; box-shadow: none }
+.occasion-editor .event-types {
+  width: 100%; padding: 0; margin: 4px 0 calc(var(--life-gap) + 4px);
+  background: none; box-shadow: none; border-radius: 0; border-bottom: var(--hair) solid var(--line);
+}
+.event-types .segment { min-height: 43px }
+.event-types .selection {
+  inset: 0 12%; background: transparent; border: 0; box-shadow: none;
+  border-bottom: 2px solid var(--accent); border-radius: 0
+}
+.event-types .segment[aria-checked=true] { color: var(--accent); font-weight: 650 }
+.event-name { display: block; font-size: 13px; color: var(--muted); margin-bottom: 2px }
+.occasion-editor #event-title {
+  --writing: var(--font-serif); font-size: clamp(20px,2.3vw,26px); font-weight: 630;
+  border: 0; border-bottom: 1px solid var(--edge); border-radius: 0; box-shadow: none;
+  background: none; padding: 6px 0 10px; letter-spacing: .03em
+}
+.occasion-editor #event-title:focus { outline: none; border-color: var(--accent) }
+.event-option { justify-content: space-between; margin-top: var(--life-gap) }
+.event-option .segments { width: clamp(135px, 15vw, 180px) }
+.date-fields {
+  display: grid; grid-template-columns: minmax(0,1.3fr) repeat(2,minmax(0,1fr));
+  padding: 3px 2px; margin-top: 10px; border-radius: 9px;
+  border: 1px solid var(--edge); background: var(--panel);
+}
+.date-fields .picker {
+  width: 100%; justify-content: space-between; min-width: 0; gap: 4px; position: relative;
+  font-weight: 530; box-shadow: none; border: 0; border-radius: 6px; background: transparent
+}
+.date-fields .picker:not(:first-child)::before {
+  content: ""; position: absolute; top: 9px; bottom: 9px; left: 0; border-left: 1px solid var(--line)
+}
+.date-fields .picker:focus-visible,.event-reminder .picker:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px }
+.event-reminder .picker { box-shadow: none; border-color:transparent; color: var(--accent); background: transparent; padding-inline: 8px; gap: 8px }
+.when-reminder { color: var(--muted); font-size: 13px; line-height: 1.65; margin-top: 4px; padding-left: 27px }
+.life-edit .next-event { font-size: 14px }
+.event-option input.field, .cycle-dialog input.field {
+  width: auto; max-width: 65%; min-height: var(--hit); padding: 5px 10px;
+  font: 510 16px/1.35 var(--font-sans);
+}
+.event-hint, .next-event { margin-top: 10px; color: var(--muted); font-size: 13px }
+.next-event[role=alert], .life-page .event-remove, .cycle-dialog .event-remove { color: var(--error) }
+.event-reminder { border-top: var(--hair) solid var(--line); padding-top: var(--life-gap) }
+.life-page .event-remove { margin-top: var(--life-gap); margin-left: -10px }
+.event-confirm { margin-block: auto }
+.event-confirm h2 { overflow-wrap: anywhere }
+.event-confirm p { margin-top: 14px; line-height: 1.8; color: var(--muted) }
+.life-actions { flex-wrap: wrap; justify-content: end; margin-top: var(--life-gap, 20px) }
+.life-actions .event-erase { --accent: var(--error); --press: color-mix(in srgb,var(--error),var(--ink) 18%) }
+
+@media (min-width:821px) and (max-height:710px) {
+  .life-page { --life-gap: 11px }
+  .life-shortcut { padding-block: 6px }
+  .memory-feature .memory-image { max-width: 42dvh; margin-bottom: 12px }
+}
+@media (max-width:820px) {
+  .spread.life-page { display: flex; flex-direction: column; gap: 26px }
+  .life-page .life-add { display: none }
+  .life-page .life-add-mobile { display: inline-flex; width: var(--hit); padding: 0 }
+  .life-heading { gap: 7px }
+  .life-intro { padding-top: 10px }
+  .life-intro .memory-print { width: min(75%, 300px) }
+  .memory-feature .memory-image { max-width: min(97%, 350px) }
+  .life-index { order: 1 }
+  .occasion-editor .life-edit { order: -1 }
+  .occasion-editor .life-photo { padding: 8px 0 18px }
+}
+@container life (max-width: 760px) {
+  .date-fields .picker { gap: 2px; padding-inline: 7px; font-size: 13px }
+}
+@container life (max-width: 350px) {
+  .life-heading { gap: 5px }
+  .life-heading .key { padding-inline: 10px }
+  .life-heading .rule { margin-inline: 0 }
+  .private-entry img { width: 64px }
+  .event-types { --label-size: 13px }
+  .memory-row { padding-inline: 0 }
+}
+@container life (max-width: 288px) {
+  .date-fields .picker { padding-inline: 4px }
+  .date-fields .picker .chevron { width: 13px }
+  .event-types { --label-size: 12px }
+}
+@media(max-width:460px) {
+  .cycle-dialog .life-actions .key { padding-inline: 10px }
+  .cycle-dialog input.field { max-width: 100% }
+}

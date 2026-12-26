@@ -1,0 +1,36 @@
+# 素材与依赖来源 · Asset inventory
+
+项目源码适用 [MPL-2.0](../LICENSE)。应用图形和标识见 [NOTICE](../NOTICE.md)。以下清单区分源代码、项目自带内容和第三方材料，保留各自的许可文本。
+
+| 内容 | 仓库位置和来源 | 随包声明 |
+| --- | --- | --- |
+| 读书小黑猫 | [SVG 源稿](../assets/daybreak.svg) 与 [各平台图标](../src-tauri/icons/) | Daybreak-notice.txt |
+| 每日插画 | [绘制脚本](../scripts/illustrations/README.md) 和 [49 张离线画面](../public/postcards/)，编号见 [editions.json](../src/features/postcards/editions.json) | Daybreak-notice.txt |
+| 初版风景和皮肤 | [灯塔](../src/assets/beacon.svg)、[湖畔](../src/assets/lake.svg)、[山脊](../src/assets/ridge.svg)。[八套皮肤](../src/features/skins/) 和 [页脚绘制代码](../src/components/BookplateArt.tsx) | 图形见 NOTICE，代码按 MPL-2.0 |
+| 专注提示音 | [生成脚本](../scripts/make-chime.mjs) 直接合成 [PCM 文件](../src/assets/chime.wav)。不使用外部录音 | 随源码按 MPL-2.0 |
+| 环境声 | [合成程序](../src/features/focus/ambience.ts) 在本机生成白噪音、棕噪音、细雨和海浪，不使用录音样本 | 随源码按 MPL-2.0 |
+| 说明用图 | [展示图](images/) 来自使用虚构内容的独立桌面测试，未读取个人手帐 | Daybreak-notice.txt |
+| 正文字体 | [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc)，`src/assets/notosc-ui.woff2` | [OFL-NotoSansSC.txt](../public/OFL-NotoSansSC.txt) |
+| 展示字体 | [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc)，`controls/assets/notoserif.woff2` | [OFL-NotoSerifSC.txt](../controls/assets/OFL-NotoSerifSC.txt) |
+| 手写字体 | [Ma Shan Zheng](https://github.com/googlefonts/mashanzheng) 的 TTF 与三个 `ink*.woff2` 字形子集，[Caveat](https://github.com/googlefonts/caveat) 的 `caveat.woff2` | [OFL.txt](../public/OFL.txt) |
+| 操作图标、共享控件 | Lucide、shadcn/ui | [LICENCE-lucide.txt](../public/LICENCE-lucide.txt) 和 [LICENSE-shadcn.txt](../controls/assets/LICENSE-shadcn.txt) |
+| 农历换算 | [lunar-javascript 1.7.9](https://github.com/6tail/lunar-javascript) 派生的[农历年表](../src/features/life/yearCodes.ts) | [LICENSE-lunar.txt](../public/LICENSE-lunar.txt) |
+| 前端运行时 | [pnpm 锁文件](../pnpm-lock.yaml) 固定版本，Vite 汇总进入产物的第三方许可 | licenses.md |
+| 原生运行时 | [Cargo 锁文件](../src-tauri/Cargo.lock) 固定版本，按 Windows 和 macOS 目标列出依赖与对应文本 | [LICENSE-native.txt](../public/LICENSE-native.txt) |
+
+[节气日期](../src/features/postcards/terms.ts) 取自香港天文台公历与农历对照表，采用 UTC+8。[放假和补班日期](../src/features/life/holidays.ts) 按国务院办公厅当年通知维护。更新时保留年份、来源及适用范围。
+
+## 联网摄影
+
+[摄影目录](../src/features/postcards/photography.json) 列出作者、原始页面、标题、下载位置与校验值。应用内置插画，默认不下载摄影作品。用户启用「每日摄影」后才从 Flickr 获取照片，由本机校验并缓存。源码与安装包不内嵌这批照片。
+
+2026 年 12 月 26 日核对的 56 个原始页面均标明 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。该记录说明当时的页面标注，不能证明上传者拥有所有权利，也未覆盖肖像或商标等其他权利。新增或替换照片时应复核原始页面与内容，保留作者、来源和校验信息。发现来源有争议时先暂停使用该条目。
+
+The optional Flickr catalog contains attribution and verification metadata for 56 works marked CC0 on the source pages on 26 December 2026. No third-party photographs are bundled. Other rights, such as privacy and trademark rights, may still apply. See `photography.json` for each original page.
+
+## 维护这份清单
+
+- 替换字体时保留上游声明和保留字体名称条款，重新核对字形覆盖。系统回退字体不随程序分发。
+- 重新生成提示音用 `node scripts/make-chime.mjs`。更换本机插画时保持既有编号，避免破坏收藏。
+- Rust 依赖变更后，先在 `src-tauri` 对 `x86_64-pc-windows-gnu`、`x86_64-pc-windows-msvc`、`aarch64-apple-darwin`、`x86_64-apple-darwin` 分别执行 `cargo fetch --locked --target <目标>`。回到仓库根目录执行 `node scripts/native-notices.mjs` 并审阅生成的文本。可加 `--check` 离线比对。生成器只统计直接和间接运行时依赖，排除构建、测试和过程宏。
+- 个别 crate 的发布包没有附带仓库级声明，补充文本在 [scripts/notices](../scripts/notices/)，原始版本链接保留在生成清单中。更新这些依赖时必须重新核实。核对依赖元数据不能代替对新增二进制、系统组件或第三方素材分发条件的审核。

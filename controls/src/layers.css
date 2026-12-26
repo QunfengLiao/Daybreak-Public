@@ -1,0 +1,97 @@
+.panel, .paper-toast {
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: var(--depth);
+  overscroll-behavior: contain;
+}
+.panel { z-index: 20; outline: none }
+.menu, .popover {
+  border-radius: calc(var(--radius) + 5px);
+  font-size: var(--label-size);
+  padding: 5px;
+  animation: rise var(--speed) var(--out);
+}
+.menu {
+  min-width: max(142px, var(--radix-select-trigger-width));
+  max-height: min(328px, var(--radix-select-content-available-height));
+  transform-origin: var(--radix-select-content-transform-origin);
+}
+.popover {
+  min-width: 180px;
+  max-height: var(--radix-popover-content-available-height);
+  overflow: auto;
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+.popover-title { font-size: 12px; font-weight: 500; color: var(--muted); padding: 8px 12px 5px }
+.menu-item {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; min-height: var(--hit); padding: 0 var(--pad); width: 100%;
+  border-radius: var(--radius); cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.menu-item[data-highlighted], .menu-item:focus-visible { background: var(--wash); color: var(--accent) }
+.popover .menu-item { font: 540 16px/1.65 var(--writing) }
+.menu-item[data-state=checked] { background:var(--wash); color:var(--accent); font-weight:600 }
+.menu-item:focus-visible { background:color-mix(in srgb, var(--accent) 12%, transparent) }
+@media(forced-colors:active) { .menu-item:focus-visible { outline:1px solid Highlight; outline-offset:-1px } }
+.menu-item .lucide { width: 16px; height: 16px; color: var(--accent) }
+.scroll-button { display: grid; place-items: center; height: 24px; color: var(--muted) }
+.scrim { position: fixed; inset: 0; z-index: 15; background: #10261e52; animation: shade var(--open) ease }
+.insert {
+  --margin: clamp(20px, 4vw, 32px);
+  position: fixed; padding: var(--margin); overflow: auto; scrollbar-width: thin;
+  border-radius: var(--outer);
+}
+.insert-heading h2 { font: 650 22px/1.4 var(--font-serif) }
+.insert-heading { margin: -8px -10px 10px 0 }
+.insert-heading+p { color: var(--muted); font-size: var(--label-size); line-height: 1.8 }
+.slip {
+  left: 50%; top: 50%; translate: -50% -50%;
+  width: min(400px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
+  border-radius: calc(var(--radius) + 5px);
+  animation: rise var(--open) var(--out);
+}
+.page-actions { justify-content: end; margin-top: 23px }
+.sheet {
+  display:flex; flex-direction:column; top: 14px; bottom: 14px; right: 14px;
+  width:min(394px,calc(100vw - 28px)); padding-bottom:0;
+  animation: arrive 240ms var(--out);
+}
+.sheet h3 { margin-top: 34px; font: 610 21px/1.55 var(--writing); overflow-wrap: anywhere }
+.sheet .copy {
+  padding-block: 10px 24px; white-space: pre-wrap;
+  overflow-wrap: anywhere; font: 500 16px/1.85 var(--writing);
+}
+.sheet dl { margin-bottom: 24px }
+.sheet dl>div { padding: 14px 0; display:flex; justify-content:space-between; border-top: var(--hair) solid var(--line); font-size: var(--label-size) }
+.sheet dt { color: var(--muted) }
+.sheet .coast { margin: auto calc(-1 * var(--margin)) 0; width: calc(100% + var(--margin) * 2); max-width: none; flex: none }
+:is(.scrim,.insert,.menu,.popover)[data-state=closed] {
+  animation-name: leave; animation-duration: var(--close); animation-timing-function: ease-in;
+}
+.sheet[data-state=closed] { animation-name: depart }
+.paper-toast {
+  display:flex; align-items:center; justify-content:center; gap:10px; font-family:var(--font-sans);
+  width:max-content; max-width: calc(100vw - 36px);
+  padding: 11px 17px; border-radius: calc(var(--radius) - 2px); font-size: var(--label-size);
+}
+[data-sonner-toaster][data-x-position=center] { display:flex; justify-content:center }
+.paper-toast .lucide { color: var(--accent) }
+@keyframes rise { from { opacity:0; transform: translateY(3px) scale(.97) } }
+@keyframes arrive { from { opacity:.35; transform: translateX(65%) } }
+@keyframes depart { to { opacity:0; transform: translateX(25%) } }
+@keyframes shade { from { opacity:0 } }
+@keyframes leave { to { opacity:0 } }
+@media (max-width:640px) {
+  .sheet {
+    right:0; bottom:0; top:auto; width:100%; max-height: calc(100dvh - max(24px, env(safe-area-inset-top)));
+    border-radius: var(--outer) var(--outer) 0 0; animation-name: lift;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .sheet[data-state=closed] { animation-name: lower }
+  @keyframes lift { from { opacity:.25; transform:translateY(44%) } }
+  @keyframes lower { to { opacity:0; transform:translateY(24%) } }
+}
+@media(prefers-reduced-motion:reduce) {
+  .panel, .scrim, [data-sonner-toast] { animation:none !important }
+}

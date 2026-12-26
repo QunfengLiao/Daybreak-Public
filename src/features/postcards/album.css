@@ -1,0 +1,93 @@
+.postcard figcaption { gap:1px; padding:1px 0 }
+.postcard figcaption button { width:clamp(28px, 14cqw, 40px); border-radius:8px }
+.postcard figcaption .print-name {
+  display:flex; justify-content:center; flex:1; min-width:0; gap:4px; font-size:clamp(13px,5.2cqw,18px);
+}
+.postcard figcaption .print-name span { display:block; overflow:hidden; text-overflow:ellipsis }
+.postcard .print-name .lucide { width:13px; flex-shrink:0 }
+.postcard figcaption .like-print .lucide { width:17px; height:17px }
+.like-print[aria-pressed=true] { color:#c25439 }
+:root[data-theme=dark] .like-print[aria-pressed=true] { color:#ffa586 }
+@container(max-width:210px) {
+  .postcard figcaption { gap:0 }
+  .postcard figcaption .print-name { font-size:12.5px; gap:2px }
+  .postcard figcaption button { width:25px }
+}
+@container(max-width:165px) {
+  .postcard figcaption .like-print { display:none }
+}
+.panel.slip.print-album {
+  --margin:clamp(16px,3vw,28px);
+  display:flex; flex-direction:column; width:min(670px,calc(100vw - 24px)); height:min(738px,calc(100dvh - 32px));
+  color:var(--ink); overflow:hidden; padding-bottom:0
+}
+.print-album .insert-heading { margin-bottom:6px }
+.print-album .insert-heading+p { clip-path:inset(50%); width:1px; height:1px; position:absolute; overflow:hidden }
+.album-intro { display:grid; grid-template-columns:36% minmax(0,1fr); gap:clamp(13px,3vw,28px); align-items:center; margin:2px 0 16px }
+.album-intro>img { aspect-ratio:1.2; object-fit:cover; width:100%; max-height:20dvh; border-radius:5px }
+.album-letter small,.print-index,.album-add small { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums }
+.album-letter h3 { margin:3px 0 6px; font:620 clamp(20px, 3vw, 26px)/1.3 var(--font-serif) }
+.album-letter p,.print-credit { font:450 14px/1.72 var(--font-serif); text-align:left; color:var(--muted); overflow-wrap:anywhere }
+.print-credit { font:450 13px/1.55 var(--font-sans); text-decoration:underline; text-underline-offset:4px }
+.print-tools { display:flex; flex-wrap:wrap; gap:2px; margin:8px 0 0 -9px }
+.print-tools .key,.print-status .key { --hit:36px; font-size:13px; padding-inline:9px; gap:5px }
+.print-tools .key[aria-pressed=true] { color:var(--clay) }
+.print-tools .key svg,.print-status svg { width:16px; height:16px }
+.print-tabs { display:flex; gap:clamp(18px,4vw,35px); border-bottom:1px solid var(--line); flex-shrink:0 }
+.print-tabs button { height:42px; color:var(--muted); font-size:14px; border-bottom:2px solid transparent }
+.print-tabs button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); font-weight:600 }
+.album-scroll { min-height:0; flex:1; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; margin-inline:-6px; padding:0 6px 26px }
+.print-index,.album-add,.print-status { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.print-index { margin:13px 0 }
+.print-index select { font-size:13px; color:var(--ink); background:transparent; padding:4px 8px; border:1px solid var(--line); border-radius:7px }
+.print-index option { background:var(--paper); color:var(--ink) }
+.print-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px 12px }
+.print-thumb { width:100%; min-width:0; position:relative; text-align:left; color:var(--muted); font-size:13px }
+.print-thumb span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:6px }
+.print-thumb img { width:100%; aspect-ratio:1.2; object-fit:cover; border-radius:5px; background:var(--wash) }
+.print-thumb[aria-pressed=true] { color:var(--accent); font-weight:560 }
+.print-thumb[aria-pressed=true] img,.print-thumb:hover img { outline:2px solid var(--accent); outline-offset:2px }
+.print-thumb .lucide { position:absolute; right:6px; top:6px; width:22px; height:22px; padding:3px; background:var(--accent); color:var(--accent-ink); border-radius:50% }
+.print-grid.favorites { margin-top:20px }
+.album-empty { font-size:14px; margin-block:52px; text-align:center; color:var(--muted); line-height:1.7 }
+.album-empty svg { margin:0 auto 12px; width:22px; height:22px }
+.print-modes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:16px 0 8px }
+.print-modes button { position:relative; display:grid; text-align:left; align-content:start; gap:5px; border-radius:10px; padding:13px 16px; border:1px solid var(--line); font-size:15px }
+.print-modes button[aria-pressed=true] { background:var(--wash); border-color:var(--accent); color:var(--accent) }
+.print-modes button:disabled { opacity:.56 }
+.print-modes b { font-weight:570 }
+.print-modes small { color:var(--muted); font-size:12px; line-height:1.6 }
+.print-modes svg { position:absolute; top:12px; right:12px; width:18px; height:18px }
+.album-add { margin-top:20px; border-top:1px solid var(--line); padding-top:12px }
+.album-add strong { font-weight:550; font-size:15px }
+.file-pick { position:relative; color:var(--accent); font-size:14px; line-height:40px; display:flex; gap:6px; align-items:center; cursor:pointer }
+.file-pick[aria-disabled=true] { opacity:.55 }
+.file-pick:focus-within { outline:2px solid var(--accent) }
+.file-pick input { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer }
+.file-pick svg { width:17px }
+.print-status,.source-hint { color:var(--muted); line-height:1.7; font-size:12px; margin:8px 0 14px }
+.source-hint svg { width:13px; height:13px; display:inline; margin-right:3px; vertical-align:-2px }
+.print-status { color:var(--accent); font-size:13px }
+.album-entry { position:relative; min-width:0 }
+.remove-image { position:absolute; left:4px; top:4px; background:#162e36a6; color:white; width:32px; height:32px; display:grid; place-items:center; border-radius:7px }
+.remove-image svg { width:16px }
+.remove-print { position:absolute; display:flex; inset:0; align-items:center; border-radius:5px; background:#122222c9; color:white }
+.remove-print button { flex:1; font-size:13px; min-height:42px }
+@media(max-width:530px) {
+  .print-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px 9px }
+  .print-thumb { font-size:12px }
+  .album-intro { margin-bottom:4px }
+  .album-letter p { font-size:12.5px; line-height:1.55 }
+  .print-tools { margin-top:2px }
+  .print-tools .key { font-size:12px; padding-inline:6px; gap:3px }
+  .print-modes { gap:7px }
+  .print-modes button { padding:10px; font-size:14px }
+  .print-modes svg { width:15px; top:10px; right:8px }
+}
+@media(max-height:600px) {
+  .album-intro { grid-template-columns:26% auto; margin:0 }
+  .album-letter h3 { font-size:18px; margin:0 }
+  .album-letter p,.print-credit { max-height:3.1em; overflow:auto }
+  .print-tools { margin-top:0 }
+  .print-tabs button { height:36px }
+}

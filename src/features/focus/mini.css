@@ -1,0 +1,24 @@
+.mini-clock {
+  height:100dvh; width:100vw; isolation:isolate; padding:6px 12px 0 16px; user-select:none;
+  background:var(--paper); color:var(--ink); border:1px solid var(--edge);
+  box-shadow:inset 3px 0 var(--accent); cursor:move
+}
+.mini-clock header,.mini-clock section { display:flex; align-items:center; gap:6px }
+.mini-clock header { height:32px }
+.mini-clock header i { width:7px; height:7px; border-radius:50%; background:var(--clay); margin-right:3px }
+.mini-clock header i[data-paused=true] { background:var(--muted) }
+.mini-clock strong {
+  flex:1; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;
+  font:600 15px/1.5 var(--font-serif); letter-spacing:.015em
+}
+.mini-clock button { display:grid; place-items:center; width:32px; height:32px; border-radius:7px; color:var(--muted) }
+.mini-clock button:hover { color:var(--accent); background:var(--wash) }
+.mini-clock section { height:48px; gap:14px }
+.mini-clock time { font:570 34px/1.2 var(--font-serif); font-variant-numeric:tabular-nums; letter-spacing:-.025em }
+.mini-clock section span { font:490 13px var(--font-sans); color:var(--muted) }
+.mini-clock section button { margin-left:auto; height:39px; width:39px; border-radius:50%; color:var(--accent-ink); background:var(--accent) }
+.mini-clock section button:hover { color:var(--accent-ink); background:var(--press) }
+.mini-clock section button .lucide { width:15px; height:15px }
+.mini-progress { position:relative; height:2px; margin:13px 6px 0; background:var(--line) }
+.mini-progress b { height:100%; display:block; background:var(--accent) }
+.mini-progress svg { position:absolute; bottom:2px; width:20px; height:17px; translate:-50% 0; color:var(--accent) }

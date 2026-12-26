@@ -1,0 +1,32 @@
+{
+  "identifier": "main",
+  "description": "Only the local notebook window can read and update plans and notebook pages.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-focus-window",
+    "allow-open-capture",
+    "allow-set-capture-shortcut",
+    "allow-get-day",
+    "allow-desktop-update",
+    "allow-fetch-postcard",
+    "allow-save-poster",
+    "allow-cycle-privacy",
+    "allow-backup-settings",
+    "allow-journal-entries",
+    "allow-continue-plan",
+    "allow-open-notebook",
+    "allow-manage-places",
+    "allow-year-activity",
+    "allow-transfer-notebook",
+    "allow-get-page",
+    "allow-save-page",
+    "allow-save-plan",
+    "allow-remove-plan",
+    "allow-set-priority",
+    "allow-set-completed"
+  ]
+}

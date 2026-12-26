@@ -1,0 +1,78 @@
+<p align="center">
+  <img src="src-tauri/icons/128x128.png" width="76" height="76" alt="A black cat reading a book">
+</p>
+<h1 align="center">Daybreak</h1>
+<p align="center"><strong>One page a day for the things you plan and the moments you keep.</strong></p>
+<p align="center">Works offline · Stored on your device · No account</p>
+<p align="center"><a href="README.md" lang="zh-CN">简体中文</a> · <a href="docs/guide.md">User guide (中文)</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
+
+<p align="center">
+  <img src="docs/images/today.webp" width="62%" alt="A completed four-item plan beside a blue whale postcard">
+  <img src="docs/images/done.webp" width="35%" alt="The exported card shows 4 of 4 without task names">
+</p>
+<p align="center"><em>Four things done. Share the progress and keep the list to yourself.</em></p>
+
+## Start with today
+
+Star the one thing you want to get done this morning. Start a focus timer and watch a little boat cross the water. In the evening, add a photo and a few lines to your journal. Carry an unfinished task into tomorrow with a note about where to pick up.
+
+| What you want to do | Where to start |
+| --- | --- |
+| Get a thought out of your head | **Plans** · Press `N` to add a task. Press Enter to keep writing. |
+| Read another chapter | **Focus** · Choose a duration, add the sound of rain and keep a small timer on top. |
+| Find a memory from a trip | **Journal** · Search by date or keyword, or browse your week in the yearbook. |
+| Remember a birthday | **Life** · Track birthdays on the Gregorian or Chinese lunar calendar, count days together or count down to a trip. |
+
+## Make a card worth keeping
+
+<p align="center">
+  <img src="docs/images/journal.webp" width="23%" alt="A diary entry about a cat outside a bakery">
+  <img src="docs/images/birthday.webp" width="23%" alt="12 days until Mom’s birthday">
+  <img src="docs/images/together.webp" width="23%" alt="520 days together">
+  <img src="docs/images/trip.webp" width="23%" alt="27 days until a trip to the seaside">
+</p>
+
+Choose a journal excerpt, a completed plan or a special date. Pick an illustration or a local photo, edit the caption, then preview your card. Copy it or save it as a PNG in portrait, story or square format. Long entries can span several pages. Daybreak never posts on your behalf.
+
+<details>
+<summary><strong>See all eight paper styles</strong> · From Spring Letter to Pine Forest</summary>
+
+<p align="center">
+  <img src="docs/images/paper-paper.webp" width="23%" alt="Paper">
+  <img src="docs/images/paper-petal.webp" width="23%" alt="Spring Letter">
+  <img src="docs/images/paper-coast.webp" width="23%" alt="Sea Salt">
+  <img src="docs/images/paper-lilac.webp" width="23%" alt="Wisteria">
+</p>
+<p align="center">
+  <img src="docs/images/paper-editorial.webp" width="23%" alt="Editorial">
+  <img src="docs/images/paper-poster.webp" width="23%" alt="Swiss Poster">
+  <img src="docs/images/paper-cinema.webp" width="23%" alt="Cinema">
+  <img src="docs/images/paper-forest.webp" width="23%" alt="Pine Forest">
+</p>
+
+Each paper style has its own page footer. Add a personal cover or enjoy the 49 illustrations bundled for offline use.
+
+</details>
+
+## Try the desktop app
+
+**0.7.0 · Preparing for release.** No public installers are available yet. The first release targets Windows x64 and macOS. Testing so far has focused on Windows. The interface is in Simplified Chinese.
+
+Install Node.js 24, pnpm 12, stable Rust and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/). In the repository root, run
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm run desktop:trial
+```
+
+The trial has its own persistent notebook. The regular `pnpm run desktop` command shares the installed app’s data. Back up that notebook before opening it in a newer version.
+
+## What stays on your device
+
+Your entries and photos stay on this computer. The database and backup exports are not encrypted. Daily Photography contacts Flickr only if you enable it. The installed app checks GitHub for updates and downloads available packages by default. To turn this off, open **年度手帐 → 更新**. See [privacy and network access](PRIVACY.md).
+
+## Contribute
+
+[Contributor guide](CONTRIBUTING.md) · [Agent instructions](AGENTS.md) · [Architecture](docs/architecture.md) · [Report a security issue](SECURITY.md) · [Releases](docs/updates.md)
+
+Source code is licensed under [MPL-2.0](LICENSE). See [branding and artwork](NOTICE.md) and [third-party materials](docs/assets.md) for the terms covering bundled assets and dependencies.

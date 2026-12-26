@@ -1,0 +1,33 @@
+.notebook .folio-tabs:has(.update-tab) {max-width:320px}
+.notebook .folio-tabs .update-tab {gap:5px}
+.year-trigger,.update-tab {position:relative}
+.update-dot {
+  width:7px;height:7px;border-radius:50%;background:var(--clay);
+  position:absolute;right:4px;top:4px;box-shadow:0 0 0 2px var(--key)
+}
+.update-sheet {margin-top:22px;line-height:1.65}
+.update-heading {justify-content:flex-start;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+.update-heading span,.update-sheet p,.update-meter {font-size:14px;color:var(--muted)}
+.update-detail {margin:15px 0 0;padding:18px 0;border-block:var(--hair) solid var(--line)}
+.update-label {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:560;color:var(--ink)}
+.update-label svg {width:19px;height:19px;color:var(--accent)}
+.update-label b {font-weight:600;color:var(--accent);overflow-wrap:anywhere}
+.update-sheet p {margin-top:7px;text-wrap:pretty}
+.update-sheet .update-notes {white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;color:var(--ink)}
+.update-sheet [role=alert] {color:var(--clay)}
+.update-detail .folio-row:not(:empty) {margin-top:16px}
+.update-option,.update-meter {display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px}
+.update-option label {font-size:15px;font-weight:560;cursor:pointer}
+.update-option .toggle {flex:none}
+.update-option p {margin-top:2px;font-size:13px}
+.update-meter progress {min-width:0;flex:1;height:7px;accent-color:var(--accent)}
+.update-meter span {font-variant-numeric:tabular-nums}
+@media(max-width:450px) {
+  .notebook .folio-tabs:has(.update-tab) .key {padding-inline:6px;font-size:13px}
+  .notebook>.insert-heading:has(.update-tab) {gap:5px}
+  .update-sheet {margin-top:16px}
+  .update-detail {padding-block:15px}
+}
+@media(max-width:355px) {
+  .notebook .folio-tabs:has(.update-tab) .key {padding-inline:3px;font-size:12px}
+}
