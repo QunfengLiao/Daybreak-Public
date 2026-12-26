@@ -84,7 +84,7 @@ export default function SkinStudio({ editor }: { editor: ReturnType<typeof useSk
       const result = await readPhoto(file)
       if (id !== request.current) return
       update({ photo: {
-        ...result, opacity: photo?.opacity ?? 50,
+        ...result, opacity: photo?.opacity ?? 80,
         presentation: layout ?? { mode: 'personal', cover: false },
       } })
       setAdjust(true)
@@ -187,7 +187,7 @@ export default function SkinStudio({ editor }: { editor: ReturnType<typeof useSk
                 <p className="mode-hint" role="status">
                   {layout.mode === 'personal' ? '相框跟随照片比例，手帐从照片取色，页脚插画变淡。'
                     : layout.mode === 'postcard' ? '只替换计划页的明信片，保留原来的纸张和背景。'
-                    : photo.presentation ? '照片铺在手帐背后，计划页上也会淡淡地显示。' : '沿用原来的书外背景。调整照片后，计划页也会显示浅底图。'}
+                    : photo.presentation ? '照片铺满日程的配图页，也用作桌面背景。文字区保留纸色。' : '正在沿用旧版桌面背景。调整后，照片也会铺满日程的配图页。'}
                 </p>
                 <PhotoCrop
                   photo={photo}

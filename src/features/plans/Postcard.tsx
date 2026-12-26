@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowRight, ChevronLeft, ChevronRight, Heart } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Heart, Maximize2, Minimize2 } from 'lucide-react'
 import { photoStyle } from '../skins/appearance'
 import { dailyPhoto, reel } from '../postcards/gallery'
 import { usePostcards } from '../postcards/Postcards'
@@ -129,10 +129,14 @@ function bindStrip(
   }
 }
 
-export default function Postcard({ day, preview, proof }: { day: string; preview: boolean; proof: boolean }) {
+export default function Postcard({ day, preview, proof, backdrop }: {
+  day: string; preview: boolean; proof: boolean; backdrop: boolean
+}) {
   const shelf = usePostcards()
   const { remember, ready, today, previewing } = shelf
   const [view, browse] = useState<string | null>(null)
+  const [expanded, setExpanded] = useState(false)
+  const docked = backdrop && (!expanded || proof || preview)
   const weeks = weekPair(shelf, day)
   const continuous = weeks.length > 1 && weeks[0].name === weeks[1].name && !weeks.some(w => w.once)
   const strip = useRef<HTMLDivElement>(null)
@@ -149,17 +153,18 @@ export default function Postcard({ day, preview, proof }: { day: string; preview
   useLayoutEffect(() => {
     if (!proof) return
     const figure = strip.current!.closest('figure')!
+    const subject = figure.closest('.print-leaf')?.querySelector('.paper-imprint') ?? figure
     const chapter = figure.closest<HTMLElement>('.chapter')!
     const start = chapter.scrollTop
     chapter.dataset.photoProof = ''
     const observer = new ResizeObserver(() => {
-      const card = figure.getBoundingClientRect()
+      const card = subject.getBoundingClientRect()
       const bounds = chapter.getBoundingClientRect()
       const bottom = Math.min(bounds.bottom, window.innerHeight - 94)
       if (card.bottom > bottom) chapter.scrollTop += card.bottom - bottom
       else if (card.top < bounds.top) chapter.scrollTop += card.top - bounds.top - 12
     })
-    observer.observe(figure)
+    observer.observe(subject)
     observer.observe(figure.closest('.day-plans')!)
     observer.observe(chapter)
     return () => {
@@ -167,7 +172,7 @@ export default function Postcard({ day, preview, proof }: { day: string; preview
       delete chapter.dataset.photoProof
       chapter.scrollTop = start
     }
-  }, [proof])
+  }, [proof, backdrop])
 
   // A past day prefers its recorded print. Saving the offline placeholder
   // while its photo is in flight would prevent the real photo from appearing.
@@ -197,7 +202,7 @@ export default function Postcard({ day, preview, proof }: { day: string; preview
   }, [index, day, preview])
 
   return (
-    <div className="postcard-stage">
+    <div className="postcard-stage" data-docked={docked ? '' : undefined}>
       <figure className="postcard" data-print-mode={selected.position?.presentation?.mode}
         data-no-turn aria-label="每日明信片" aria-roledescription="轮播图">
         <div ref={strip} className="picture-strip" role="button" tabIndex={preview ? -1 : 0} aria-label="换一张图片" aria-disabled={slides.length < 2}>
@@ -216,6 +221,13 @@ export default function Postcard({ day, preview, proof }: { day: string; preview
           <button className="like-print" aria-label={liked ? '取消收藏明信片' : '收藏明信片'} aria-pressed={liked}
             onClick={() => shelf.favorite(day, selected.id)}><Heart fill={liked ? 'currentColor' : 'none'} /></button>
           <button aria-label="下一张" disabled={slides.length < 2} onClick={() => actions.current?.advance(1)}><ChevronRight /></button>
+          {backdrop && (
+            <button className="expand-print" aria-expanded={!docked}
+              aria-label={docked ? '展开明信片' : '收起明信片'} title={docked ? '展开明信片' : '收起明信片'}
+              onClick={() => setExpanded(docked)}>
+              {docked ? <Maximize2 /> : <Minimize2 />}
+            </button>
+          )}
         </figcaption>
       </figure>
       <div className="postcard-weeks" data-no-turn role="group" aria-label="明信片安排">

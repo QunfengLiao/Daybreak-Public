@@ -49,11 +49,26 @@ export default function PhotoCrop({
   useLayoutEffect(() => {
     if (mode !== 'background') return
     const frame = image.current!.parentElement!
-    const resize = () => frame.style.setProperty('--desk-ratio', String(window.innerWidth / window.innerHeight))
+    const paper = document.querySelector('main.paper')
+    const resize = () => {
+      const imagePage = paper?.querySelector<HTMLElement>('.page-contents:not([hidden]) .paper-imprint')
+      const book = paper?.getBoundingClientRect()
+      const stacked = window.innerWidth <= 820
+      const w = imagePage?.clientWidth || (book?.width ?? window.innerWidth) / (stacked ? 1 : 2)
+      const h = imagePage?.clientHeight || (stacked
+        ? Math.max(240, Math.min(window.innerHeight * .52, window.innerWidth * 1.11, 550))
+        : book?.height ?? window.innerHeight)
+      frame.style.setProperty('--desk-ratio', String(photo.presentation ? w / h : window.innerWidth / window.innerHeight))
+    }
     resize()
+    const observer = new ResizeObserver(resize)
+    if (paper) observer.observe(paper)
     window.addEventListener('resize', resize)
-    return () => window.removeEventListener('resize', resize)
-  }, [mode])
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', resize)
+    }
+  }, [mode, photo.presentation])
   function change(patch: Partial<Photo>) {
     onChange({ ...photo, ...patch })
   }
@@ -109,7 +124,8 @@ export default function PhotoCrop({
         onLostPointerCapture={end}
         onKeyDown={nudge}
       >
-        <img ref={image} src={photo.src} style={photoStyle(photo)} alt="" draggable={false} />
+        <img ref={image} src={photo.src} style={{ ...photoStyle(photo),
+          opacity: mode === 'background' ? photo.opacity / 100 : undefined }} alt="" draggable={false} />
       </div>
       <div className="crop-options">
         <p>拖动照片或用方向键调整位置。</p>

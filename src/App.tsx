@@ -195,7 +195,8 @@ export default function App() {
     today,
     first,
     skin: appearance.skin,
-    photoProof: preview === 'spread' && !!targets.card,
+    photoProof: preview === 'spread' && !!(targets.card || background?.presentation),
+    backdrop: background?.presentation ? background : null,
     dark,
     timer: clock,
     begin: async (item, minutes) => {
@@ -248,7 +249,7 @@ export default function App() {
   const workspace = (
     <div className="workspace">
       {background && (
-        <div className="paper-photo" aria-hidden style={{ opacity: background.opacity / 100 }}>
+        <div className="paper-photo" data-scene={background.presentation ? '' : undefined} aria-hidden style={{ opacity: background.opacity / 100 }}>
           <img src={background.src} style={photoStyle(background)} alt="" />
         </div>
       )}
@@ -319,11 +320,6 @@ export default function App() {
         <main className={'paper' + (closed ? ' closed' : '')}>
           {closed && <BookCover {...linkedCover} onTurn={() => turner.current?.(1)} onToday={() => visit(today)} />}
           {preview === 'cover' && <BookCover {...linkedCover} preview />}
-          {background?.presentation && !closed && (panel === 'plans' || previewPlans) && (
-            <div className="paper-imprint" aria-hidden style={{ opacity: background.opacity / 300 }}>
-              <img src={background.src} style={photoStyle(background)} alt="" />
-            </div>
-          )}
           {(closed || dated) && (
             <PageTurn
               key={panel + selected + closed}

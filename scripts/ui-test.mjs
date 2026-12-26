@@ -173,7 +173,7 @@ async function personalize(p) {
   await noOverflow(p,'photo-editor')
   await button(p,'应用皮肤').click()
   await p.locator('[role=dialog].studio').waitFor({state:'hidden'})
-  assert.equal(await p.locator('.paper-photo').evaluate(el => el.style.opacity), '0.51')
+  assert.equal(await p.locator('.paper-photo').evaluate(el => el.style.opacity), '0.81')
   assert(await p.locator('.personal-print img').evaluate(img => img.src.startsWith('data:image/jpeg;base64,')))
   await screenshot(p, 'photo-plan')
 }

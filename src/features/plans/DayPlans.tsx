@@ -22,7 +22,7 @@ import { desktop } from '../../platform/notebook'
 import { displayTime } from '../focus/timer'
 import type { useFocus } from '../focus/useFocus'
 import Places from '../notebook/Places'
-import type { Skin } from '../skins/appearance'
+import { photoStyle, type Photo, type Skin } from '../skins/appearance'
 import { localDate, pageNumber } from './calendar'
 import type { Plan } from './model'
 import type { Planner } from './usePlanner'
@@ -30,6 +30,7 @@ import Postcard from './Postcard'
 import Share from '../share/Share'
 import Tomorrow from './Tomorrow'
 import './plans.css'
+import './photo-page.css'
 
 function foldedCount() {
   if (window.innerWidth <= 820) return 3
@@ -194,6 +195,7 @@ type Props = {
   first: string
   skin: Skin
   photoProof: boolean
+  backdrop: Photo | null
   dark: boolean
   timer: ReturnType<typeof useFocus>
   begin: (plan: Plan, minutes: number) => void
@@ -210,6 +212,7 @@ export default function DayPlans({
   first,
   skin,
   photoProof,
+  backdrop,
   dark,
   timer,
   begin,
@@ -478,12 +481,17 @@ export default function DayPlans({
           </span>
         </div>
       </div>
-      <div className="leaf print-leaf">
+      <div className="leaf print-leaf" data-photo-page={backdrop && !showLetter ? '' : undefined}>
+        {backdrop && !showLetter && (
+          <div className="paper-imprint" aria-hidden style={{ opacity: backdrop.opacity / 100 }}>
+            <img src={backdrop.src} style={photoStyle(backdrop)} alt="" draggable={false} />
+          </div>
+        )}
         {running}
         {showLetter && p.current ? (
           <Tomorrow source={p.current} close={closeLetter} next={next} />
         ) : (
-          <Postcard day={p.selected} preview={preview} proof={photoProof} />
+          <Postcard day={p.selected} preview={preview} proof={photoProof} backdrop={!!backdrop} />
         )}
       </div>
       <div className="sea-border" aria-hidden>
