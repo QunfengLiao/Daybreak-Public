@@ -1,14 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowRight, Camera, ChevronLeft, ChevronRight, Heart, Maximize2, Minimize2, RotateCw } from 'lucide-react'
+import { ArrowRight, Camera, ChevronLeft, ChevronRight, Heart, Maximize2, Minimize2, RotateCw, ZoomIn } from 'lucide-react'
 import { photoStyle } from '../skins/appearance'
 import { reel } from '../postcards/gallery'
 import { usePostcards } from '../postcards/Postcards'
 import { weekPair } from '../postcards/week'
 import Album from '../postcards/Album'
+import PictureViewer from '../postcards/PictureViewer'
+import { pictureWheel } from '../postcards/wheel'
 import '../postcards/album.css'
 
 function bindStrip(
-  strip: { current: HTMLDivElement },
+  strip: { current: HTMLButtonElement },
+  swiped: { current: boolean },
   initial: number,
   length: number,
   select: (n: number) => void,
@@ -16,12 +19,9 @@ function bindStrip(
   let index = 0
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let finger:
-    | { id: number; x: number; y: number; last: number; time: number; speed: number; dragging: boolean }
+    | { id: number; x: number; y: number; offset: number; last: number; time: number; speed: number; dragging: boolean }
     | undefined
 
-  let wheelTime = 0
-  let delta = 0
-  let moved = false
   function show(i: number, smooth = true) {
     const root = strip.current
     if (!root) return
@@ -29,17 +29,20 @@ function bindStrip(
     root.scrollTo({ left: index * root.clientWidth, behavior: smooth && !reduced.matches ? 'smooth' : 'instant' })
   }
   function advance(dir: number) {
+    if (length < 2) return
     show((index + dir + length) % length)
     select(index)
   }
   function down(e: PointerEvent) {
     if (!e.isPrimary || e.button || !strip.current) return
     const root = strip.current
+    swiped.current = false
     root.setPointerCapture(e.pointerId)
     root.scrollTo({ left: root.scrollLeft, behavior: 'instant' })
     finger = {
       id: e.pointerId,
-      x: e.clientX + root.scrollLeft - index * root.clientWidth,
+      x: e.clientX,
+      offset: root.scrollLeft,
       y: e.clientY,
       last: e.clientX,
       time: e.timeStamp,
@@ -53,8 +56,9 @@ function bindStrip(
     if (!p || p.id !== e.pointerId || !root) return
     const dx = p.x - e.clientX
     if (!p.dragging) {
-      if (Math.abs(dx) < 5) return
-      if (Math.abs(dx) < Math.abs(p.y - e.clientY)) {
+      if (Math.hypot(dx, p.y - e.clientY) < 6) return
+      swiped.current = true
+      if (length === 1 || Math.abs(dx) < Math.abs(p.y - e.clientY)) {
         finger = undefined
         show(index)
         return
@@ -64,7 +68,7 @@ function bindStrip(
     p.speed = (p.last - e.clientX) / Math.max(1, e.timeStamp - p.time)
     p.time = e.timeStamp
     p.last = e.clientX
-    root.scrollLeft = root.clientWidth * index + dx
+    root.scrollLeft = p.offset + dx
   }
   function release(e: PointerEvent) {
     const p = finger,
@@ -73,31 +77,16 @@ function bindStrip(
     finger = undefined
     const dx = p.x - e.clientX
     const velocity = e.timeStamp - p.time < 90 ? p.speed : 0
-    if (e.type !== 'pointerup') show(index)
-    else if (!p.dragging && Math.abs(e.clientY - p.y) < 6) advance(1)
+    if (e.type !== 'pointerup' || Math.hypot(dx, e.clientY - p.y) >= 6) swiped.current = true
+    if (e.type !== 'pointerup' || !p.dragging) show(index)
     else if (Math.abs(dx) > 0.24 * root.clientWidth || (Math.abs(dx) > 12 && velocity * Math.sign(dx) > 0.35))
       advance(Math.sign(dx))
     else show(index)
   }
-  function wheel(e: WheelEvent) {
-    const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX
-    if (e.ctrlKey || e.metaKey || !dx || (!e.shiftKey && Math.abs(dx) < 1.25 * Math.abs(e.deltaY))) return
-    e.preventDefault()
-    if (e.timeStamp - wheelTime > 150) {
-      delta = 0
-      moved = false
-    }
-    wheelTime = e.timeStamp
-    delta += dx * (e.deltaMode === 1 ? 16 : 1)
-    if (!moved && Math.abs(delta) > 24) {
-      advance(Math.sign(delta))
-      moved = true
-    }
-  }
-
+  const wheel = pictureWheel(advance)
   const root = strip.current
   function keyDown(e: KeyboardEvent) {
-    if (!['ArrowLeft', 'ArrowRight', 'Enter', ' '].includes(e.key)) return
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return
     e.preventDefault()
     e.stopPropagation()
     advance(e.key === 'ArrowLeft' ? -1 : 1)
@@ -111,7 +100,7 @@ function bindStrip(
   root.addEventListener('pointercancel', release)
   root.addEventListener('lostpointercapture', release)
   root.addEventListener('keydown', keyDown)
-  root.addEventListener('wheel', wheel, { passive: false })
+  if (length > 1) root.addEventListener('wheel', wheel, { passive: false })
   return {
     advance,
     sync(n: number) { if (n !== index) show(n, false) },
@@ -138,7 +127,8 @@ export default function Postcard({ day, preview, proof, backdrop }: {
   const docked = backdrop && (!expanded || proof || preview)
   const weeks = weekPair(shelf, day)
   const continuous = weeks.length > 1 && weeks[0].name === weeks[1].name && !weeks.some(w => w.once)
-  const strip = useRef<HTMLDivElement>(null)
+  const strip = useRef<HTMLButtonElement>(null)
+  const swiped = useRef(false)
   const actions = useRef<ReturnType<typeof bindStrip>>(null)
   const selected = shelf.current(day)
   const slides = reel(shelf, day, selected)
@@ -152,7 +142,7 @@ export default function Postcard({ day, preview, proof, backdrop }: {
   // The modal blocks scrolling on narrow layouts where the photo is below
   // the agenda. Bring it into view and restore the original reading position.
   useLayoutEffect(() => {
-    if (!proof) return
+    if (!proof || !strip.current) return
     const figure = strip.current!.closest('figure')!
     const subject = figure.closest('.print-leaf')?.querySelector('.paper-imprint') ?? figure
     const chapter = figure.closest<HTMLElement>('.chapter')!
@@ -184,12 +174,12 @@ export default function Postcard({ day, preview, proof, backdrop }: {
   }, [preview, previewing, ready, today, day, remember, recorded, selected, note])
 
   useLayoutEffect(() => {
-    if (preview || ids.length < 2) {
+    if (preview || !strip.current) {
       actions.current = null
       strip.current?.scrollTo({ left: index * strip.current.clientWidth, behavior: 'instant' })
       return
     }
-    const controller = bindStrip({ current: strip.current! }, index, ids.length, n => {
+    const controller = bindStrip({ current: strip.current }, swiped, index, ids.length, n => {
       remember(day, ids[n], true)
     })
     actions.current = controller
@@ -204,21 +194,27 @@ export default function Postcard({ day, preview, proof, backdrop }: {
     <div className="postcard-stage" data-docked={docked ? '' : undefined}>
       <figure className="postcard" data-print-mode={selected?.position?.presentation?.mode}
         data-no-turn aria-label="每日明信片" aria-roledescription="轮播图">
-        <div ref={strip} className="picture-strip" role={selected ? 'button' : undefined} tabIndex={preview || !selected ? -1 : 0} aria-label={selected ? '换一张图片' : undefined} aria-disabled={selected ? slides.length < 2 : undefined}>
-          {!selected && <div className="photo-empty" role="status">
+        {selected ? <PictureViewer day={day} index={index} slides={slides}>
+          <button type="button" ref={strip} className="picture-strip" disabled={preview}
+            aria-label={'查看大图 · ' + selected.title} title="点击查看大图，横滑换图"
+            onClick={e => { if (e.detail && swiped.current) e.preventDefault() }}>
+            {slides.map((p, i) => p.position ? (
+              <span className="personal-print" key={p.id} aria-hidden={i !== index}>
+                <img src={p.src} style={photoStyle(p.position)} alt={p.title} draggable={false} />
+              </span>
+            ) : (
+              <img key={p.id} src={p.src} alt={p.title} draggable={false} aria-hidden={i !== index}
+                loading={i === index || Math.abs(i - index) < 2 ? 'eager' : 'lazy'} />
+            ))}
+          </button>
+        </PictureViewer> : <div className="picture-strip">
+          <div className="photo-empty" role="status">
             <Camera aria-hidden />
             <strong>{fetching ? '正在取图…' : '暂无缓存照片'}</strong>
             {!fetching && <button type="button" disabled={preview} onClick={shelf.retry}><RotateCw />重新取图</button>}
-          </div>}
-          {slides.map((p, i) => p.position ? (
-            <span className="personal-print" key={p.id} aria-hidden={i !== index}>
-              <img src={p.src} style={photoStyle(p.position)} alt={p.title} draggable={false} />
-            </span>
-          ) : (
-            <img key={p.id} src={p.src} alt={p.title} draggable={false} aria-hidden={i !== index}
-              loading={i === index || Math.abs(i - index) < 2 ? 'eager' : 'lazy'} />
-          ))}
-        </div>
+          </div>
+        </div>}
+        {selected && !preview && !docked && <span className="picture-hint" aria-hidden><ZoomIn /></span>}
         {note && <span className="picture-note">{{ chosen: '本日自选', archive: '已记录', cached: '暂用缓存' }[note]}</span>}
         <figcaption>
           <button aria-label="上一张" disabled={slides.length < 2} onClick={() => actions.current?.advance(-1)}><ChevronLeft /></button>

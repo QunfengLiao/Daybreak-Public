@@ -99,7 +99,8 @@
 .postcard { container-type:inline-size; position:relative; background:#fffef8; color:#30433b; padding:clamp(8px,1vw,16px) clamp(8px,1vw,16px) 4px; width:min(77%,45vh,510px);
   transform:rotate(1.7deg); box-shadow:0 0 0 var(--hair) #4638211b,0 2px 5px #392e160a,0 8px 18px -10px #382c1740; user-select:none }
 .postcard::before { content:""; display:block; position:absolute; top:-8px; left:34%; width:31%; height:7.3%; transform:rotate(-4deg); background:#eed7a3ab; z-index:1; pointer-events:none; clip-path:polygon(0 0,100% 0,99% 35%,100% 65%,99% 100%,0 100%,1% 65%,0 40%,1% 20%) }
-.picture-strip { width:100%; aspect-ratio:1.20; display:flex; overflow:hidden; cursor:grab; touch-action:pan-y pinch-zoom; overscroll-behavior-x:contain }
+.picture-strip { width:100%; aspect-ratio:1.20; display:flex; overflow:hidden; cursor:zoom-in; touch-action:pan-y pinch-zoom; overscroll-behavior-x:contain }
+.postcard button.picture-strip:enabled:active { transform:none }
 .picture-strip:active { cursor:grabbing }
 .postcard[data-print-mode=personal] {
   --ratio:var(--photo-ratio,1);

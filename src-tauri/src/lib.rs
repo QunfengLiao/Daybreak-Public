@@ -60,6 +60,7 @@ pub fn run() {
             mini::focus_window,
             mini::mini_action,
             photography::fetch_postcard,
+            poster::save_postcard,
             poster::save_poster,
             commands::get_day,
             commands::cycle_privacy,

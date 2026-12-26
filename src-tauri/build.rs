@@ -7,6 +7,7 @@ fn main() {
         "get_day",
         "desktop_update",
         "fetch_postcard",
+        "save_postcard",
         "save_poster",
         "cycle_privacy",
         "backup_settings",

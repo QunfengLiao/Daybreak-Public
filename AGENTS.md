@@ -49,13 +49,13 @@ Daybreak 是一本可离线使用的每日手帐。桌面端用 React 和 TypeSc
 | [journal/](src/features/journal/) | `JournalPage.tsx` 编辑正文、照片和自动保存，`JournalIndex.tsx` 查找历史日记 | `src/platform/pages.ts`、`src/platform/notebook.ts`、`pages.rs` |
 | [life/](src/features/life/) | `LifePage.tsx` 和 `OccasionEditor.tsx` 管重要日子，`dates.ts`、`lunar.ts`、`holidays.ts` 管日期与调休，`CycleDialog.tsx` 管月信和隐藏名称后的个人记录 | `pages.rs`、`privacy.rs`。月历展示另看 `src/components/Calendar.tsx` |
 | [notebook/](src/features/notebook/) | `Notebook.tsx` 管设置、备份和更新，`WeekReview.tsx` 管周回顾，`YearReview.tsx` 保留待年底评估，当前不挂载。`BookCover.tsx` 管封面，`Places.tsx` 管常用入口，`DeviceBackup.tsx` 管本机备份 | `archive.rs` 处理年册与备份文件，`backup.rs` 管自动备份，`places.rs` 管常用路径 |
-| [postcards/](src/features/postcards/) | `gallery.ts` 管选图，`groups.ts` 和 `week.ts` 管分组及按周安排，`Album.tsx`、`Collection.tsx` 和 `GroupEditor.tsx` 管浏览与编辑，`cache.ts` 管缓存 | 日程页相框在 [plans/Postcard.tsx](src/features/plans/Postcard.tsx)，摄影来源见 `photography.json`，下载校验在 `photography.rs` |
+| [postcards/](src/features/postcards/) | `gallery.ts` 管选图，`groups.ts` 和 `week.ts` 管分组及按周安排，`Album.tsx`、`Collection.tsx` 和 `GroupEditor.tsx` 管浏览与编辑，`PictureViewer.tsx` 管大图预览，`cache.ts` 管缓存 | 日程页相框在 [plans/Postcard.tsx](src/features/plans/Postcard.tsx)，摄影来源见 `photography.json`，下载校验在 `photography.rs`，图片导出由 `save.ts` 和 `poster.rs` 处理 |
 | [share/](src/features/share/) | `Studio.tsx` 编辑日签，`paint.ts` 与 `lettering.ts` 绘制和排版，`export.ts` 导出 | `poster.rs` 校验并保存 PNG。测试默认隐私、分页、取消和同名文件 |
 | [skins/](src/features/skins/) | `SkinStudio.tsx` 编辑皮肤，`PhotoCrop.tsx` 裁切照片，`appearance.ts` 管外观设置 | `src/App.tsx` 应用主题，`pages.rs` 校验保存内容 |
 
 ### 跨目录修改
 
-桌面入口 [main.rs](src-tauri/src/main.rs) 调用 [lib.rs](src-tauri/src/lib.rs) 初始化应用、数据库和窗口。前端通过 [src/platform/](src/platform/) 调用 Tauri 命令，摄影下载和日签导出分别从 `src/features/postcards/cache.ts` 和 `src/features/share/export.ts` 调用。界面负责交互与错误提示，Rust 校验参数、检查权限并保存数据。错误只返回稳定的错误码，避免泄露路径、SQL 和私人内容。
+桌面入口 [main.rs](src-tauri/src/main.rs) 调用 [lib.rs](src-tauri/src/lib.rs) 初始化应用、数据库和窗口。前端通过 [src/platform/](src/platform/) 调用 Tauri 命令，摄影下载、图片保存和日签导出分别从 `src/features/postcards/cache.ts`、`src/features/postcards/save.ts` 和 `src/features/share/export.ts` 调用。界面负责交互与错误提示，Rust 校验参数、检查权限并保存数据。错误只返回稳定的错误码，避免泄露路径、SQL 和私人内容。
 
 - **排查保存问题**　计划从 `usePlanner.ts` 和 [src/platform/plans.ts](src/platform/plans.ts) 查起，再看 [commands.rs](src-tauri/src/commands.rs) 的命令、`plans.rs` 的业务规则和 `storage.rs` 的事务。日记、专注等分区的版本化读写走 [src/platform/pages.ts](src/platform/pages.ts) 与 [pages.rs](src-tauri/src/pages.rs)。写入失败或版本冲突时保留草稿，避免覆盖另一窗口的新内容。
 - **新增原生命令**　核对前端参数、Rust 实现、`lib.rs` 注册、[build.rs](src-tauri/build.rs) 命令清单和 [capabilities/](src-tauri/capabilities/) 窗口授权。通用读写留给 `main`，`quick-add` 只追加计划，`focus-mini` 只接收计时摘要、纸张、深浅模式和可选的取色数值，并发送控制动作。不要向小窗传照片或路径。

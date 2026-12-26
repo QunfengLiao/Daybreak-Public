@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { groupChecks } from './group-test.mjs'
+import { pictureChecks } from './picture-test.mjs'
 
 // Reproduce the Windmill Island regression without a network connection.
 // Store only synthetic test frames in a fresh WebView profile.
@@ -53,6 +54,12 @@ async function cachedPhotography({ runWindow, button }) {
     assert.equal(await expected.innerText(), photos[1].title)
     assert.equal((await state()).history[date], undefined)
     assert(await button(p, '下一张').isDisabled())
+    await p.locator('.picture-strip').click()
+    const viewer = p.getByRole('dialog', {name:'图片预览'})
+    await viewer.waitFor()
+    assert.equal(await button(viewer,'预览下一张').count(), 0)
+    await button(viewer,'关闭图片预览').click()
+    await viewer.waitFor({state:'hidden'})
     await cache(photos.slice().reverse())
     await p.reload()
     await expected.filter({hasText:photos[0].title}).waitFor()
@@ -83,6 +90,7 @@ export async function postcardChecks({ runWindow, button, screenshot }) {
     const active = p.locator('.picture-strip > [aria-hidden=false]')
     await active.evaluate(el => (el.querySelector('img') || el).decode())
     await screenshot(p, 'postcard-home')
+    await pictureChecks({p, button, screenshot})
     await button(p, '收藏明信片').click()
     await label.click()
     const album = p.getByRole('dialog', { name: '明信片册' })
@@ -167,6 +175,7 @@ export async function postcardChecks({ runWindow, button, screenshot }) {
         await p.locator('.print-name span').filter({hasText:photo}).waitFor()
         await active.evaluate(el => el.decode())
         await screenshot(p, 'postcard-offline')
+        await pictureChecks({p, button, screenshot, live:true})
       } finally { await p.context().setOffline(false) }
     }
   })

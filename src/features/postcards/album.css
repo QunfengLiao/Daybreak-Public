@@ -34,7 +34,6 @@
 .postcard-weeks button:first-child:not(:only-child) small { color:var(--clay) }
 .postcard-weeks span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .postcard-weeks svg { width:15px; height:15px; flex:none; color:var(--muted) }
-.picture-strip[aria-disabled=true] { cursor:default }
 .picture-note {
   pointer-events:none; position:absolute; left:calc(6% + 2px); bottom:calc(54px + 2%);
   padding:4px 8px; color:#fffdf6; background:#162c29bb; border-radius:4px;
@@ -94,7 +93,8 @@
 .album-overview { min-width:0; padding-block:5px var(--margin); overflow:auto; overscroll-behavior:contain; scrollbar-width:thin }
 .album-browser { display:flex; flex-direction:column; padding-left:var(--margin); min-height:0; min-width:0; border-left:var(--hair) solid var(--line) }
 .album-intro { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:center; margin-bottom:16px }
-.album-intro>img { aspect-ratio:1.2; object-fit:cover; width:100%; max-height:30dvh; border-radius:6px }
+.album-picture { display:block; min-width:0; cursor:zoom-in }
+.album-picture img { aspect-ratio:1.2; object-fit:cover; width:100%; max-height:30dvh; border-radius:6px }
 .restore-print { display:flex; align-items:center; gap:6px; min-height:32px; color:var(--accent); font-size:13px }
 .restore-print svg { width:14px; height:14px }
 .week-links { display:grid; grid-template-columns:minmax(0,1fr); gap:4px; border-top:var(--hair) solid var(--line); padding-top:12px }
@@ -202,7 +202,7 @@
   .album-browser { flex:1; border:0; padding-left:0 }
   .print-album .insert-heading { margin-bottom:6px }
   .album-intro { grid-template-columns:32% minmax(0,1fr); gap:14px; margin-bottom:7px }
-  .album-intro>img { max-height:17dvh }
+  .album-picture img { max-height:17dvh }
   .week-links { grid-template-columns:repeat(2,minmax(0,1fr)); padding-top:5px; gap:5px }
   .week-links button { padding:4px 5px; gap:6px }
   .week-links button>img,.week-links button>svg:first-child { width:35px }
@@ -243,7 +243,7 @@
   .album-letter { position:relative }
   .print-album .album-letter>p,.album-letter>small { display:none }
   .restore-print { min-height:28px; font-size:12px }
-  .album-intro>img { max-height:76px }
+  .album-picture img { max-height:76px }
   .week-links { margin-top:7px }
   .week-links strong { line-height:1.35 }
   .album-spread { gap:1px }
@@ -262,7 +262,7 @@
   .print-album .insert-heading { margin-bottom:5px }
   .print-album .album-overview { padding-block:4px 9px }
   .album-intro { gap:9px; margin-bottom:8px }
-  .album-intro>img { max-height:clamp(102px,calc(100dvh - 406px),182px) }
+  .album-picture img { max-height:clamp(102px,calc(100dvh - 406px),182px) }
   .album-letter h3 { font-size:20px; margin:1px 0 3px }
   .album-letter p { font-size:13px; line-height:1.45 }
   .print-tools { margin-top:1px }

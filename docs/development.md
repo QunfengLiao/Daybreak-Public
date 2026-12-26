@@ -26,7 +26,8 @@ pnpm run desktop:trial
 | `pnpm run release:windows` | 使用本机更新密钥构建 Windows 安装包并校验签名，保存在 `artifacts/releases/v<版本>/`。不上传、不安装。后续 GitHub 发版见[操作说明](updates.md) |
 | `pnpm run test:ui` | 在 Windows 上构建隐藏的独立测试应用，走真实 WebView2、Tauri 与 SQLite 路径，重启并核验，截图放入 `test-results/react/` |
 | `pnpm run test:ui:release` | 使用独立的临时标识和发布构建，在隐藏窗口复测核心操作与重启 |
-| `node scripts/ui-test.mjs --postcards-only --live-photos` | 可选的实网测试。先模拟无缓存断网，再恢复连接并检查七天照片和离线重开 |
+| `node scripts/ui-test.mjs --postcards-only` | 用独立测试库检查零缓存、单张、循环、分组、放大和触摸手势。模拟保存框返回值，逐像素核对 PNG，得到 `test-results/postcard-export.png`。在 `src-tauri` 下用 `cargo test --lib poster::tests::round_trip_rendered_postcard -- --ignored --exact` 验证同一张图的解码与实际写入。 |
+| `node scripts/ui-test.mjs --postcards-only --live-photos` | 可选的实网测试。恢复连接后检查七天照片、离线重开及缓存摄影大图的导出。在 `src-tauri` 下用 `cargo test --lib poster::tests::round_trip_rendered_photo -- --ignored --exact` 验证摄影样图的解码与写入。 |
 | `node scripts/ui-test.mjs --posters-only` | 以虚构记录检查预览、隐私与分页。样图在 `test-results/posters/` |
 | `pnpm run build:windows:trial` | 生成 `artifacts/windows-x64/Daybreak-<版本>-trial`，核对体验版标识和六档 Windows 图标 |
 | `pnpm run update:windows` | 构建并校验常用版，更新 `artifacts/windows-x64/Daybreak` 及桌面快捷方式。程序有变化时，保留带版本和时间的旧目录。不会启动应用或更改手帐数据。 |

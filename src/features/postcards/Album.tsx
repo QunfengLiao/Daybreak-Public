@@ -4,7 +4,8 @@ import { toast } from 'sonner'
 import { Button } from '../../../controls/src/components/ui/fields'
 import { PaperPage } from '../../../controls/src/components/ui/layers'
 import { usePostcards } from './Postcards'
-import { dailyPhoto, type Gallery, type Print } from './gallery'
+import { dailyPhoto, reel, type Gallery, type Print } from './gallery'
+import PictureViewer from './PictureViewer'
 import { legacyChoice } from './cache'
 import { AddPhotos, Thumb } from './PrintTiles'
 import { Collection, WeekLinks } from './Collection'
@@ -102,6 +103,7 @@ function Pages({ day, print, weeks, start, close }: Props & { start: string; clo
   const liked = !!print && !!state.favorites[print.id]
   const pinned = !!print && ((state.mode === 'fixed' && state.fixed === print.id) || (state.mode === 'auto' && skin?.id === print.id))
   const manual = !!(state.choices[day] ?? legacyChoice(day))
+  const slides = reel(shelf, day, print)
   function choose(p: Print) { shelf.remember(day, p.id, true) }
 
   function annual() {
@@ -139,7 +141,11 @@ function Pages({ day, print, weeks, start, close }: Props & { start: string; clo
   return <div className="album-spread">
     <aside className="album-overview">
       {print ? <div className="album-intro">
-        <img src={print.src} alt={print.title} />
+        <PictureViewer day={day} slides={slides} index={slides.findIndex(p => p.id === print.id)}>
+          <button className="album-picture" type="button" aria-label={'查看大图 · ' + print.title} title="点击查看大图">
+            <img src={print.src} alt={print.title} />
+          </button>
+        </PictureViewer>
         <div className="album-letter">
           <small>{day.slice(5).replace('-', ' / ')}　{print.chapter}</small>
           <h3>{print.title}</h3>

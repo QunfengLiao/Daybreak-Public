@@ -1,19 +1,39 @@
 use crate::plans::{check_day, PlanError, Result};
 use tauri::ipc::{InvokeBody, Request};
 
-const MAX: usize = 12 * 1024 * 1024;
+#[derive(Clone, Copy)]
+enum ImageKind {
+    Poster,
+    Postcard,
+}
+
+impl ImageKind {
+    fn limit(self) -> usize {
+        match self {
+            Self::Poster => 12 * 1024 * 1024,
+            // The largest photo kept by the notebook is 2200 × 2200 RGBA.
+            Self::Postcard => 20 * 1024 * 1024,
+        }
+    }
+}
 
 #[cfg(any(target_os = "windows", target_os = "macos", test))]
-fn validate_png(bytes: &[u8]) -> Result<()> {
-    if bytes.len() > MAX || !bytes.ends_with(b"\x00\x00\x00\x00IEND\xaeB\x60\x82") {
+fn validate_png(bytes: &[u8], kind: ImageKind) -> Result<()> {
+    let limit = kind.limit();
+    if bytes.len() > limit || !bytes.ends_with(b"\x00\x00\x00\x00IEND\xaeB\x60\x82") {
         return Err(PlanError::InvalidPage);
     }
     let decoder =
-        png::Decoder::new_with_limits(std::io::Cursor::new(bytes), png::Limits { bytes: MAX });
+        png::Decoder::new_with_limits(std::io::Cursor::new(bytes), png::Limits { bytes: limit });
     let mut reader = decoder.read_info().map_err(|_| PlanError::InvalidPage)?;
     let info = reader.info();
-    if info.width != 1080
-        || !matches!(info.height, 1080 | 1440 | 1920)
+    let valid_size = match kind {
+        ImageKind::Poster => info.width == 1080 && matches!(info.height, 1080 | 1440 | 1920),
+        ImageKind::Postcard => {
+            (1..=2200).contains(&info.width) && (1..=2200).contains(&info.height)
+        }
+    };
+    if !valid_size
         || info.bit_depth != png::BitDepth::Eight
         || !matches!(info.color_type, png::ColorType::Rgba | png::ColorType::Rgb)
         || info.animation_control.is_some()
@@ -22,7 +42,7 @@ fn validate_png(bytes: &[u8]) -> Result<()> {
     }
     let len = reader
         .output_buffer_size()
-        .filter(|n| *n <= MAX)
+        .filter(|n| *n <= limit)
         .ok_or(PlanError::InvalidPage)?;
     reader
         .next_frame(&mut vec![0; len])
@@ -63,6 +83,18 @@ fn write_new(path: &std::path::Path, bytes: &[u8]) -> Result<()> {
 const MAX_SET: usize = 64 * 1024 * 1024;
 
 #[cfg(any(target_os = "windows", target_os = "macos", test))]
+fn save_chosen(path: Option<std::path::PathBuf>, bytes: &[u8]) -> Result<bool> {
+    let Some(mut path) = path else {
+        return Ok(false);
+    };
+    if path.extension().is_none() {
+        path.set_extension("png");
+    }
+    write_new(&path, bytes)?;
+    Ok(true)
+}
+
+#[cfg(any(target_os = "windows", target_os = "macos", test))]
 fn frames(mut data: &[u8], count: usize) -> Result<Vec<&[u8]>> {
     if !(2..=20).contains(&count) || data.len() > MAX_SET {
         return Err(PlanError::InvalidPage);
@@ -74,7 +106,7 @@ fn frames(mut data: &[u8], count: usize) -> Result<Vec<&[u8]>> {
             .ok_or(PlanError::InvalidPage)?;
         let len = u32::from_le_bytes(*size) as usize;
         let (page, remainder) = rest.split_at_checked(len).ok_or(PlanError::InvalidPage)?;
-        validate_png(page)?;
+        validate_png(page, ImageKind::Poster)?;
         pages.push(page);
         data = remainder;
     }
@@ -116,29 +148,54 @@ fn write_set(parent: &std::path::Path, name: &str, pages: &[&[u8]]) -> Result<()
 
 #[tauri::command]
 pub async fn save_poster(request: Request<'_>) -> Result<bool> {
+    save_image(request, ImageKind::Poster).await
+}
+
+#[tauri::command]
+pub async fn save_postcard(request: Request<'_>) -> Result<bool> {
+    save_image(request, ImageKind::Postcard).await
+}
+
+async fn save_image(request: Request<'_>, kind: ImageKind) -> Result<bool> {
     let day = request
         .headers()
         .get("x-daybreak-date")
         .and_then(|v| v.to_str().ok())
         .ok_or(PlanError::InvalidDay)?;
     check_day(day)?;
-    let count = request
-        .headers()
-        .get("x-daybreak-pages")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|s| s.parse::<usize>().ok())
-        .filter(|c| (1..=20).contains(c))
-        .ok_or(PlanError::InvalidPage)?;
+    let count = match kind {
+        ImageKind::Postcard => 1,
+        ImageKind::Poster => request
+            .headers()
+            .get("x-daybreak-pages")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|s| s.parse::<usize>().ok())
+            .filter(|c| (1..=20).contains(c))
+            .ok_or(PlanError::InvalidPage)?,
+    };
+    let limit = if count > 1 { MAX_SET } else { kind.limit() };
     let bytes = match request.body() {
-        InvokeBody::Raw(bytes) if bytes.len() <= MAX_SET && (count > 1 || bytes.len() <= MAX) => {
-            bytes.clone()
-        }
+        InvokeBody::Raw(bytes) if bytes.len() <= limit => bytes.clone(),
         _ => return Err(PlanError::InvalidPage),
     };
     #[cfg(any(target_os = "windows", target_os = "macos"))]
     {
         // No path is accepted from the webview. Cancellation is not an error.
-        let name = format!("Daybreak-{day}");
+        let (title, name) = match kind {
+            ImageKind::Poster => ("保存日签", format!("Daybreak-{day}")),
+            ImageKind::Postcard => {
+                // Match the position shown in the viewer so saving several
+                // pictures from the same day doesn't suggest the same name.
+                let number = request
+                    .headers()
+                    .get("x-daybreak-picture")
+                    .and_then(|v| v.to_str().ok())
+                    .and_then(|s| s.parse::<u16>().ok())
+                    .filter(|n| *n > 0)
+                    .ok_or(PlanError::InvalidPage)?;
+                ("保存图片", format!("Daybreak-明信片-{day}-{number:02}"))
+            }
+        };
         tauri::async_runtime::spawn_blocking(move || {
             if count > 1 {
                 let pages = frames(&bytes, count)?;
@@ -151,20 +208,13 @@ pub async fn save_poster(request: Request<'_>) -> Result<bool> {
                 write_set(&dir, &name, &pages)?;
                 return Ok(true);
             }
-            validate_png(&bytes)?;
-            let Some(mut path) = rfd::FileDialog::new()
-                .set_title("保存日签")
+            validate_png(&bytes, kind)?;
+            let path = rfd::FileDialog::new()
+                .set_title(title)
                 .add_filter("PNG 图片", &["png"])
                 .set_file_name(format!("{name}.png"))
-                .save_file()
-            else {
-                return Ok(false);
-            };
-            if path.extension().is_none() {
-                path.set_extension("png");
-            }
-            write_new(&path, &bytes)?;
-            Ok(true)
+                .save_file();
+            save_chosen(path, &bytes)
         })
         .await
         .map_err(|_| PlanError::Unavailable)?
@@ -196,10 +246,10 @@ mod tests {
     #[test]
     fn rejects_arbitrary_data_and_does_not_replace_files() {
         let bytes = png(1080, 1440);
-        validate_png(&bytes).unwrap();
-        assert!(validate_png(&bytes[8..]).is_err());
-        assert!(validate_png(&bytes[..bytes.len() - 10]).is_err());
-        assert!(validate_png(&png(10, 10)).is_err());
+        validate_png(&bytes, ImageKind::Poster).unwrap();
+        assert!(validate_png(&bytes[8..], ImageKind::Poster).is_err());
+        assert!(validate_png(&bytes[..bytes.len() - 10], ImageKind::Poster).is_err());
+        assert!(validate_png(&png(10, 10), ImageKind::Poster).is_err());
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("a.png");
         write_new(&path, &bytes).unwrap();
@@ -209,6 +259,34 @@ mod tests {
             write_new(&path.with_extension("txt"), &bytes),
             Err(PlanError::InvalidPage)
         );
+    }
+
+    #[test]
+    fn accepts_uncropped_postcards_without_relaxing_poster_limits() {
+        let bytes = png(1024, 683);
+        validate_png(&bytes, ImageKind::Postcard).unwrap();
+        validate_png(&png(760, 2200), ImageKind::Postcard).unwrap();
+        assert!(validate_png(&bytes, ImageKind::Poster).is_err());
+        assert!(validate_png(&png(2201, 1), ImageKind::Postcard).is_err());
+        assert!(validate_png(&png(1, 2201), ImageKind::Postcard).is_err());
+        assert!(validate_png(&bytes[..bytes.len() - 1], ImageKind::Postcard).is_err());
+        let mut damaged = bytes.clone();
+        let middle = damaged.len() / 2;
+        damaged[middle] ^= 1;
+        assert!(validate_png(&damaged, ImageKind::Postcard).is_err());
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("明信片.png");
+        assert_eq!(save_chosen(None, &bytes), Ok(false));
+        assert!(dir.path().read_dir().unwrap().next().is_none());
+        assert_eq!(
+            save_chosen(Some(dir.path().join("明信片")), &bytes),
+            Ok(true)
+        );
+        assert_eq!(
+            save_chosen(Some(path.clone()), &damaged),
+            Err(PlanError::Stale)
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
     }
 
     #[test]
@@ -245,7 +323,7 @@ mod tests {
         {
             if file.path().extension().is_some_and(|ext| ext == "png") {
                 let data = std::fs::read(file.path()).unwrap();
-                validate_png(&data).unwrap();
+                validate_png(&data, ImageKind::Poster).unwrap();
                 let out = dir.path().join(file.file_name());
                 write_new(&out, &data).unwrap();
                 assert_eq!(std::fs::read(out).unwrap(), data);
@@ -253,5 +331,26 @@ mod tests {
             }
         }
         assert!(count >= 5);
+    }
+
+    fn check_postcard_export(input: &str) {
+        let bytes = std::fs::read(input).unwrap();
+        validate_png(&bytes, ImageKind::Postcard).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("daybreak.png");
+        assert_eq!(save_chosen(Some(file.clone()), &bytes), Ok(true));
+        assert_eq!(std::fs::read(file).unwrap(), bytes);
+    }
+
+    #[test]
+    #[ignore = "requires a real export from --postcards-only"]
+    fn round_trip_rendered_postcard() {
+        check_postcard_export("../test-results/postcard-export.png");
+    }
+
+    #[test]
+    #[ignore = "requires a photo export from --postcards-only --live-photos"]
+    fn round_trip_rendered_photo() {
+        check_postcard_export("../test-results/photo-export.png");
     }
 }

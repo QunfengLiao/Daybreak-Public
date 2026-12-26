@@ -1,0 +1,118 @@
+.picture-hint {
+  position:absolute; right:calc(4% + 6px); bottom:62px; display:grid; place-items:center;
+  width:32px; height:32px; border-radius:50%; color:white; background:#10211fa6;
+  pointer-events:none; opacity:0; transition:opacity 140ms ease
+}
+.picture-hint svg { width:17px; height:17px }
+.picture-strip:focus-visible+.picture-hint { opacity:1 }
+@media (hover:hover) and (pointer:fine) {
+  .picture-strip:hover:not(:active)+.picture-hint { opacity:1 }
+}
+@media (pointer:coarse) { .picture-hint { opacity:.86 } }
+@container(max-width:165px) { .picture-hint { display:none } }
+.viewer-shade,.picture-viewer {
+  position:fixed; inset:0; z-index:45;
+  animation:viewer-in 170ms var(--out)
+}
+.viewer-shade { background:#141817 }
+.picture-viewer {
+  --viewer-side:clamp(56px,6.8vw,104px);
+  --viewer-top:max(env(safe-area-inset-top),8px);
+  z-index:46; color:#f6f5ee; outline:none;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; overflow:hidden;
+  padding-block:var(--viewer-top) max(12px,env(safe-area-inset-bottom));
+  font:460 14px/1.5 var(--font-sans); user-select:none
+}
+.viewer-shade[data-state=closed],.picture-viewer[data-state=closed] { animation:viewer-in 115ms ease-out reverse }
+.viewer-bar,.viewer-foot,.viewer-stage { display:flex; align-items:center }
+.viewer-bar { padding:0 clamp(10px,2.4vw,38px) 8px; gap:6px }
+.viewer-order {
+  display:flex; align-items:center; gap:10px; color:#b5bcb9;
+  font:480 14px/1 var(--font-sans); font-variant-numeric:tabular-nums;
+  letter-spacing:.05em; margin-right:auto; padding-left:12px
+}
+.viewer-order b { font-weight:590; color:#fff }
+.viewer-order i { width:22px; height:1px; background:#ffffff54 }
+.picture-viewer button:not(.viewer-lens) {
+  display:inline-flex; align-items:center; justify-content:center;
+  height:44px; min-width:44px; border-radius:50%; color:#e2e9e6
+}
+.picture-viewer button:focus-visible:not(.key) { outline:2px solid #cce8dc; outline-offset:-3px }
+.picture-viewer svg { width:20px; height:20px; stroke-width:1.65 }
+.picture-viewer :disabled { opacity:.45 }
+.viewer-stage { justify-content:center; min-height:0; padding-inline:var(--viewer-side) }
+.viewer-stage .viewer-before,.viewer-stage .viewer-after { position:absolute }
+.viewer-stage .viewer-before { left:calc(var(--viewer-side) / 2 - 22px) }
+.viewer-stage .viewer-after { right:calc(var(--viewer-side) / 2 - 22px) }
+.viewer-stage :is(.viewer-before,.viewer-after) svg { width:26px; height:26px }
+.viewer-viewport {
+  container-type:size; display:flex; align-items:center; justify-content:center; position:relative;
+  width:100%; height:100%; overflow:hidden; border-radius:3px
+}
+.picture-viewer .viewer-lens {
+  display:block; padding:0; max-height:100%; cursor:zoom-in; touch-action:none; border-radius:3px;
+  outline-offset:2px
+}
+.viewer-lens img {
+  display:block; pointer-events:none; width:100%; max-height:100cqh;
+  border-radius:3px; object-fit:contain; animation:viewer-image 180ms var(--out);
+  transition:transform 220ms cubic-bezier(.22,.7,.22,1)
+}
+.picture-viewer .viewer-lens:enabled:active { transform:none }
+.viewer-lens[data-zoomed] { cursor:zoom-out }
+.viewer-lens[data-zoomed]::after { content:""; position:absolute; inset:0 }
+.viewer-lens[data-zoomed] img { transform:translate3d(var(--pan-x,0px),var(--pan-y,0px),0) scale(2) }
+.viewer-lens[data-panning] { cursor:grabbing }
+.viewer-lens[data-panning] img { transition:none }
+.viewer-foot {
+  padding:clamp(12px,2.3vh,26px) var(--viewer-side) 4px;
+  gap:16px; justify-content:space-between; min-width:0
+}
+.viewer-caption { min-width:0 }
+.viewer-caption strong,.viewer-caption span {
+  display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis
+}
+.viewer-caption strong { font:550 clamp(18px,2.3vw,23px)/1.45 var(--font-serif); letter-spacing:.04em }
+.viewer-caption span { font-size:13px; color:#b5c0bb; margin-top:4px }
+.viewer-caption small { font:inherit; margin-left:18px; color:#9ca7a3; font-variant-numeric:tabular-nums }
+.picture-viewer .viewer-foot .viewer-save {
+  flex:none; gap:8px; border-radius:9px; background:#f3f4ec;
+  color:#192c26; font-size:14px; font-weight:560; padding-inline:18px; min-width:122px
+}
+.picture-viewer .viewer-foot .viewer-save:focus-visible { outline:2px solid #c4e5dd; outline-offset:3px }
+.viewer-save svg { width:17px; height:17px }
+.viewer-error {
+  position:absolute; bottom:116px; left:50%; translate:-50% 0; max-width:90%; width:max-content;
+  padding:9px 15px; border-radius:8px; background:#f7ece3; color:#7e3022; font-size:14px
+}
+@media(hover:hover) and (pointer:fine) {
+  .picture-viewer button:not(.viewer-lens,.viewer-save):enabled:hover { background:#ffffff17 }
+  .picture-viewer .viewer-foot .viewer-save:enabled:hover { background:#fff }
+}
+@media(max-width:640px) {
+  .picture-viewer { --viewer-side:12px }
+  .viewer-bar { gap:2px; padding-inline:8px }
+  .viewer-bar .viewer-order { padding-left:46px; width:126px; gap:7px; justify-content:center }
+  .viewer-order i { width:13px }
+  .viewer-stage .viewer-before,.viewer-stage .viewer-after { top:var(--viewer-top) }
+  .viewer-stage .viewer-before { left:8px }
+  .viewer-stage .viewer-after { left:134px; right:auto }
+  .viewer-stage :is(.viewer-before,.viewer-after) svg { width:21px; height:21px }
+  .viewer-foot { gap:10px; padding-inline:16px }
+  .viewer-caption span { font-size:12px }
+  .viewer-caption small { display:none }
+  .picture-viewer .viewer-foot .viewer-save { min-width:108px; padding-inline:12px }
+  .viewer-error { bottom:94px }
+}
+@media(max-height:550px) {
+  .picture-viewer { --viewer-top:max(2px,env(safe-area-inset-top)); padding-bottom:max(4px,env(safe-area-inset-bottom)) }
+  .viewer-bar { padding-bottom:2px }
+  .viewer-foot { padding-block:6px }
+  .viewer-caption strong { font-size:17px }
+  .viewer-caption span { margin-top:2px }
+}
+@keyframes viewer-in { from { opacity:0 } to { opacity:1 } }
+@keyframes viewer-image { from { opacity:.2; transform:scale(.985) } to { opacity:1; transform:scale(1) } }
+@media(prefers-reduced-motion:reduce) {
+  .viewer-shade,.picture-viewer,.viewer-lens img { animation:none!important; transition:none!important }
+}
