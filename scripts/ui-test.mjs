@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
 import { once } from 'node:events'
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, realpath, rm, rmdir, unlink } from 'node:fs/promises'
+import { mkdir, readFile, realpath, rm, rmdir, stat, unlink } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
@@ -39,7 +39,12 @@ const config = {
   identifier: 'app.daybreak.qa' + randomUUID().replaceAll('-', ''),
   mainBinaryName: release ? 'daybreak-release-test' : soundsOnly ? 'daybreak-sound-test'
     : dailyOnly ? 'daybreak-daily-test' : 'daybreak-ui-test',
-  app: { windows: [{ ...trial.app.windows[0], title: 'Daybreak UI Test', visible: false }] },
+  app: { windows: [{
+    ...trial.app.windows[0], title: 'Daybreak UI Test', visible: false,
+    // The runner can ignore WEBVIEW2_* environment overrides. Pass the flags
+    // to this disposable window through Tauri, just like the NSIS fixture.
+    additionalBrowserArgs: '--remote-debugging-port=0 --remote-debugging-address=127.0.0.1 --disable-background-timer-throttling --disable-renderer-backgrounding --mute-audio',
+  }] },
 }
 execFileSync(process.execPath, [
   resolve('node_modules/@tauri-apps/cli/tauri.js'), 'build', ...(release ? [] : ['--debug']), '--no-bundle',
@@ -60,12 +65,9 @@ assert(/^app\.daybreak\.qa[0-9a-f]{32}$/.test(config.identifier))
 const profile = join(localData, config.identifier)
 async function runWindow(run) {
   await mkdir(profile)
-  const env = { ...process.env }
-  delete env.WEBVIEW2_USER_DATA_FOLDER
-  env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=0 --remote-debugging-address=127.0.0.1 --disable-background-networking --disable-background-timer-throttling --disable-renderer-backgrounding --mute-audio'
-  const child = spawn(exe, [], {
-    windowsHide: true, stdio: 'inherit', env,
-  })
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+    !/^WEBVIEW2_(USER_DATA_FOLDER|ADDITIONAL_BROWSER_ARGUMENTS)$/i.test(key)))
+  const child = spawn(exe, [], { windowsHide: true, stdio: 'ignore', env })
   let browser
   try {
     let port
@@ -79,7 +81,10 @@ async function runWindow(run) {
       if (port) break
       await delay(150)
     }
-    assert(port, 'No isolated test WebView found')
+    if (!port) {
+      const initialized = await stat(join(profile, 'EBWebView')).then(s => s.isDirectory(), () => false)
+      assert.fail(initialized ? 'Test WebView started without a DevTools port' : 'Test host did not initialize its WebView profile')
+    }
     browser = await chromium.connectOverCDP('http://127.0.0.1:' + port, {timeout: 8000})
     const context = browser.contexts()[0]
     const page = context.pages()[0] ?? await context.waitForEvent('page', {timeout: 6000})

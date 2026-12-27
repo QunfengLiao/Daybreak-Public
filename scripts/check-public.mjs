@@ -8,6 +8,9 @@ import { notices } from './notices.mjs'
 const text = path => readFileSync(path, 'utf8').replaceAll('\r', '')
 const json = path => JSON.parse(text(path))
 const manifest = json('package.json')
+const windows = json('src-tauri/tauri.conf.json').app.windows
+assert(windows.every(w => !w.additionalBrowserArgs && !w['additional-browser-args']),
+  'Browser overrides belong only in disposable test configurations')
 assert.equal(manifest.license, 'MPL-2.0')
 assert.match(text('LICENSE'), /^Mozilla Public License Version 2\.0\n/)
 assert.match(text('LICENSE'), /Exhibit B - "Incompatible With Secondary Licenses" Notice/)

@@ -19,6 +19,30 @@ mod updates;
 
 use tauri::Manager;
 
+// WebView2 windows sharing a profile need matching browser options. In a
+// normal build there are no overrides. Only the isolated UI test supplies them.
+#[cfg(desktop)]
+fn notebook_popup<'a>(
+    parent: &'a tauri::WebviewWindow,
+    label: &str,
+    page: &str,
+) -> tauri::WebviewWindowBuilder<'a, tauri::Wry, tauri::AppHandle> {
+    let app = parent.app_handle();
+    let popup = tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App(page.into()));
+    #[cfg(windows)]
+    if let Some(args) = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|window| window.label == parent.label())
+        .and_then(|window| window.additional_browser_args.as_deref())
+    {
+        return popup.additional_browser_args(args);
+    }
+    popup
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()

@@ -52,24 +52,19 @@ pub async fn open_capture(window: WebviewWindow) -> Result<()> {
     }
     #[cfg(desktop)]
     {
-        use tauri::{WebviewUrl, WebviewWindowBuilder};
         let popup = match window.get_webview_window(CAPTURE) {
             Some(existing) => existing,
-            None => WebviewWindowBuilder::new(
-                window.app_handle(),
-                CAPTURE,
-                WebviewUrl::App("index.html?quick".into()),
-            )
-            .title("Daybreak · 快速记录")
-            .inner_size(452.0, 294.0)
-            .resizable(false)
-            .center()
-            .always_on_top(true)
-            .decorations(false)
-            .skip_taskbar(true)
-            .visible(false)
-            .build()
-            .map_err(|_| PlanError::Unavailable)?,
+            None => crate::notebook_popup(&window, CAPTURE, "index.html?quick")
+                .title("Daybreak · 快速记录")
+                .inner_size(452.0, 294.0)
+                .resizable(false)
+                .center()
+                .always_on_top(true)
+                .decorations(false)
+                .skip_taskbar(true)
+                .visible(false)
+                .build()
+                .map_err(|_| PlanError::Unavailable)?,
         };
         if window.is_visible().unwrap_or(false) {
             popup.show().map_err(|_| PlanError::Unavailable)?;

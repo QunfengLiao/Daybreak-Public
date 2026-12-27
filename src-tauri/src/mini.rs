@@ -97,22 +97,18 @@ pub async fn focus_window(
     }
     #[cfg(desktop)]
     {
-        use tauri::{PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
-        let popup = WebviewWindowBuilder::new(
-            window.app_handle(),
-            MINI,
-            WebviewUrl::App("index.html?mini".into()),
-        )
-        .title("Daybreak · 专注")
-        .inner_size(328.0, 114.0)
-        .decorations(false)
-        .resizable(false)
-        .always_on_top(true)
-        .skip_taskbar(true)
-        .focused(false)
-        .visible(false)
-        .build()
-        .map_err(|_| PlanError::Unavailable)?;
+        use tauri::PhysicalPosition;
+        let popup = crate::notebook_popup(&window, MINI, "index.html?mini")
+            .title("Daybreak · 专注")
+            .inner_size(328.0, 114.0)
+            .decorations(false)
+            .resizable(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .focused(false)
+            .visible(false)
+            .build()
+            .map_err(|_| PlanError::Unavailable)?;
         if let Ok(Some(monitor)) = window.current_monitor() {
             let work = monitor.work_area();
             let scale = monitor.scale_factor();
