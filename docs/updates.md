@@ -35,26 +35,32 @@
 - pnpm 复用依赖存储，Rust 按平台、工具链和用途区分依赖缓存。只在默认分支写入 Rust 缓存。每次重新编译应用、打包、启动实测。发布文件与签名不从依赖缓存取用。
 - 本机签名模式下，两端可与主分支检查同时启动。上传前只复用同仓库、同一 `main` 推送提交、同平台已成功的 `pnpm run check` 步骤。结果缺失、跳过或查询失败时，在打包机运行该检查。Windows 升级测试和两端的安装启动验证始终执行。发布前另行确认该提交的桌面回归通过。
 
-### 在本机签名和发布
+### 分别打包、统一收包
 
-确认运行记录、仓库、分支、提交号和两个平台的检查结果。选择这一次运行下的 `release-windows-x86_64`、`release-darwin-aarch64`，从各平台的 **Record package digests for the maintainer** 步骤独立取得三个 SHA-256 值。不要签署来源不明的文件。下面的 PowerShell 示例在仓库根目录运行，使用干净的版本目录，已有文件时先核对。
+日常发版推荐在仓库根目录用已登录的 GitHub CLI 操作。先核对目标版本与完整提交号。预演只打印命令，不访问 GitHub，也不检查远端版本是否已占用。
 
-```powershell
-$tag = node scripts/release.mjs validate
-$path = "artifacts/releases/$tag"
-$run = Read-Host '已核对的 Release Daybreak 运行编号'
-$sha = gh run view $run --json headSha --jq .headSha
-if ($sha -ne (git rev-parse HEAD) -or (Test-Path -LiteralPath $path)) { throw 'Check the commit and output folder.' }
-foreach ($name in 'release-windows-x86_64', 'release-darwin-aarch64') {
-  gh run download $run --name $name --dir $path
-  if ($LASTEXITCODE) { throw "Download failed for $name" }
-}
-powershell.exe -NoProfile -NonInteractive -File scripts/sign-staged.ps1 -WindowsSha256 $exeHash -MacUpdateSha256 $tarHash -MacDmgSha256 $dmgHash
+```sh
+pnpm run release:stage --dry-run
+pnpm run release:stage
 ```
 
-把三个校验值分别赋给 `$exeHash`、`$tarHash`、`$dmgHash` 再运行签名脚本。脚本只接受指定的三个文件，在本机签署两个更新载荷并用应用公钥复核版本及签名。清单只包含 `windows-x86_64` 和 `darwin-aarch64`。Apple 芯片 Mac 更新包后缀为 `_aarch64.app.tar.gz`。DMG 用于首次安装。
+第二条会检查版本标签是否已存在，对照远端 `main` 和干净的本机 `HEAD`，同时请求两个独立的待签名任务。保留两条运行链接末尾的编号。网络超时时先看 Actions，避免重复触发。若 Windows 失败，Mac 还在排队，也可直接重跑那次 Windows 任务，或只运行 `pnpm run release:stage windows-x86_64`。Mac 对应 `pnpm run release:stage darwin-aarch64`。若期间换过提交，两个平台都要从同一新提交构建。
 
-核对 `SHA256SUMS`、`latest.json`、两个安装包、一个 Mac 更新包和两份签名。以已验证的完整提交号为目标创建 Release 草稿，核对全部附件和说明后再发布。不要把密钥、密码、日志或测试数据附到版本里。发布后匿名访问安装包和更新清单，并复核下载文件的 SHA-256。
+两个任务成功后按 Windows、Mac 的顺序传入运行编号。如果在网页选过 `both`，相同编号传两次。
+
+```powershell
+$win = Read-Host 'Windows 运行编号'
+$mac = Read-Host 'Apple 芯片 Mac 运行编号'
+pnpm run release:collect $win $mac
+```
+
+收包脚本核对仓库、工作流、分支、提交、待签名步骤及运行结果。从两个任务的 **Record package digests for the maintainer** 日志独立取得摘要，核对 `release-windows-x86_64`、`release-darwin-aarch64` 的文件名和 SHA-256。三份原文件全部通过才写入 `artifacts/releases/v<版本>/`，拒绝覆盖已有目录。若因网络问题下载失败，可重试收包，附件保留三天。收包时按平台报告启动等待、任务执行和主要步骤耗时。任务执行包含各步骤，重跑导致时间戳冲突时省略对应项。文件或摘要异常时先查明原因，不要直接签名。
+
+### 在本机签名和发布
+
+核对桌面检查、两个打包任务和收包脚本打印的三项摘要。确认后在保存签名密钥的本机执行输出的 `scripts/sign-staged.ps1` 命令。打包和收包均不会签名、创建标签或公开版本。签名脚本会再次核对指定的三个文件，在本机签署两个更新载荷并用应用公钥复核版本及签名。清单只包含 `windows-x86_64` 和 `darwin-aarch64`。Apple 芯片 Mac 更新包后缀为 `_aarch64.app.tar.gz`。DMG 用于首次安装。
+
+核对 `SHA256SUMS`、`latest.json`、两个安装包、一个 Mac 更新包和两份签名。以已验证的完整提交号为目标创建 Release 草稿，核对全部附件和说明后再发布。不要把密钥、密码、日志或测试数据附到版本里。发布后匿名访问安装包和更新清单，并复核下载文件的 SHA-256。验证通过就报告可下载的版本和链接。用已发布的旧客户端验证升级后再报告实测平台及结果。官网更新和后续检查分开汇报。
 
 ## 后续发版
 

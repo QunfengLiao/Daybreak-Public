@@ -23,6 +23,8 @@ pnpm run desktop:trial
 | --- | --- |
 | `pnpm run check` | React 类型检查与应用、控件预览构建，Vitest，持续集成和发版清单测试，Rust 格式检查、Clippy 和测试 |
 | `pnpm run test:updates` | 在 Windows x64 上以隔离目录、临时密钥和本机服务器演练两版 NSIS 的安装、拒绝无效包、自动下载和重启 |
+| `pnpm run release:stage --dry-run` | 离线预演。获准后去掉 `--dry-run`，同时触发两次独立的 GitHub Actions 打包 |
+| `pnpm run release:collect <Windows编号> <Mac编号>` | 核对运行记录和三份附件，输出本机签名命令。不会签名或发布 |
 | `pnpm run release:windows` | 使用本机更新密钥构建 Windows 安装包并校验签名，保存在 `artifacts/releases/v<版本>/`。不上传、不安装。后续 GitHub 发版见[操作说明](updates.md) |
 | `pnpm run test:ui` | 在 Windows 上构建隐藏的独立测试应用，走真实 WebView2、Tauri 与 SQLite 路径，重启并核验，截图放入 `test-results/react/` |
 | `pnpm run test:ui:release` | 使用独立的临时标识和发布构建，在隐藏窗口复测核心操作与重启 |
