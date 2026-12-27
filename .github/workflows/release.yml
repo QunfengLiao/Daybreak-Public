@@ -1,10 +1,20 @@
 name: Release Daybreak
+run-name: "${{ (github.ref_type == 'tag' || inputs.publish) && 'Publish' || 'Stage' }} · ${{ inputs.platform || 'both' }} · ${{ github.ref_name }}"
 
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
     inputs:
+      platform:
+        description: 'Stage one platform independently, or both for a signed release'
+        type: choice
+        options: [both, windows-x86_64, darwin-aarch64]
+        default: both
+      expected_sha:
+        description: 'Optional full commit to guard against a moving branch'
+        type: string
+        required: false
       publish:
         description: 'Sign and publish in Actions (requires signing secrets). Leave off to sign locally.'
         type: boolean
@@ -15,7 +25,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: daybreak-stable
+  # Keep publishing serialized. A slow Mac must not delay a Windows retry.
+  group: ${{ (github.ref_type == 'tag' || inputs.publish) && 'daybreak-stable' || format('daybreak-stage-{0}-{1}', github.sha, inputs.platform || 'both') }}
   cancel-in-progress: false
 
 jobs:
@@ -23,12 +34,13 @@ jobs:
     if: >-
       github.repository == 'QunfengLiao/Daybreak-Public' &&
       !github.event.repository.private &&
-      ((github.ref_type == 'tag' && vars.DAYBREAK_CI_SIGNING == 'true') ||
-       (github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch))
+      ((github.event_name == 'push' && github.ref_type == 'tag' && vars.DAYBREAK_CI_SIGNING == 'true') ||
+       (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      matrix: ${{ steps.targets.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,6 +48,13 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+      - id: targets
+        name: Validate requested commit and platform before scheduling runners
+        env:
+          REQUESTED_PLATFORM: ${{ inputs.platform || 'both' }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          SIGNING: ${{ github.ref_type == 'tag' || inputs.publish }}
+        run: node scripts/ci.mjs matrix >> "$GITHUB_OUTPUT"
       - name: Check publication files before building installers
         run: |
           node scripts/check-public.mjs
@@ -58,16 +77,15 @@ jobs:
 
   build:
     needs: prepare
+    name: build (${{ matrix.platform }})
+    permissions:
+      contents: read
+      actions: read
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            platform: windows-x86_64
-          - os: macos-latest
-            platform: darwin-aarch64
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     env:
       PLATFORM: ${{ matrix.platform }}
       RUSTUP_TOOLCHAIN: stable
@@ -81,8 +99,11 @@ jobs:
       - uses: ./.github/actions/desktop-setup
         with:
           profile: release
-      - run: pnpm run check
-      - if: runner.os == 'Windows'
+      - name: Check before signing in Actions
+        if: github.ref_type == 'tag' || inputs.publish
+        run: pnpm run check
+      - name: Verify Windows update and restart
+        if: runner.os == 'Windows'
         run: pnpm run test:updates
       - name: Build without signing credentials
         shell: bash
@@ -128,6 +149,18 @@ jobs:
           codesign --verify --deep --strict "$mount/Daybreak.app"
           cmp "$app/Contents/MacOS/$binary" "$mount/Daybreak.app/Contents/MacOS/$binary"
           node scripts/installed-test.mjs "$mount"
+      # The push checks can progress while we build and start the unsigned app.
+      # A failed API lookup or missing step always falls back to an actual check.
+      - id: reuse
+        name: Look up this platform's tests for the exact main commit
+        if: github.ref_type != 'tag' && !inputs.publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci.mjs reuse >> "$GITHUB_OUTPUT"
+      - name: Check staged build when main has no matching result
+        if: github.ref_type != 'tag' && !inputs.publish && steps.reuse.outputs.verified != 'true'
+        run: pnpm run check
       - name: Record package digests for the maintainer
         shell: bash
         env:
@@ -140,11 +173,12 @@ jobs:
           name: release-${{ matrix.platform }}
           path: artifacts/releases/${{ needs.prepare.outputs.tag }}/*
           if-no-files-found: error
+          overwrite: true
           compression-level: 0
           retention-days: 3
 
   publish:
-    if: github.ref_type == 'tag' || inputs.publish
+    if: github.ref_type == 'tag' || (inputs.publish && inputs.platform == 'both')
     needs: [prepare, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10

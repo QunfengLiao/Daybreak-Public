@@ -25,9 +25,15 @@
 1. 确认源码、历史提交和资源适合公开，再将代码放到这个**公开仓库**的默认分支并启用 Actions。标准托管运行器在公开仓库可[免费使用](https://docs.github.com/en/actions/concepts/billing-and-usage)。本方案需要匿名读取发布附件，私有仓库不会触发发版。请勿把 GitHub 令牌放进客户端。
 2. 备份更新签名密钥。保留加密的 `updater.key`、配对公钥和独立保管的签名密码。Windows 本机默认从 `%USERPROFILE%\.tauri\daybreak\` 读取，`password.dpapi` 只供原 Windows 用户在原机解密。换机或重装前请将密码存入受保护的密码管理器。GitHub Secrets 不能用作可读备份。丢失原密钥或密码会使旧客户端无法验证用新密钥签发的更新。
 3. 在持有密钥的 Windows 电脑上运行 `pnpm run release:secrets`，默认只在本机核对公钥、更新地址和凭据可用性。日常操作无需上传密钥。
-4. 核对[本次更新说明](release-notes.md)和版本。进入 Actions → **Release Daybreak** → **Run workflow**，选择默认分支并保持发布选项关闭。工作流在干净的 Windows 和 Mac 上编译，检查更新安装、Mac 应用仅含 arm64 架构以及磁盘映像的完整性，生成两个构建附件。此时没有公开版本。
+4. 核对[本次更新说明](release-notes.md)和版本。进入 Actions → **Release Daybreak** → **Run workflow**，选择默认分支，填写完整提交号 `expected_sha`，保持 `publish` 关闭。分别选择 `windows-x86_64` 和 `darwin-aarch64` 发起两次，任一平台失败后可单独重试。选择 `both` 会把两个平台放在一次运行内。工作流检查 Windows 更新安装、Mac 应用仅含 arm64 架构以及磁盘映像的完整性。此时没有公开版本。
 
 构建机会安装 Windows 安装包，或从已挂载的 DMG 复制 Mac 应用，核对许可文件，启动程序并只读检查手帐首页是否初始化。此测试仅供 GitHub 临时托管运行器执行，遇到现有数据会停止。请另行验证从旧版升级、下载提示与实际操作。
+
+### 检查与构建如何配合
+
+- 推送到 `main`、提交拉取请求时，**Daybreak checks** 先检查公开文件和提示音。仅改已列明的文档和展示图时略过桌面任务。安装包素材说明、发版说明、混合改动或无法判断时仍检查两端。手动运行可强制全量检查，版本标签不会额外触发这套检查。
+- pnpm 复用依赖存储，Rust 按平台、工具链和用途区分依赖缓存。只在默认分支写入 Rust 缓存。每次重新编译应用、打包、启动实测。发布文件与签名不从依赖缓存取用。
+- 本机签名模式下，两端可与主分支检查同时启动。上传前只复用同仓库、同一 `main` 推送提交、同平台已成功的 `pnpm run check` 步骤。结果缺失、跳过或查询失败时，在打包机运行该检查。Windows 升级测试和两端的安装启动验证始终执行。发布前另行确认该提交的桌面回归通过。
 
 ### 在本机签名和发布
 
@@ -62,7 +68,7 @@ pnpm run release:version 0.8.1
 
 ### 可选的 Actions 签名
 
-仅在维护者另行授权上传机密后使用。用有管理权限的 GitHub CLI 账号运行 `pnpm run release:secrets -Upload`，配置加密私钥和密码两个仓库机密。限制可以修改工作流和创建版本标签的人员。此时可在默认分支运行 **Release Daybreak** 并勾选签名发布，或把仓库变量 `DAYBREAK_CI_SIGNING` 设为 `true` 后推送与版本匹配的标签。
+仅在维护者另行授权上传机密后使用。用有管理权限的 GitHub CLI 账号运行 `pnpm run release:secrets -Upload`，配置加密私钥和密码两个仓库机密。限制可以修改工作流和创建版本标签的人员。此时可在默认分支运行 **Release Daybreak** 并选择 `both`、勾选签名发布，或把仓库变量 `DAYBREAK_CI_SIGNING` 设为 `true` 后推送与版本匹配的标签。
 
 普通分支推送不会发布。工作流只在打包时使用更新签名密钥。两个平台都通过才会校验签名、汇总清单并发布。若上传失败，请检查工作流日志和遗留草稿，避免覆盖同名文件。
 
