@@ -151,7 +151,8 @@ async function foldChecks(p, button, screenshot) {
   await p.locator('.morning-desk:not([inert]) .desk-card:enabled').waitFor()
   const jacket = await p.locator('main>.hardcover').boundingBox()
   for (const key of ['x','y','width','height']) {
-    assert(Math.abs(jacket[key] - landing[key]) < 2, 'End of fold must match resting cover ' + key)
+    assert(Math.abs(jacket[key] - landing[key]) < 2,
+      'End of fold must match resting cover ' + key + ': ' + landing[key] + ' → ' + jacket[key])
   }
   await checkFit(p,'reduced motion')
   await button(p,'翻开手帐').click()
@@ -182,6 +183,9 @@ export async function jacketChecks({ runWindow, button, visit, screenshot, data 
     }
     const size = (width, height) => resizePage(p, width, height, 'main>.hardcover')
     await p.emulateMedia({ colorScheme:'light', reducedMotion:'reduce' })
+    // Windows can constrain the initial window to the runner's work area.
+    // Measure landing and resting cover at the same CSS viewport.
+    await size(1060, 800)
     await open()
     await foldChecks(p,button,screenshot)
     await p.clock.setFixedTime(new Date(now))
