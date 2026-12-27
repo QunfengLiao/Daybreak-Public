@@ -15,7 +15,7 @@ const tag = 'v' + version
 const root = resolve('artifacts/releases', tag)
 export const targets = {
   'windows-x86_64': { asset: 'Daybreak_' + version + '_x64-setup.exe', triple: '' },
-  'darwin-universal': { asset: 'Daybreak_' + version + '_universal.app.tar.gz', triple: 'universal-apple-darwin' },
+  'darwin-aarch64': { asset: 'Daybreak_' + version + '_aarch64.app.tar.gz', triple: 'aarch64-apple-darwin' },
 }
 
 const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
@@ -151,10 +151,7 @@ export function assemble(dir, repository, notes, publicKey = updater.pubkey) {
     const bytes = readFileSync(path)
     assert(bytes.length > 0 && bytes.length <= 192 * 1024 * 1024, 'Unsupported update size')
     verifyArtifact(bytes, signature, publicKey, version)
-    const cpus = platform === 'darwin-universal' ? ['darwin-aarch64', 'darwin-x86_64'] : [platform]
-    for (const cpu of cpus) {
-      platforms[cpu] = { signature, url: 'https://github.com/' + repository + '/releases/download/' + tag + '/' + asset }
-    }
+    platforms[platform] = { signature, url: 'https://github.com/' + repository + '/releases/download/' + tag + '/' + asset }
     files.push(asset, asset + '.sig')
     if (platform.startsWith('darwin-')) {
       const dmg = asset.replace('.app.tar.gz', '.dmg')

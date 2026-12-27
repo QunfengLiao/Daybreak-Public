@@ -49,7 +49,14 @@ test('release validation rejects mismatched tags, wrong repositories and non-inc
   assert.notEqual(run(['validate']).status, 0)
 })
 
-test('one manifest covers all CPUs and excludes unverified or incomplete packages', t => {
+test('only Apple silicon and Windows x64 are release targets', () => {
+  assert.deepEqual(Object.keys(targets).sort(), ['darwin-aarch64', 'windows-x86_64'])
+  assert.deepEqual(targets['darwin-aarch64'], {
+    asset: 'Daybreak_' + native.version + '_aarch64.app.tar.gz', triple: 'aarch64-apple-darwin',
+  })
+})
+
+test('the manifest excludes Intel Macs and unverified or incomplete packages', t => {
   const work = temporary(t)
   const root = join(work, 'assets')
   const key = join(work, 'fixture.key')
@@ -74,10 +81,10 @@ test('one manifest covers all CPUs and excludes unverified or incomplete package
   const manifest = () => assemble(root, repo, '测试更新', pubkey)
   const output = manifest()
   assert.equal(output.version, native.version)
-  assert.deepEqual(Object.keys(output.platforms).sort(), ['darwin-aarch64', 'darwin-x86_64', 'windows-x86_64'])
-  assert.deepEqual(output.platforms['darwin-aarch64'], output.platforms['darwin-x86_64'])
+  assert.deepEqual(Object.keys(output.platforms).sort(), ['darwin-aarch64', 'windows-x86_64'])
+  assert(output.platforms['darwin-aarch64'].url.endsWith('_aarch64.app.tar.gz'))
   for (const [platform, asset] of Object.entries(output.platforms)) {
-    const file = path(platform.startsWith('darwin-') ? 'darwin-universal' : platform)
+    const file = path(platform)
     assert.equal(asset.url, 'https://github.com/' + repo + '/releases/download/' + tag + '/' + basename(file))
     assert.equal(asset.signature, readFileSync(file + '.sig', 'utf8').trim())
   }
@@ -89,14 +96,14 @@ test('one manifest covers all CPUs and excludes unverified or incomplete package
     assert.equal(digest, createHash('sha256').update(readFileSync(join(root, file))).digest('hex'))
   }
   assert.throws(() => assemble(root, repo, '测试更新'), /Wrong Daybreak signer/)
-  const extra = join(root, 'unrelated.txt')
-  writeFileSync(extra, 'private')
+  const extra = join(root, 'Daybreak_' + native.version + '_universal.dmg')
+  writeFileSync(extra, 'previous universal installer')
   assert.throws(manifest, /Unexpected or missing/)
   unlinkSync(extra)
-  const file = path('darwin-universal')
+  const file = path('darwin-aarch64')
   writeFileSync(file, 'wrong file')
   assert.throws(manifest, /signature is invalid/)
-  writeFileSync(file, 'darwin-universal')
+  writeFileSync(file, 'darwin-aarch64')
   sign('sign', '-f', key, '--app-version', '0.0.0', file)
   assert.throws(manifest, /different version/)
   unlinkSync(path('windows-x86_64') + '.sig')

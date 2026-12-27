@@ -7,7 +7,7 @@
 在 [GitHub 发布页](https://github.com/QunfengLiao/Daybreak-Public/releases/latest) 选择自己的平台。第一次安装只需一个文件。
 
 - **Windows x64**　运行文件名以 `_x64-setup.exe` 结尾的程序，安装完成后从开始菜单打开。
-- **Mac**　Apple 芯片和 Intel 使用同一个 `_universal.dmg`。打开磁盘映像，将 Daybreak 拖入「应用程序」，从那里启动。
+- **Mac**　0.7.0 和 0.8.0 的通用安装包支持 Apple 芯片和 Intel。后续版本仅支持 Apple 芯片，请使用 `_aarch64.dmg`。打开磁盘映像，将 Daybreak 拖入「应用程序」，从那里启动。
 
 Windows 安装包没有发布者证书，Mac 应用使用临时签名，未经 Apple 公证。系统可能提示风险或阻止打开。请核对下载来源，并将本机文件的 SHA-256 与同一发布页的 `SHA256SUMS` 比较。不一致时请停止安装。安全提示可参阅 [Microsoft 的说明](https://support.microsoft.com/zh-cn/windows/security/windows-security/app-browser-control-in-the-windows-security-app)和 [Apple 的说明](https://support.apple.com/zh-cn/102445)。
 
@@ -134,4 +134,4 @@ Windows 安装包没有发布者证书，Mac 应用使用临时签名，未经 A
 - **备份范围**　文件未加密，上限 256 MB。包含计划、已保存的日记及照片、已结算的专注、岁时日子、封面与外观。不含计划草稿、未结束计时、常用入口、经期记录、备份路径或验证设置。从 0.8.0 起，有待安排、周计划、目标、年度扉页或关联计划的专注时写出 v7。其余按内容向下兼容。管理过分类或已标星重要日时写出 v6。其余手帐中，有计划或专注分类、自定义分类、周目标或固定书皮时写出 v5，否则有新版照片展示设置时写出 v4，仅有日记照片时写出 v3，其余写出 v2。0.8.0 可读取 v1 至 v7，0.7.0 可读取 v1 至 v6，旧客户端无法导入高于自身支持版本的备份。这里的版本指备份文件格式，与数据库版本分开计算。
 - **明信片**　手动选图、收藏、明信片年册、相册副本和摄影缓存保存在本机 WebView 的站点数据中，不随 `.daybreak` 文件导出。Windows 常用版使用 `%LOCALAPPDATA%\app.daybreak.notebook`，独立体验版使用 `%LOCALAPPDATA%\app.daybreak.continuity`。清理站点数据会丢失这些内容。请单独留好原图和导出的日签。
 - **补回**　保留已有内容，补回缺少的整日计划和独立日记。从 0.8.0 开始，按编号补回缺少的未定日期事项和目标，按年补回缺少的扉页，已经移走的同一条计划不会被旧备份移回。重要日子、外观、手帐设置、专注各按独立分区判断，已有分区整页保留。恢复后重开手帐。暂无云同步或 HTML 原型导入。
-- 桌面交互已在 Windows WebView2 上验证。Mac 通用版已在 Apple 芯片上自动验证首次启动，仍需在 Intel Mac 上实测。窄屏截图来自模拟视口与触摸事件，尚未发布 iPhone 或 Android 安装包。
+- 桌面交互已在 Windows WebView2 上验证。Mac 0.8.0 已在 Apple 芯片上自动验证首次启动，未在 Intel Mac 上实测。窄屏截图来自模拟视口与触摸事件，尚未发布 iPhone 或 Android 安装包。

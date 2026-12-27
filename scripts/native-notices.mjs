@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-const targets = ['x86_64-pc-windows-gnu', 'x86_64-pc-windows-msvc', 'aarch64-apple-darwin', 'x86_64-apple-darwin']
+const targets = ['x86_64-pc-windows-gnu', 'x86_64-pc-windows-msvc', 'aarch64-apple-darwin']
 const notices = new Map()
 const packages = new Map()
 const sources = new Map([

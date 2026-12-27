@@ -67,7 +67,7 @@ jobs:
           - os: windows-latest
             platform: windows-x86_64
           - os: macos-latest
-            platform: darwin-universal
+            platform: darwin-aarch64
     env:
       PLATFORM: ${{ matrix.platform }}
       RUSTUP_TOOLCHAIN: stable
@@ -83,7 +83,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy --no-self-update
       - if: runner.os == 'macOS'
-        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+        run: rustup target add aarch64-apple-darwin
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm run check
       - if: runner.os == 'Windows'
@@ -109,7 +109,7 @@ jobs:
         env:
           DAYBREAK_TEST_HOST: ${{ runner.environment }}
         run: node scripts/installed-test.mjs
-      - name: Verify both Mac architectures and start the application from the DMG
+      - name: Require an arm64-only Mac app and start it from the DMG
         if: runner.os == 'macOS'
         env:
           TAG: ${{ needs.prepare.outputs.tag }}
@@ -121,8 +121,9 @@ jobs:
           app="$extracted/Daybreak.app"
           codesign --verify --deep --strict "$app"
           binary=$(plutil -extract CFBundleExecutable raw -o - "$app/Contents/Info.plist")
-          lipo "$app/Contents/MacOS/$binary" -verify_arch arm64 x86_64
-          lipo "$app/Contents/MacOS/$binary" -archs
+          archs=$(lipo -archs "$app/Contents/MacOS/$binary")
+          echo "Mac app architecture: $archs"
+          test "$archs" = arm64
           test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" = "${TAG#v}"
           hdiutil verify "$files/"*.dmg
           mount="$extracted/disk"

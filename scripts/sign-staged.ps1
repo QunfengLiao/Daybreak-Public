@@ -17,8 +17,8 @@ try {
     $version = $tag.Substring(1)
     $out = Join-Path $root "artifacts/releases/$tag"
     $windows = "Daybreak_${version}_x64-setup.exe"
-    $update = "Daybreak_${version}_universal.app.tar.gz"
-    $dmg = "Daybreak_${version}_universal.dmg"
+    $update = "Daybreak_${version}_aarch64.app.tar.gz"
+    $dmg = "Daybreak_${version}_aarch64.dmg"
     $expected = @{ $windows = $WindowsSha256; $update = $MacUpdateSha256; $dmg = $MacDmgSha256 }
     $files = @(Get-ChildItem -LiteralPath $out -Force)
     if ($files.Count -ne 3) { throw 'Stage only the three original build files.' }

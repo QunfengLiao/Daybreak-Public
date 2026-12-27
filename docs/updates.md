@@ -2,7 +2,7 @@
 
 ## 用户如何更新
 
-从 0.7.0 开始，首次使用安装包，后续在「设置 → 软件更新」完成。Windows x64 使用 `_x64-setup.exe`。Mac 使用兼容 Apple 芯片和 Intel 的 `_universal.dmg`，将 Daybreak 拖入「应用程序」后再打开。签名文件和 `.app.tar.gz` 供更新器使用。
+从 0.7.0 开始，首次使用安装包，后续在「设置 → 软件更新」完成。Windows x64 使用 `_x64-setup.exe`。Mac 请将 Daybreak 拖入「应用程序」后再打开。0.7.0 和 0.8.0 使用通用安装包。之后的 Mac 版本只支持 Apple 芯片（`_aarch64.dmg`），不再向 Intel Mac 提供更新。签名文件和 `.app.tar.gz` 供更新器使用。
 
 - 正在使用常用版便携程序时，先确认保存，结束专注，退出所有旧窗口，备份原数据目录，再安装。Windows 从开始菜单打开安装版。若「更新」仍显示便携版，请检查快捷方式的目标。常用版沿用 `app.daybreak.notebook`，新版0.8.0 首次打开会把数据库升级到 v7，旧程序需要升级前的副本。独立体验版保留自己的手帐。
 - 默认在进入手帐约 10 秒后和每 6 小时检查 GitHub。发现更高的正式版本后，后台下载并校验，设置按钮会显示一个圆点。选择「重启并更新」才安装。可以先关面板继续写，完全退出会释放已下载的更新包。关闭「自动检查并下载」后仍可手动检查和下载。
@@ -25,13 +25,13 @@
 1. 确认源码、历史提交和资源适合公开，再将代码放到这个**公开仓库**的默认分支并启用 Actions。标准托管运行器在公开仓库可[免费使用](https://docs.github.com/en/actions/concepts/billing-and-usage)。本方案需要匿名读取发布附件，私有仓库不会触发发版。请勿把 GitHub 令牌放进客户端。
 2. 备份更新签名密钥。保留加密的 `updater.key`、配对公钥和独立保管的签名密码。Windows 本机默认从 `%USERPROFILE%\.tauri\daybreak\` 读取，`password.dpapi` 只供原 Windows 用户在原机解密。换机或重装前请将密码存入受保护的密码管理器。GitHub Secrets 不能用作可读备份。丢失原密钥或密码会使旧客户端无法验证用新密钥签发的更新。
 3. 在持有密钥的 Windows 电脑上运行 `pnpm run release:secrets`，默认只在本机核对公钥、更新地址和凭据可用性。日常操作无需上传密钥。
-4. 核对[本次更新说明](release-notes.md)和版本。进入 Actions → **Release Daybreak** → **Run workflow**，选择默认分支并保持发布选项关闭。工作流在干净的 Windows 和 Mac 上编译，检查更新安装、两种 Mac 架构和磁盘映像，生成两个构建附件。此时没有公开版本。
+4. 核对[本次更新说明](release-notes.md)和版本。进入 Actions → **Release Daybreak** → **Run workflow**，选择默认分支并保持发布选项关闭。工作流在干净的 Windows 和 Mac 上编译，检查更新安装、Mac 应用仅含 arm64 架构以及磁盘映像的完整性，生成两个构建附件。此时没有公开版本。
 
-构建机会安装 Windows 安装包，或从已挂载的 DMG 复制 Mac 应用，核对许可文件，启动程序并只读检查手帐首页是否初始化。此测试仅供 GitHub 临时托管运行器执行，遇到现有数据会停止。它只覆盖构建机当前的处理器架构，仍需另行检查另一种 Mac 芯片、下载提示与实际操作。
+构建机会安装 Windows 安装包，或从已挂载的 DMG 复制 Mac 应用，核对许可文件，启动程序并只读检查手帐首页是否初始化。此测试仅供 GitHub 临时托管运行器执行，遇到现有数据会停止。请另行验证从旧版升级、下载提示与实际操作。
 
 ### 在本机签名和发布
 
-确认运行记录、仓库、分支、提交号和两个平台的检查结果。选择这一次运行下的 `release-windows-x86_64`、`release-darwin-universal`，从各平台的 **Record package digests for the maintainer** 步骤独立取得三个 SHA-256 值。不要签署来源不明的文件。下面的 PowerShell 示例在仓库根目录运行，使用干净的版本目录，已有文件时先核对。
+确认运行记录、仓库、分支、提交号和两个平台的检查结果。选择这一次运行下的 `release-windows-x86_64`、`release-darwin-aarch64`，从各平台的 **Record package digests for the maintainer** 步骤独立取得三个 SHA-256 值。不要签署来源不明的文件。下面的 PowerShell 示例在仓库根目录运行，使用干净的版本目录，已有文件时先核对。
 
 ```powershell
 $tag = node scripts/release.mjs validate
@@ -39,14 +39,14 @@ $path = "artifacts/releases/$tag"
 $run = Read-Host '已核对的 Release Daybreak 运行编号'
 $sha = gh run view $run --json headSha --jq .headSha
 if ($sha -ne (git rev-parse HEAD) -or (Test-Path -LiteralPath $path)) { throw 'Check the commit and output folder.' }
-foreach ($name in 'release-windows-x86_64', 'release-darwin-universal') {
+foreach ($name in 'release-windows-x86_64', 'release-darwin-aarch64') {
   gh run download $run --name $name --dir $path
   if ($LASTEXITCODE) { throw "Download failed for $name" }
 }
 powershell.exe -NoProfile -NonInteractive -File scripts/sign-staged.ps1 -WindowsSha256 $exeHash -MacUpdateSha256 $tarHash -MacDmgSha256 $dmgHash
 ```
 
-把三个校验值分别赋给 `$exeHash`、`$tarHash`、`$dmgHash` 再运行签名脚本。脚本只接受指定的三个文件，在本机签署两个更新载荷并用应用公钥复核版本及签名。清单中两种 Mac 架构指向同一个通用更新包。DMG 用于首次安装。
+把三个校验值分别赋给 `$exeHash`、`$tarHash`、`$dmgHash` 再运行签名脚本。脚本只接受指定的三个文件，在本机签署两个更新载荷并用应用公钥复核版本及签名。清单只包含 `windows-x86_64` 和 `darwin-aarch64`。Apple 芯片 Mac 更新包后缀为 `_aarch64.app.tar.gz`。DMG 用于首次安装。
 
 核对 `SHA256SUMS`、`latest.json`、两个安装包、一个 Mac 更新包和两份签名。以已验证的完整提交号为目标创建 Release 草稿，核对全部附件和说明后再发布。不要把密钥、密码、日志或测试数据附到版本里。发布后匿名访问安装包和更新清单，并复核下载文件的 SHA-256。
 

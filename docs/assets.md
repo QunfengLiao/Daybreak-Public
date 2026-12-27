@@ -47,5 +47,5 @@ The optional Flickr catalog contains attribution and verification metadata for 5
 - 日签二维码使用 [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator)（MIT）在构建时生成固定点阵。[jsQR 1.4.0](https://github.com/cozmo/jsQR)（Apache-2.0）只用于测试解码。两者都是开发依赖，客户端绘图不调用远程服务。
 - 替换字体时保留上游声明和保留字体名称条款，重新核对字形覆盖。系统回退字体不随程序分发。
 - 重新生成提示音用 `node scripts/make-chime.mjs`。更换本机插画时保持既有编号，避免破坏收藏。
-- Rust 依赖变更后，先在 `src-tauri` 对 `x86_64-pc-windows-gnu`、`x86_64-pc-windows-msvc`、`aarch64-apple-darwin`、`x86_64-apple-darwin` 分别执行 `cargo fetch --locked --target <目标>`。回到仓库根目录执行 `node scripts/native-notices.mjs` 并审阅生成的文本。可加 `--check` 离线比对。生成器只统计直接和间接运行时依赖，排除构建、测试和过程宏。
+- Rust 依赖变更后，先在 `src-tauri` 对 `x86_64-pc-windows-gnu`、`x86_64-pc-windows-msvc`、`aarch64-apple-darwin` 分别执行 `cargo fetch --locked --target <目标>`。回到仓库根目录执行 `node scripts/native-notices.mjs` 并审阅生成的文本。可加 `--check` 离线比对。生成器只统计直接和间接运行时依赖，排除构建、测试和过程宏。
 - 个别 crate 的发布包没有附带仓库级声明，补充文本在 [scripts/notices](../scripts/notices/)，原始版本链接保留在生成清单中。更新这些依赖时必须重新核实。核对依赖元数据不能代替对新增二进制、系统组件或第三方素材分发条件的审核。

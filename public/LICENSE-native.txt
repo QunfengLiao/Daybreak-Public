@@ -1,5 +1,5 @@
 Daybreak | Native runtime dependencies
-Targets: x86_64-pc-windows-gnu, x86_64-pc-windows-msvc, aarch64-apple-darwin, x86_64-apple-darwin
+Targets: x86_64-pc-windows-gnu, x86_64-pc-windows-msvc, aarch64-apple-darwin
 Version, upstream license expression, source, and references to the texts below.
 Generated with node scripts/native-notices.mjs from src-tauri/Cargo.lock.
 
