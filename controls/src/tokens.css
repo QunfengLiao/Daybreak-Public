@@ -104,7 +104,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --down: none; --speed: 0ms; --open: 0ms; --close: 0ms }
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important }
+  /* A positive duration on every element implicitly transitions all layout
+     properties when a breakpoint changes, even without a declared transition. */
+  *, *::before, *::after { animation-duration: .01ms !important; transition: none !important }
 }
 
 body {
