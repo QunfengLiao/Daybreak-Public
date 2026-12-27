@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
 import { once } from 'node:events'
 import { randomUUID } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, realpath, rm, rmdir, unlink } from 'node:fs/promises'
+import { mkdir, readFile, realpath, rm, rmdir, unlink } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
@@ -52,21 +52,29 @@ execFileSync(process.execPath, [
 const exe = resolve(process.env.CARGO_TARGET_DIR || 'src-tauri/target', release ? 'release' : 'debug', config.mainBinaryName + '.exe')
 await mkdir('test-results/react', { recursive: true })
 const folder = await realpath('test-results/react')
-const data = join(process.env.APPDATA, config.identifier)
+const data = join(await realpath(process.env.APPDATA), config.identifier)
+// Use the same native profile location as the installer test, even when
+// Actions checks out the project on another drive. Only this QA build owns it.
+const localData = await realpath(process.env.LOCALAPPDATA)
+assert(/^app\.daybreak\.qa[0-9a-f]{32}$/.test(config.identifier))
+const profile = join(localData, config.identifier)
 async function runWindow(run) {
-  const profile = await mkdtemp(join(folder, 'webview-'))
+  await mkdir(profile)
+  const env = { ...process.env }
+  delete env.WEBVIEW2_USER_DATA_FOLDER
+  env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=0 --remote-debugging-address=127.0.0.1 --disable-background-networking --disable-background-timer-throttling --disable-renderer-backgrounding --mute-audio'
   const child = spawn(exe, [], {
-    windowsHide: true, stdio: 'inherit',
-    env: { ...process.env, WEBVIEW2_USER_DATA_FOLDER: profile,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=0 --remote-debugging-address=127.0.0.1 --disable-background-networking --disable-background-timer-throttling --disable-renderer-backgrounding --mute-audio',
-    },
+    windowsHide: true, stdio: 'inherit', env,
   })
   let browser
   try {
     let port
-    for (let i = 0; i < 130; i++) {
+    for (let i = 0; i < 300; i++) {
       assert.equal(child.exitCode, null, 'Native host exited early')
-      const marker = await readFile(join(profile, 'EBWebView', 'DevToolsActivePort'), 'utf8').catch(() => '')
+      const marker = await readFile(join(profile, 'EBWebView', 'DevToolsActivePort'), 'utf8').catch(error => {
+        if (error.code === 'ENOENT' || error.code === 'EBUSY') return ''
+        throw error
+      })
       port = Number(marker.split('\n')[0])
       if (port) break
       await delay(150)
@@ -96,7 +104,7 @@ async function runWindow(run) {
       await exited
     }
     const owned = await realpath(profile)
-    assert(dirname(owned) === folder && basename(owned).startsWith('webview-'))
+    assert(dirname(owned) === localData && basename(owned) === config.identifier)
     await rm(owned, { recursive: true, force: true, maxRetries: 8 })
   }
 }
