@@ -53,6 +53,9 @@ async function foldChecks(p, button, screenshot) {
   await title.blur()
   await p.emulateMedia({ colorScheme:'light', reducedMotion:'no-preference' })
   const grab = async (side = 1) => {
+    // PageTurn cancels a drag when motion settings or the viewport change.
+    // Let WebView2 deliver those events before starting the next gesture.
+    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
     const { x, y, width, height } = await paper.boundingBox()
     const start = x + (side > 0 ? 9 : width - 9)
     await p.mouse.move(start,y+height*.46)

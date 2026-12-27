@@ -237,6 +237,8 @@ export async function dailyChecks({ runWindow, screenshot, visit, button, choose
   await runWindow(async p => {
     await visit(p,'plans')
     await button(p,'安排下一天').click()
+    // The moving leaf also contains a copy of tomorrow's note during the turn.
+    await p.locator('.turn-leaf').waitFor({state:'hidden'})
     await p.locator('.next .note').filter({hasText:'从第 4 页开始'}).waitFor()
     await visit(p,'journal')
     await button(p,'日记目录').click()
