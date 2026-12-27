@@ -4,6 +4,7 @@ CREATE TABLE planner_goals (
   id TEXT PRIMARY KEY NOT NULL,
   period TEXT NOT NULL CHECK (length(period) IN (4,7)),
   title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 120),
+  note TEXT NOT NULL DEFAULT '' CHECK(length(note)<=320),
   parent TEXT REFERENCES planner_goals(id) ON DELETE SET NULL,
   due TEXT,
   done INTEGER NOT NULL CHECK (done IN (0,1)),

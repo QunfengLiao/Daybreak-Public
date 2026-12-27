@@ -12,6 +12,8 @@ pub struct Goal {
     pub id: Uuid,
     pub period: String,
     pub title: String,
+    #[serde(default)]
+    pub note: String,
     pub done: bool,
     pub parent: Option<Uuid>,
     pub due: Option<String>,
@@ -55,6 +57,7 @@ fn goal_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Goal> {
         done: row.get(5)?,
         art: row.get(6)?,
         picture: row.get(7)?,
+        note: row.get(8)?,
     })
 }
 
@@ -62,7 +65,7 @@ pub(super) fn goals(db: &Connection, pictures: Option<u16>) -> Result<Vec<Goal>>
     // Only the annual spread needs photos. Export requests all years at once.
     let mut q = db.prepare(
         "SELECT id,period,title,parent,due,done,art,
-        CASE WHEN ?1 IS NULL OR period=CAST(?1 AS TEXT) THEN picture END
+        CASE WHEN ?1 IS NULL OR period=CAST(?1 AS TEXT) THEN picture END,note
         FROM planner_goals ORDER BY length(period),rowid",
     )?;
     let values = q
@@ -129,6 +132,7 @@ impl Goal {
                 && title.chars().count() <= 120
                 && !title.contains(['\0', '\r', '\n']),
         )?;
+        require(self.note.chars().count() <= 320 && !self.note.contains('\0'))?;
         if let Some(day) = &self.due {
             check_day(day)?;
             require(day.starts_with(&self.period))?;
@@ -153,10 +157,10 @@ impl Goal {
             .optional()?;
         require(old.as_ref().is_none_or(|period| *period == self.period))?;
         Ok(db.execute(
-           "INSERT INTO planner_goals(id,period,title,parent,due,done,art,picture) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)
+           "INSERT INTO planner_goals(id,period,title,parent,due,done,art,picture,note) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)
             ON CONFLICT(id) DO UPDATE SET title=excluded.title,parent=excluded.parent,due=excluded.due,done=excluded.done,
-              art=excluded.art,picture=excluded.picture WHERE NOT ?9",
-           params![id,self.period,title,self.parent.map(|p|p.to_string()),self.due,self.done,self.art,self.picture,restore])?)
+              art=excluded.art,picture=excluded.picture,note=excluded.note WHERE NOT ?10",
+           params![id,self.period,title,self.parent.map(|p|p.to_string()),self.due,self.done,self.art,self.picture,self.note.trim(),restore])?)
     }
 }
 
@@ -171,7 +175,7 @@ impl RemovedGoal {
         let id = id.to_string();
         let goal = db
             .query_row(
-                "SELECT id,period,title,parent,due,done,art,picture FROM planner_goals WHERE id=?1",
+                "SELECT id,period,title,parent,due,done,art,picture,note FROM planner_goals WHERE id=?1",
                 [&id],
                 goal_row,
             )

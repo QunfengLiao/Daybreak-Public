@@ -141,7 +141,7 @@ fn editing_a_group_never_orphans_an_active_timer_or_a_draft() {
 #[test]
 fn targets_are_optional_and_deletion_undo_restores_links_not_task_copies() {
     let (_dir, db) = setup();
-    let annual = json!({"id":id(10),"period":"2027","title":"读研","done":false,"art":8});
+    let annual = json!({"id":id(10),"period":"2027","title":"读研","note":"收到录取通知书","done":false,"art":8});
     let monthly = json!({"id":id(11),"period":"2027-01","title":"高数一轮","done":false,"due":"2027-01-30","parent":id(10)});
     let save = |rev, goal| edit(&db, rev, json!({"kind":"goal","goal":goal}));
     assert!(save(0, monthly.clone()).is_err());
@@ -174,6 +174,7 @@ fn targets_are_optional_and_deletion_undo_restores_links_not_task_copies() {
     assert!(unlinked.goals[0].parent.is_none());
     let back = edit(&db, unlinked.revision, json!({"kind":"undo"})).unwrap();
     assert_eq!(back.goals[1].parent, Some(id(10)));
+    assert_eq!(back.goals[0].note, "收到录取通知书");
 }
 
 #[test]
