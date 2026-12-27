@@ -285,8 +285,15 @@ export async function dailyChecks({ runWindow, screenshot, visit, button, choose
     await p.locator('.plan-heading [aria-label*="共 9 项"]').waitFor()
     assert.equal(await mainDraft.inputValue(), '这是一份还没写完的草稿')
     await mainDraft.press('Escape')
+    // Nine saved items, even though a shorter page exposes fewer rows.
+    for (const [height, visible, hidden] of [[600,1,8],[696,2,7],[800,3,6]]) {
+      await p.setViewportSize({width:1060,height})
+      await button(p,'还有 ' + hidden + ' 件').waitFor()
+      assert.equal(await p.locator('.plan-rows li').count(),visible)
+    }
     await button(p,'还有 6 件').click()
     await p.locator('.row-title').filter({hasText:'买一束向日葵'}).waitFor()
+    assert.equal(await p.locator('.plan-rows li').count(),9)
     await p.getByRole('checkbox',{name:'买一束向日葵'}).click()
     await p.locator('.plan-heading [aria-label="已完成 1 项，共 9 项"]').waitFor()
     await button(p,'周回顾').click()

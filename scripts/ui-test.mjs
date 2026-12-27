@@ -90,12 +90,20 @@ async function runWindow(run) {
     const page = context.pages()[0] ?? await context.waitForEvent('page', {timeout: 6000})
     page.setDefaultTimeout(6500)
     await page.emulateMedia({ colorScheme: 'light' })
+    // The hosted desktop can clamp a newly opened window to its work area.
+    // Start every session at the configured size before checking other layouts.
+    const { width, height } = config.app.windows[0]
+    await page.setViewportSize({ width, height })
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
-    await page.locator('main.paper').waitFor()
-    assert.equal(new URL(page.url()).hostname, 'tauri.localhost')
-    try { await run(page) } catch (error) {
+    try {
+      // Keep the normal interaction deadline separate from cold startup.
+      await page.locator('main.paper, .boot-failed').waitFor({ timeout: 25000 })
+      assert.equal(new URL(page.url()).hostname, 'tauri.localhost')
+      assert(await page.locator('main.paper').isVisible(), 'Notebook initialization failed')
+      await run(page)
+    } catch (error) {
       console.error(errors)
       await page.screenshot({ path:join(folder,'failure.png') })
       throw error
