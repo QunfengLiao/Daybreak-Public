@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { spring } from 'motion'
-import { shift } from '../features/plans/calendar'
+import { adjacent, canFlip, type Period } from '../features/schedule/model'
 import { turnSurface } from './turnSurface'
 import './turn.css'
 
 export type TurnCommand = (direction: number | 'cover' | 'today') => void
 type TurnProps = {
+  period?: Period
   day: string
   first: string
   closed: boolean
@@ -32,7 +33,7 @@ function bindTurn(
   function target(dir: number) {
     if (props.closed) return props.day
     if (closing) return ''
-    return dir < 0 && props.day === props.first ? '' : shift(props.day, dir)
+    return adjacent(props.day, props.first, props.period ?? 'day', dir)
   }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -49,9 +50,9 @@ function bindTurn(
   let blockedUntil = 0
 
   const editable = 'input,textarea,select,[contenteditable],dialog,.day-alerts,[data-no-turn]'
-  const blocked = () => busy() || document.querySelector('[role=dialog],[role=listbox]')
+  const blocked = () => busy() || document.querySelector('[role=dialog],[role=listbox],[data-moving-task]')
   function allowed(dir: number) {
-    return !blocked() && (props.closed ? dir > 0 : dir < 0 || props.day < '2100-12-31')
+    return !blocked() && (props.closed ? dir > 0 : dir < 0 || canFlip(props.day, props.period ?? 'day'))
   }
 
   function paint(value: number) {
@@ -337,7 +338,7 @@ export default function PageTurn(props: TurnProps) {
       props.control.current = null
       controller.destroy()
     }
-  }, [props.day, props.first, props.closed, props.dated, props.control])
+  }, [props.day, props.first, props.closed, props.dated, props.period, props.control])
   return (
     <div ref={ref} hidden inert aria-hidden="true" className="turn-leaf">
       <div className="reveal">{dest !== null && props.preview(dest)}</div>

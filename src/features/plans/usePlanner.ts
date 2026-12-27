@@ -13,6 +13,7 @@ const errors: Record<string, string> = {
   invalid_title: '请检查计划名称，最多 120 个字。',
   invalid_note: '请检查便签，最多 1000 个字。',
   invalid_day: '日期格式有误，请重新选择。',
+  in_focus: '这条计划正在专注中。请先结束专注，再删除计划。',
 }
 
 type State = {
@@ -95,7 +96,9 @@ export function createPlanner(repo: PlanRepository, initialDay: string) {
 
   async function open(day: string) {
     if (read().busy) return
-    update({ selected: day, busy: true, current: undefined, message: '', reload: false })
+    // Keep the existing page visible during a same-day invalidation.
+    const previous = read().current
+    update({ selected: day, busy: true, current: previous?.day === day ? previous : undefined, message: '', reload: false })
     try {
       const current = await repo.read(day)
       const recovered = await restore(day)

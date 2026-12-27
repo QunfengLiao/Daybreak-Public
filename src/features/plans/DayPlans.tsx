@@ -5,10 +5,12 @@ import {
   ChevronDown,
   Clock3,
   CornerDownLeft,
+  CornerDownRight,
   PenLine,
   Play,
   Plus,
-  Star,
+  Pin,
+  CalendarClock,
   StickyNote,
   Trash2,
   Undo2,
@@ -19,6 +21,7 @@ import { Button, Textarea } from '../../../controls/src/components/ui/fields'
 import { PaperPage, SelectField } from '../../../controls/src/components/ui/layers'
 import { Bookplate } from '../../components/Bookplate'
 import { desktop } from '../../platform/notebook'
+import { usePlanning } from '../schedule/useSchedule'
 import { displayTime } from '../focus/timer'
 import { CategoryDot, CategoryPicker } from '../focus/CategoryPicker'
 import type { useFocus } from '../focus/useFocus'
@@ -46,6 +49,7 @@ function focusTitle() {
 }
 
 function Editor({ planner: p, today, preview, timer }: { planner: Planner; today: boolean; preview: boolean; timer: Props['timer'] }) {
+  const schedule = usePlanning()
   const [confirm, setConfirm] = useState(false)
   const [note, setNote] = useState(!!p.draft?.note)
   const composing = useRef(false)
@@ -133,7 +137,11 @@ function Editor({ planner: p, today, preview, timer }: { planner: Planner; today
             className="danger"
             disabled={disabled}
             onClick={async () => {
-              if (await p.remove()) toast.success('计划已删除')
+              if (await p.remove()) {
+                const revision = p.read().current?.undoRevision
+                if (revision === undefined) toast.success('计划已删除')
+                else schedule.undoable('计划已删除', revision)
+              }
             }}
           >
             确认删除
@@ -224,6 +232,7 @@ export default function DayPlans({
   next,
   preview = false,
 }: Props) {
+  const schedule = usePlanning()
   const [writing, setWriting] = useState(false)
   const arrange = useRef<HTMLButtonElement>(null)
   function closeLetter() {
@@ -271,7 +280,7 @@ export default function DayPlans({
   const isToday = p.selected === today
   const canCarry = isToday && p.selected < '2100-12-31' && p.rows.some((row) => !row.completed)
   const showLetter = writing && canCarry && !preview && !photoProof
-  const locked = p.busy || p.reload
+  const locked = p.busy || p.reload || schedule.busy
   const changed = !!(p.draft?.existing || p.draft?.title || p.draft?.note || p.draft?.category)
   const draftInfo = {
     saving: '草稿保存中…', saved: '草稿已存本机', empty: changed ? '正在编辑' : p.rows.length ? '已保存在本机' : '本机手帐',
@@ -361,6 +370,7 @@ export default function DayPlans({
           )}
           <ul className="plan-rows">
             {shown.map((item) => {
+              const goal = item.goal && schedule.data?.goals.find(g => g.id === item.goal)
               const featured = !p.draft?.existing && item.id === p.featured?.id
               return (
                 <motion.li
@@ -394,6 +404,11 @@ export default function DayPlans({
                         )}
                       </motion.span>
                     </button>
+                    {goal && (
+                      <button className="task-parent" type="button" onClick={() => schedule.inspect(goal)}>
+                        <CornerDownRight />{goal.title}
+                      </button>
+                    )}
                     {item.note && (
                       <PaperPage
                         title={item.title}
@@ -405,15 +420,21 @@ export default function DayPlans({
                       </PaperPage>
                     )}
                   </div>
+                  <button type="button" className="day-arrange" aria-label={'安排与目标 · ' + item.title}
+                    title="改期、关联月目标、拆分或重复" disabled={locked || !schedule.ready}
+                    onClick={() => schedule.open({ kind: 'task', item: { ...item, at: p.selected }, at: p.selected })}>
+                    <CalendarClock />
+                  </button>
                   {!item.completed && (
                     <button
                       className="mark"
                       aria-pressed={item.priority}
+                      title={item.priority ? '取消重点' : '设为这一天的重点'}
                       aria-label={item.priority ? '取消重点' : '设为重点'}
                       disabled={locked}
                       onClick={() => void p.prioritize(item)}
                     >
-                      <Star fill={item.priority ? 'currentColor' : 'none'} />
+                      <Pin fill={item.priority ? 'currentColor' : 'none'} />
                     </button>
                   )}
                   {featured && !timer.active && (

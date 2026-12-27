@@ -1,0 +1,127 @@
+.schedule-dialog.panel {
+  width:min(494px,calc(100vw - 24px)); --margin:clamp(17px,4vw,28px);
+  font-size:14px; --hit:40px; overscroll-behavior:contain; scrollbar-width:thin;
+}
+.planner-undo {
+  display:flex; align-items:center; gap:10px; justify-content:space-between; position:sticky;
+  bottom:0; background:var(--panel); border-top:var(--hair) solid var(--line);
+  margin-top:12px; padding:5px 0; color:var(--muted); font-size:13px;
+}
+.planner-undo .key { color:var(--accent); flex:none }
+.schedule-dialog .insert-heading { display:flex; align-items:center; gap:7px; margin-bottom:16px }
+.schedule-dialog .insert-heading .close:last-child { margin-left:auto }
+.schedule-dialog .insert-heading h2 { font-size:21px }
+.schedule-dialog fieldset { min-width:0; container-type:inline-size }
+.schedule-dialog [role=alert] { color:var(--error); font-size:13px; margin-bottom:10px }
+.edit-stack { display:flex; flex-direction:column; gap:15px; color:var(--ink) }
+.edit-stack p,.goal-children p { color:var(--muted); font-size:13px; line-height:1.8; overflow-wrap:anywhere }
+.edit-stack p[role=alert] { color:var(--error) }
+.editing-name { font:620 clamp(17px,4.8cqw,22px)/1.5 var(--font-serif); overflow-wrap:anywhere }
+.edit-stack .field.ink-title {
+  font:600 21px/1.5 var(--font-serif); color:var(--ink); padding:6px 2px 12px;
+  background:none; border:0; border-bottom:1px solid var(--edge); border-radius:0; box-shadow:none;
+}
+.edit-stack .field.ink-title:focus-visible { border-color:var(--focus); box-shadow:0 1px var(--focus-halo); outline:none }
+.edit-stack .ink-title::placeholder { opacity:.8; font-weight:480 }
+.edit-line,.sundries,.planner-actions,.choose-when,.quiet-row,.goal-top,.goal-summary-line,.goal-summary-line>*,.parent-target,.goal-child button,.art-picker .upload-art,.transfer-list button,.choose-existing button {
+  display:flex; align-items:center; min-width:0; gap:8px;
+}
+.edit-line { justify-content:space-between; border-bottom:var(--hair) solid var(--line); padding-bottom:6px }
+.edit-line>span:first-child { display:flex; align-items:center; gap:6px; flex:none }
+.edit-stack .key { font-size:14px; gap:6px; padding-inline:12px }
+.edit-stack .key-ghost { padding-inline:7px; color:var(--accent) }
+.edit-stack .key-primary { box-shadow:none }
+.edit-stack .key.danger { color:var(--error) }
+.edit-stack .sundries { margin:-6px 0; font-size:13px; color:var(--muted) }
+.sundries>.subject-picker { max-width:48% }
+.sundries>span { margin-left:auto }
+.edit-line .picker { border:0; background:none; color:var(--accent); box-shadow:none; padding-inline:5px; max-width:73% }
+.edit-line .picker span:first-child { overflow:hidden; text-overflow:ellipsis; min-width:0 }
+.edit-field { color:var(--ink); font-size:14px; font-weight:500 }
+.edit-field textarea { margin-top:7px; font-size:16px; min-height:75px; line-height:1.65; font-weight:440 }
+.edit-field small,.edit-line small { font-size:12px; color:var(--muted); margin-left:6px; font-weight:420 }
+.edit-line.date-edit label { white-space:nowrap }
+.edit-line.date-edit input { flex:0 1 164px; margin-left:auto; padding:6px 8px; font:530 15px var(--font-sans) }
+.when-block { display:flex; flex-direction:column; gap:9px }
+.when-block .segment { font-size:14px }
+.choose-when,.quiet-row { gap:7px; color:var(--muted); min-height:38px; font-size:14px }
+.choose-when .month { font:530 15px var(--font-sans); color:var(--accent); text-align:left }
+.choose-when .key { margin-left:auto }
+.arrange-nav { display:flex; align-items:center; justify-content:space-between; font-size:14px; margin:0 -4px 5px }
+.arrange-nav .lucide { width:15px }
+.quick-days { gap:5px }
+.quick-days button { background:var(--wash); border-radius:9px }
+.quick-days button[data-now=true] { color:var(--clay) }
+.quick-days button[aria-current=date] { background:var(--accent); color:var(--accent-ink); opacity:1 }
+.quick-moves { display:flex; flex-wrap:wrap; gap:8px }
+.quick-moves button.key { font-size:14px; min-height:44px; background:var(--wash); flex:1 }
+.planner-actions.other-date { justify-content:space-between; align-items:end }
+.other-date small { font-size:12px; display:block; color:var(--muted); margin-bottom:6px }
+.other-date .month { color:var(--accent); font:520 15px var(--font-sans); min-height:40px; gap:5px }
+.other-date .month .lucide { width:14px }
+.planner-actions { flex-wrap:wrap; justify-content:flex-end; margin-top:4px; padding-top:12px; border-top:var(--hair) solid var(--line) }
+.planner-actions>span { flex:1 }
+.art-picker .edit-line { margin-bottom:8px; border-bottom:0; justify-content:flex-start }
+.art-picker .edit-line>span { margin-right:auto }
+.art-picker .upload-art { position:relative; cursor:pointer; overflow:hidden; white-space:nowrap }
+.upload-art:focus-within { box-shadow:var(--ring) }
+.upload-art input { position:absolute; inset:0; width:100%; cursor:pointer; opacity:0 }
+.art-proof, .goal-art img { display:block; width:100%; object-fit:cover; max-height:180px; aspect-ratio:2.25; border-radius:9px }
+.art-strip { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:6px; padding:4px 0; margin-top:5px }
+.art-strip button { padding:2px; aspect-ratio:1; min-width:0 }
+.art-strip img { width:100%; height:100%; object-fit:cover; border-radius:5px }
+.art-strip [aria-pressed=true] { box-shadow:0 0 0 1.5px var(--accent) }
+.goal-top { gap:5px }
+.goal-top h3 { flex:1 }
+.goal-top .task-check { align-self:flex-start }
+.goal-top .task-check span { width:21px; height:21px }
+.goal-summary-line { line-height:1.65; justify-content:space-between; color:var(--muted); flex-wrap:wrap }
+.goal-summary-line>button,.parent-target { color:var(--accent); gap:6px; min-height:32px; text-align:left; overflow-wrap:anywhere }
+.goal-summary-line svg,.parent-target svg { width:15px }
+.goal-note,.confirm-goal { padding:12px 16px; background:var(--wash); border-radius:9px; white-space:pre-wrap }
+.goal-child button { font-size:15px; padding:9px 0; min-height:40px; text-align:left; overflow-wrap:anywhere }
+.goal-child button+button { margin-left:auto; white-space:nowrap; color:var(--accent); font-size:13px; flex:none }
+.goal-task { display:flex; align-items:center; gap:12px }
+.goal-task .schedule-item { flex:1 }
+.goal-task>small { color:var(--muted); font-size:12px; max-width:38% }
+.goal-children { max-height:250px; overflow:auto; scrollbar-width:thin }
+.goal-children:has(.goal-child,.goal-task) { margin-top:-13px }
+.goal-summary-line+.schedule-rule { padding-top:8px; border-top:var(--hair) solid var(--line) }
+.transfer-list,.choose-existing { max-height:clamp(122px,43dvh,324px); overflow:auto; scrollbar-width:thin }
+.transfer-list button,.choose-existing button {
+  width:100%; min-height:46px; justify-content:space-between; gap:12px; text-align:left; padding:7px 9px; font-size:15px;
+}
+.choose-existing button>span,.transfer-list button>span { flex:1; overflow-wrap:anywhere }
+.choose-existing small,.transfer-list small { color:var(--muted); font-size:12px }
+.choose-existing small { display:block; margin-top:4px }
+.transfer-list i { display:grid; place-items:center; width:18px; height:18px; border:1px solid var(--edge); border-radius:50% }
+.transfer-list [aria-checked=true] i { color:var(--accent-ink); background:var(--accent) }
+.transfer-list .lucide { width:13px; height:13px; stroke-width:2.5 }
+.choose-existing [aria-pressed=true],.transfer-list [aria-checked=true] { color:var(--accent); background:var(--wash) }
+@media(hover:hover) {
+  .transfer-list button:hover,.choose-existing button:hover,.goal-child button:hover,.goal-summary-line button:hover { background:var(--wash) }
+}
+@container(max-width:338px) {
+  .edit-stack .key { padding-inline:8px; gap:4px; font-size:13px }
+  .edit-stack { gap:10px }
+  .edit-stack .key-ghost { padding-inline:4px }
+  .edit-line.date-edit small,.sundries>span { display:none }
+  .choose-when .month { font-size:13px }
+  .edit-stack .planner-actions { gap:4px }
+  .art-strip { grid-template-columns:repeat(4,1fr) }
+  .art-strip button { aspect-ratio:1.35 }
+  .schedule-dialog .quick-days { gap:1px }
+  .quick-days button span { font-size:11px }
+  .quick-days button b { font-size:16px }
+}
+@media(max-height:655px) {
+  .schedule-dialog.panel { --margin:19px; --hit:36px }
+  .schedule-dialog .insert-heading { margin-bottom:10px }
+  .edit-stack { gap:9px }
+  .art-proof,.goal-art img { max-height:103px }
+  .planner-actions { padding-top:9px }
+}
+@media(max-width:600px) {
+  .schedule-dialog.panel { width:calc(100vw - 16px); max-height:calc(100dvh - 18px); --hit:44px }
+  .edit-stack .key-primary { min-height:43px }
+}

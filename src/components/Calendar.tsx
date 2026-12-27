@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Book, Cake, ChevronDown, ChevronLeft, ChevronRight, Heart } from 'lucide-react'
 import { Button } from '../../controls/src/components/ui/fields'
 import { PaperPage, SelectField } from '../../controls/src/components/ui/layers'
@@ -22,6 +22,8 @@ type Props = {
   today: string
   busy: boolean
   events: Occasion[]
+  tools?: ReactNode
+  deadlines?: ReactNode
   select: (day: string) => void
   cover: () => void
   life: (event: Occasion) => void
@@ -30,7 +32,7 @@ const last = '2100-12-31'
 const weekdays = Array.from('一二三四五六日', (d) => '周' + d)
 const month = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long' })
 
-function Month({ first, selected, today, events, select }: Props) {
+export function Month({ first, selected, today, events, select, label }: Pick<Props, 'first' | 'selected' | 'today' | 'events' | 'select'> & { label?: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [cursor, setCursor] = useState(selected)
   const year = Number(cursor.slice(0, 4))
@@ -73,8 +75,8 @@ function Month({ first, selected, today, events, select }: Props) {
       description="选择要翻到的日期"
       contentClassName="month-picker"
       trigger={
-        <button className="month" aria-label="打开月历">
-          <time dateTime={selected}>{month.format(localDate(selected))}</time>
+        <button type="button" className="month" aria-label="打开月历">
+          <time dateTime={selected}>{label ?? month.format(localDate(selected))}</time>
           <ChevronDown />
         </button>
       }
@@ -174,9 +176,10 @@ export default function Calendar(props: Props) {
   const alerts = reminders(events, selected)
   return (
     <div className="dates">
-      <div className="date-line">
+      <div className="date-line" data-schedule={props.tools ? true : undefined}>
         <Month {...props} />
         <span>{lunar && '农历' + lunarLabel(lunar)}</span>
+        {props.tools}
         {today !== selected ? (
           <Button variant="ghost" disabled={busy} onClick={() => select(today)}>
             今天
@@ -239,8 +242,9 @@ export default function Calendar(props: Props) {
           <ChevronRight />
         </button>
       </nav>
-      {!!alerts.length && (
+      {(alerts.length > 0 || props.deadlines) && (
         <div className="day-alerts">
+          {props.deadlines}
           {alerts.map(({ event, milestone, days }) => (
             <button key={event.id} onClick={() => life(event)}>
               {event.mode === 'birthday' ? <Cake /> : <Heart />}

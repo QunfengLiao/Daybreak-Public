@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Star } from 'lucide-react'
+import { Pin } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Textarea } from '../../../controls/src/components/ui/fields'
 import { SelectField } from '../../../controls/src/components/ui/layers'
@@ -114,7 +114,7 @@ export default function Tomorrow({ source, close, next }: Props) {
         <SelectField
           className="picked-plan"
           label="明天接着做"
-          icon={<Star fill="currentColor" />}
+          icon={<Pin fill="currentColor" />}
           options={labels}
           disabled={saving}
           value={chosen ? labels[pending.indexOf(chosen)] : ''}

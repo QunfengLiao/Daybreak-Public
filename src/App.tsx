@@ -15,6 +15,11 @@ import { useCapture } from './features/plans/useCapture'
 import { usePlanner, view } from './features/plans/usePlanner'
 import { dayKey } from './features/plans/calendar'
 import DayPlans from './features/plans/DayPlans'
+import { PlanningContext, useSchedule } from './features/schedule/useSchedule'
+import { DailyDeadlines, PeriodBar } from './features/schedule/PeriodBar'
+import { ScheduleSpread } from './features/schedule/ScheduleSpread'
+import { ScheduleDialog } from './features/schedule/ScheduleDialog'
+import { dueOn } from './features/schedule/model'
 import { useFocus } from './features/focus/useFocus'
 import { displayTime } from './features/focus/timer'
 import { useMini } from './features/focus/useMini'
@@ -33,7 +38,7 @@ import { photoStyle } from './features/skins/appearance'
 import { usePhotoPalette } from './features/skins/palette'
 
 const sections = [
-  ['plans', '日程', ListChecks, '安排每日计划'],
+  ['plans', '日程', ListChecks, '安排日、周、月和年计划'],
   ['focus', '心流', Timer, '专注计时与环境声'],
   ['journal', '手记', BookOpen, '写日记与收集照片'],
   ['life', '岁时', CalendarHeart, '日子与提醒'],
@@ -94,7 +99,7 @@ export default function App() {
   const tone = usePhotoPalette(targets.personal?.src)
   const planner = usePlanner(plans, today)
   const clock = useFocus(planner.editCategories)
-  const { selected, busy, open } = planner
+  const { selected, open } = planner
   const added = useCapture(planner)
   // The open spread may show tomorrow. Keep the focus queue tied to the local day.
   const [todayPage, setTodayPage] = useState<Day>()
@@ -123,6 +128,12 @@ export default function App() {
     setPanel('focus')
   })
   const turner = useRef<TurnCommand | null>(null)
+  const schedule = useSchedule(planner, clock, today, first, life.events, added, dir => turner.current?.(dir), event => {
+    if (!life.editing) life.edit(event)
+    setPanel('life')
+  })
+  const busy = planner.busy || schedule.busy
+  const period = panel === 'plans' ? schedule.period : 'day'
   const [hasOpened, setHasOpened] = useState(false)
   const reduced = useReducedMotion()
   const dated = panel === 'plans' || panel === 'journal'
@@ -162,6 +173,7 @@ export default function App() {
     setViaCard(false)
     setClosed(!day)
     if (fromCard) {
+      schedule.setPeriod('day')
       setPanel('plans')
       select(today)
     } else if (day) select(day)
@@ -179,26 +191,26 @@ export default function App() {
       </div>
     )
 
-  function calendar(day: string, preview = false) {
+  function calendar(day: string, preview = false, agenda = false) {
+    const due = agenda ? dueOn(schedule.data?.goals ?? [], day) : []
     return (
       <Calendar
         first={first}
+        tools={agenda && <PeriodBar period="day" />}
+        deadlines={due.length ? <DailyDeadlines goals={due} /> : null}
         selected={day}
         today={today}
         busy={!preview && busy}
         events={life.events}
         select={select}
         cover={closeBook}
-        life={(event) => {
-          if (!life.editing) life.edit(event)
-          setPanel('life')
-        }}
+        life={schedule.showEvent}
       />
     )
   }
   const planProps: ComponentProps<typeof DayPlans> = {
     planner,
-    calendar: calendar(selected),
+    calendar: calendar(selected, false, true),
     today,
     first,
     skin: appearance.skin,
@@ -227,7 +239,7 @@ export default function App() {
   const linkedCover = {
     book, today, first, skin: appearance.skin, bookmark, timer, card,
     linked: targets.cover,
-    onToday: !showCard && canVisitToday && (panel !== 'plans' || selected !== today) ? openToday : undefined,
+    onToday: !showCard && canVisitToday && (panel !== 'plans' || period !== 'day' || selected !== today) ? openToday : undefined,
     unlink: async () => {
       const photo = editor.data.photo
       if (!photo || editor.busy) return false
@@ -262,7 +274,7 @@ export default function App() {
   const previewCover = preview === 'cover' && !closed
   const covered = closed || previewCover
   const previewPlans = (viaCard || (preview === 'spread' && !!(targets.card || background)))
-    && (panel !== 'plans' || selected !== today)
+    && (panel !== 'plans' || period !== 'day' || selected !== today)
   const journalDays = showingJournal && !dirty.includes(selected) ? [...dirty, selected] : dirty
   const animate = reduced || peeling ? false : { opacity: 0, y: 5 }
   const workspace = (
@@ -318,6 +330,7 @@ export default function App() {
             sessions={clock.data.records}
             onVisit={(day, section, period = 'day') => {
               setHistory(section === 'focus' ? { day, period } : undefined)
+              if (section === 'plans') schedule.setPeriod('day')
               select(day)
               setPanel(section)
             }}
@@ -354,7 +367,8 @@ export default function App() {
           {closed && <BookCover {...linkedCover} onTurn={() => turner.current?.(1)} />}
           {previewCover && <BookCover {...linkedCover} preview />}
           <PageTurn
-            key={panel + closed}
+            key={panel + period + closed}
+            period={period}
             control={turner}
             dated={dated}
             day={selected}
@@ -373,8 +387,10 @@ export default function App() {
                   <div className="chapter">
                     {panel === 'journal' ? (
                       journal(day, false, true)
+                    ) : period !== 'day' ? (
+                      <ScheduleSpread {...planProps} key={day} day={day} preview />
                     ) : (
-                      <Underleaf key={day} {...planProps} calendar={calendar(day, true)} day={day} />
+                      <Underleaf key={day} {...planProps} calendar={calendar(day, true, true)} day={day} />
                     )}
                   </div>
                 </div>
@@ -387,7 +403,7 @@ export default function App() {
             {readable && <i className="ribbon" aria-hidden />}
             {previewPlans && (
               <div className="chapter">
-                <Underleaf {...planProps} calendar={calendar(today)} day={today} />
+                <Underleaf {...planProps} calendar={calendar(today, true, true)} day={today} />
               </div>
             )}
             {readable && panel === 'plans' && (
@@ -398,7 +414,9 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.16 }}
               >
-                <DayPlans key={selected} {...planProps} />
+                {period === 'day'
+                  ? <DayPlans key={selected} {...planProps} />
+                  : <ScheduleSpread {...planProps} day={selected} />}
               </motion.div>
             )}
             <motion.div
@@ -465,6 +483,7 @@ export default function App() {
               )}
               {clock.finished?.source && (
                 <Button variant="ghost" disabled={busy} onClick={() => {
+                  schedule.setPeriod('day')
                   select(clock.finished!.source!.day)
                   setPanel('plans')
                   clock.clearNotice()
@@ -479,13 +498,16 @@ export default function App() {
           )}
         </main>
       </div>
+      <ScheduleDialog />
       <Toaster dark={dark} />
     </div>
   )
   return (
     <PostcardProvider today={today} selected={selected} events={life.events} photo={targets.card} visit={visit}
       previewing={!!editor.draft || !editor.ready} previewCard={editor.previewCard}>
-      <PlacesProvider enabled={!closed}>{workspace}</PlacesProvider>
+      <PlanningContext.Provider value={schedule}>
+        <PlacesProvider enabled={!closed}>{workspace}</PlacesProvider>
+      </PlanningContext.Provider>
     </PostcardProvider>
   )
 }
