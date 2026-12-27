@@ -8,6 +8,7 @@ import { mkdir, readFile, realpath, rm, rmdir, stat, unlink } from 'node:fs/prom
 import { basename, dirname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
+import { scheduleChecks } from './schedule-test.mjs'
 import { dailyChecks } from './daily-test.mjs'
 import { soundChecks } from './sound-test.mjs'
 import { statisticsChecks } from './statistics-test.mjs'
@@ -31,7 +32,8 @@ const soundsOnly = process.argv.includes('--sounds-only')
 const statsOnly = process.argv.includes('--statistics-only')
 const jacketsOnly = process.argv.includes('--jackets-only')
 const managementOnly = process.argv.includes('--management-only')
-const quick = calendarOnly || postcardsOnly || postersOnly || skinsOnly || soundsOnly || statsOnly || jacketsOnly || managementOnly
+const scheduleOnly = process.argv.includes('--schedule-only')
+const quick = scheduleOnly || calendarOnly || postcardsOnly || postersOnly || skinsOnly || soundsOnly || statsOnly || jacketsOnly || managementOnly
 const dailyOnly = process.argv.includes('--daily-only') || quick
 const release = process.argv.includes('--release')
 const config = {
@@ -949,6 +951,10 @@ async function clearSession() {
   await rmdir(data)
 }
 if (!dailyOnly) await clearSession()
+if (!quick || scheduleOnly) {
+  await scheduleChecks({runWindow, button, choose, screenshot, visit})
+  await clearSession()
+}
 if (!quick || managementOnly) {
   await managementChecks({ runWindow, button, screenshot, visit })
   await clearSession()
