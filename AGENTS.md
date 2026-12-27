@@ -49,6 +49,7 @@ Daybreak 是一本可离线使用的每日手帐。桌面端用 React 和 TypeSc
 | [journal/](src/features/journal/) | `JournalPage.tsx` 编辑正文、照片和自动保存，`JournalIndex.tsx` 查找历史日记 | `src/platform/pages.ts`、`src/platform/notebook.ts`、`pages.rs` |
 | [life/](src/features/life/) | `LifePage.tsx` 和 `OccasionEditor.tsx` 管重要日子，`dates.ts`、`lunar.ts`、`holidays.ts` 管日期与调休，`CycleDialog.tsx` 管月信和隐藏名称后的个人记录 | `pages.rs`、`privacy.rs`。月历展示另看 `src/components/Calendar.tsx` |
 | [notebook/](src/features/notebook/) | `Notebook.tsx` 管设置、备份和更新，`WeekReview.tsx` 管周回顾，`YearReview.tsx` 保留待年底评估，当前不挂载。`BookCover.tsx` 管封面，`Places.tsx` 管常用入口，`DeviceBackup.tsx` 管本机备份 | `archive.rs` 处理年册与备份文件，`backup.rs` 管自动备份，`places.rs` 管常用路径 |
+| [schedule/](src/features/schedule/) | `PeriodBar.tsx` 日周月年，`WeekSpread.tsx` 周排期，`Goals.tsx` 月历与扉页，`ScheduleDialog.tsx` 编辑入口，`useSchedule.ts` 读写与撤销 | [schedule.rs](src-tauri/src/schedule.rs)、[schedule/](src-tauri/src/schedule/)、[007_schedule.sql](src-tauri/migrations/007_schedule.sql) |
 | [postcards/](src/features/postcards/) | `gallery.ts` 管选图，`groups.ts` 和 `week.ts` 管分组及按周安排，`Album.tsx`、`Collection.tsx` 和 `GroupEditor.tsx` 管浏览与编辑，`PictureViewer.tsx` 管大图预览，`cache.ts` 管缓存 | 日程页相框在 [plans/Postcard.tsx](src/features/plans/Postcard.tsx)，摄影来源见 `photography.json`，下载校验在 `photography.rs`，图片导出由 `save.ts` 和 `poster.rs` 处理 |
 | [share/](src/features/share/) | `Studio.tsx` 编辑日签，`paint.ts` 与 `lettering.ts` 绘制和排版，`export.ts` 导出 | `poster.rs` 校验并保存 PNG。测试默认隐私、分页、取消和同名文件 |
 | [skins/](src/features/skins/) | `SkinStudio.tsx` 编辑皮肤，`PhotoCrop.tsx` 裁切照片，`appearance.ts` 管外观设置 | `src/App.tsx` 应用主题，`pages.rs` 校验保存内容 |
@@ -80,6 +81,7 @@ Daybreak 是一本可离线使用的每日手帐。桌面端用 React 和 TypeSc
 | 桌面交互与持久化 | Windows 用 `pnpm run test:ui` 检查 WebView2、Tauri、SQLite 和重启。发布构建复测用 `pnpm run test:ui:release`。检查窄屏、暗色、键盘操作和保存失败后的恢复 |
 | 共享控件 | `pnpm run test:controls`，影响客户端时补测对应页面 |
 | 环境声、日历、明信片、皮肤或日签 | Windows 用 `node scripts/ui-test.mjs` 分别带 `--sounds-only`、`--calendar-only`、`--postcards-only`、`--skins-only` 或 `--posters-only` 做定向回归 |
+| 日程、周计划与月年目标 | Windows 用 `node scripts/ui-test.mjs --schedule-only` 检查排期、关联、编辑冲突、窄屏、深色和重启。迁移与备份只使用测试库 |
 | 专注分类、图表、目标 | Windows 用 `node scripts/ui-test.mjs --statistics-only` 验证计划带入、分类补记、周目标、日周月统计和重启。计算口径见 [statistics.ts](src/features/focus/statistics.ts) |
 | 分类管理与岁时标星 | Windows 用 `node scripts/ui-test.mjs --management-only` 验证改名、选色、删除、草稿和目标联动、唯一重要日、取消、撤销、删除和重启 |
 | 书皮、翻开与合上 | Windows 用 `node scripts/ui-test.mjs --jackets-only` 验证四个分区、原页重开、照片与计时。书皮对应关系见 [jackets.ts](src/features/notebook/jackets.ts) |

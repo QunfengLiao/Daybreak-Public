@@ -38,6 +38,7 @@ pnpm run desktop:trial
 
 ## 代码导航
 
+- `src/features/schedule/` 管理日程的时间范围、周排期、待安排与目标。通过 `src/platform/schedule.ts` 调用主窗口命令。数据库 v7 不可降级，迁移和恢复只用隔离测试库。
 - `src/features/plans/` 管理编辑、草稿、日期与提交状态。组件通过 `src/platform/plans.ts` 访问本机。
 - `src/features/focus/`、`journal/`、`life/`、`notebook/`、`skins/` 维护各自的业务规则，通过 `usePage.ts` 和 `src/platform/pages.ts` 读写版本化记录。
 - `src/features/postcards/` 管理选图、摄影目录与缓存。`src/features/share/` 将明确选择的内容排成日签。`src/features/life/holidays.ts` 保存年度放假与补班表。
@@ -62,6 +63,7 @@ pnpm run docs:images
 | --- | --- |
 | 首页、贡献文档、发布范围及许可 | `pnpm run check:public` |
 | 专注环境声 | `node scripts/ui-test.mjs --sounds-only` |
+| 日周月年、待安排、关联目标、改期和重启 | `node scripts/ui-test.mjs --schedule-only`，加 `--release` 可复测发布构建 |
 | 专注分类、日周月统计与每周目标 | `node scripts/ui-test.mjs --statistics-only` |
 | 分类管理、计时与目标联动、岁时重要日、取消与重开 | `node scripts/ui-test.mjs --management-only` |
 | 书皮、合上与原页重开 | `node scripts/ui-test.mjs --jackets-only` |

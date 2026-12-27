@@ -15,7 +15,7 @@
 
 ## Start with today
 
-Star the one thing you want to get done this morning. Start a focus timer and watch a little boat cross the water. In the evening, add a photo and a few lines to your journal. Carry an unfinished task into tomorrow with a note about where to pick up.
+Pick the one thing you want to get done this morning. Start a focus timer and watch a little boat cross the water. In the evening, add a photo and a few lines to your journal. Carry an unfinished task into tomorrow with a note about where to pick up.
 
 | What you want to do | Where to start |
 | --- | --- |
@@ -24,6 +24,8 @@ Star the one thing you want to get done this morning. Start a focus timer and wa
 | Review time spent | **Focus → Focus records** · Explore daily shares, weekly bars and monthly trends by category. Set weekly goals for all focus time or for individual subjects. Use 管理分类 to rename, recolor or delete a category without losing recorded time. |
 | Find a memory from a trip | **手记 (Journal)** · Search by date or keyword, or open 周回顾 (Weekly Review) in the toolbar. |
 | Remember a birthday | **岁时 (Important Dates)** · Track birthdays on the Gregorian or Chinese lunar calendar, count days together or count down to a trip. Star one date to keep it in front. |
+
+**In development** · The [Plans tab](docs/guide.md#日周月年计划开发版) in the source build now has day, week, month and year views. Save an idea in 待安排 (Inbox), choose a week, then drag it onto a day. The pin marks your priority for the day. The heart saves a postcard. These changes are not in the 0.7.0 downloads below.
 
 ## Make a card worth keeping
 
