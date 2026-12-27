@@ -4,7 +4,7 @@
 <h1 align="center">Daybreak</h1>
 <p align="center"><strong>一天一页的手帐，写计划，也写生活。</strong></p>
 <p align="center">离线可用 · 本机保存 · 无需注册</p>
-<p align="center"><strong><a href="https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.7.0/Daybreak_0.7.0_x64-setup.exe">下载 Windows 版</a>　·　<a href="https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.7.0/Daybreak_0.7.0_universal.dmg">下载 Mac 通用版</a></strong></p>
+<p align="center"><strong><a href="https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.0/Daybreak_0.8.0_x64-setup.exe">下载 Windows 版</a>　·　<a href="https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.0/Daybreak_0.8.0_universal.dmg">下载 Mac 通用版</a></strong></p>
 <p align="center"><a href="README.en.md" lang="en">English</a> · <a href="docs/guide.md">使用指南</a> · <a href="CHANGELOG.md">版本记录</a> · <a href="CONTRIBUTING.md">一起开发</a></p>
 
 <p align="center">
@@ -38,7 +38,7 @@
 
 计划、日记和岁时里的日子都可以生成图片。挑一张插画或自己的照片，选纸上手帐、电影画幅或杂志封面。确认预览后，复制图片或保存为 PNG。支持 3∶4、9∶16 和正方形，长文可以分页。应用不会代你发布。
 
-0.7.0 导出的日签不带下载二维码。
+0.8.0 导出的日签不带下载二维码。
 
 <details>
 <summary><strong>翻看八套纸张</strong>　从春日来信到松林夜读</summary>
@@ -62,12 +62,14 @@
 
 ## 下载与安装
 
-**[Daybreak 0.7.0 · 晨光书桌](https://github.com/QunfengLiao/Daybreak-Public/releases/tag/v0.7.0)**　[官网下载页](https://qunfengliao.github.io/daybreak/#download) · 简体中文界面。用过开发版或便携版，请先[备份手帐](docs/guide.md#打开与升级)并退出旧程序。
+**[Daybreak 0.8.0 · 日程手帐](https://github.com/QunfengLiao/Daybreak-Public/releases/tag/v0.8.0)**　[官网下载页](https://qunfengliao.github.io/daybreak/#download) · 简体中文界面。
 
-- [Windows x64 安装包](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.7.0/Daybreak_0.7.0_x64-setup.exe)　运行 `.exe`，安装后从开始菜单打开。已在 Windows 上验证桌面交互、保存、重启和升级流程。
-- [Mac 通用安装包](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.7.0/Daybreak_0.7.0_universal.dmg)　打开 `.dmg`，将 Daybreak 拖入「应用程序」。已在 Apple 芯片的 Mac 上自动验证首次启动。已校验 Intel 架构，尚未在 Intel Mac 上实测。
+已安装 0.7.0？先[备份手帐](docs/guide.md#打开与升级)，再打开「设置 → 软件更新」。下载就绪后，点「重启并更新」。旧版无法直接打开升级后的数据库。使用开发版或便携版时，请先备份并退出旧程序，再下载安装包。
 
-Windows 版没有发布者证书，Mac 版使用临时签名，未经 Apple 公证。安装前请核对[文件校验值](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.7.0/SHA256SUMS)并阅读[安装说明](docs/guide.md#首次安装)。
+- [Windows x64 安装包](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.0/Daybreak_0.8.0_x64-setup.exe)　运行 `.exe`，安装后从开始菜单打开。已在 Windows 上验证桌面交互、保存、重启和升级流程。
+- [Mac 通用安装包](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.0/Daybreak_0.8.0_universal.dmg)　打开 `.dmg`，将 Daybreak 拖入「应用程序」。已在 Apple 芯片的 Mac 上自动验证首次启动。已校验 Intel 架构，尚未在 Intel Mac 上实测。
+
+Windows 版没有发布者证书，Mac 版使用临时签名，未经 Apple 公证。安装前请核对[文件校验值](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.0/SHA256SUMS)并阅读[安装说明](docs/guide.md#首次安装)。
 
 ### 从源码试用
 
