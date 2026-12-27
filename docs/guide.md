@@ -2,15 +2,22 @@
 
 [项目首页](../README.md) · [隐私与联网](../PRIVACY.md) · [从源码运行](development.md) · [安装与升级](updates.md)
 
-## 打开原来的手帐
+## 首次安装
 
-从 **0.7.0** 起，Windows x64 安装版和 macOS 应用支持在「设置 → 软件更新」接收新版本。Windows 首次运行 `Daybreak_<版本>_x64-setup.exe`，随后从开始菜单打开 Daybreak。Mac 下载通用 DMG，将 Daybreak 拖入「应用程序」，兼容 Apple 芯片与 Intel。安装包未使用 Windows 发布者证书或 Apple 公证，系统可能提示无法验证发布者。请先核对来源。
+在 [GitHub 发布页](https://github.com/QunfengLiao/Daybreak-Public/releases/latest) 选择自己的平台。第一次安装只需一个文件。
+
+- **Windows x64**　运行文件名以 `_x64-setup.exe` 结尾的程序，安装完成后从开始菜单打开。
+- **Mac**　Apple 芯片和 Intel 使用同一个 `_universal.dmg`。打开磁盘映像，将 Daybreak 拖入「应用程序」，从那里启动。
+
+Windows 安装包没有发布者证书，Mac 应用使用临时签名，未经 Apple 公证。系统可能提示风险或阻止打开。请核对下载来源，并将本机文件的 SHA-256 与同一发布页的 `SHA256SUMS` 比较。不一致时请停止安装。安全提示可参阅 [Microsoft 的说明](https://support.microsoft.com/zh-cn/windows/security/windows-security/app-browser-control-in-the-windows-security-app)和 [Apple 的说明](https://support.apple.com/zh-cn/102445)。
+
+后续版本可在「设置 → 软件更新」中获取。`.app.tar.gz`、`.sig` 和 `latest.json` 供更新器使用。
+
+## 打开原来的手帐
 
 使用过便携版的用户需要先安装一次。若原桌面快捷方式仍指向 `artifacts/windows-x64/Daybreak/Daybreak.exe`，请改用安装版入口。开发时在 OpenIDEA 选择 **Daybreak 桌面开发** 或运行 `pnpm run desktop`。从源码刷新本机便携版及其桌面快捷方式仍可用 `pnpm run update:windows`。
 
 桌面快捷方式和常规开发入口使用同一本手帐，数据在 `%APPDATA%\app.daybreak.notebook`。切换前先保存并退出已打开的窗口。首次从旧版升级时，请在程序退出后备份数据目录。新版自动升级数据库，回退到旧版程序需要恢复升级前的数据副本。
-
-以上安装步骤适用于正式安装包发布后。仓库内的本地构建和模拟安装包只用于开发与验收。
 
 ## 独立体验版与控件预览
 
@@ -113,4 +120,4 @@
 - **备份范围**　文件未加密，上限 256 MB。包含计划、已保存的日记及照片、已结算的专注、岁时日子、封面与外观。不含计划草稿、未结束计时、常用入口、经期记录、备份路径或验证设置。管理过分类或已标星重要日时写出 v6。其余手帐中，有计划或专注分类、自定义分类、周目标或固定书皮时写出 v5，否则有新版照片展示设置时写出 v4，仅有日记照片时写出 v3，其余写出 v2。支持读取 v1 至 v6，旧客户端无法导入高于自身支持版本的备份。这里的版本指备份文件格式，与数据库版本分开计算。
 - **明信片**　手动选图、收藏、明信片年册、相册副本和摄影缓存保存在本机 WebView 的站点数据中，不随 `.daybreak` 文件导出。Windows 常用版使用 `%LOCALAPPDATA%\app.daybreak.notebook`，独立体验版使用 `%LOCALAPPDATA%\app.daybreak.continuity`。清理站点数据会丢失这些内容。请单独留好原图和导出的日签。
 - **补回**　保留已有内容，补回缺少的整日计划和独立日记。重要日子、外观、手帐设置、专注各按独立分区判断，已有分区整页保留。恢复后重开手帐。暂无云同步或 HTML 原型导入。
-- 桌面交互已在 Windows WebView2 上验证。移动截图来自模拟视口与注入触摸事件，macOS、iPhone、Android 仍需独立构建和真机验证。
+- 桌面交互已在 Windows WebView2 上验证。Mac 通用版已在 Apple 芯片上自动验证首次启动，仍需在 Intel Mac 上实测。窄屏截图来自模拟视口与触摸事件，尚未发布 iPhone 或 Android 安装包。

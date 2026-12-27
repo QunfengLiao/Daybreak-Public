@@ -3,8 +3,9 @@
 </p>
 <h1 align="center">Daybreak</h1>
 <p align="center"><strong>One page a day for the things you plan and the moments you keep.</strong></p>
-<p align="center">Works offline · Stored on your device · No account</p>
-<p align="center"><a href="README.md" lang="zh-CN">简体中文</a> · <a href="docs/guide.md">User guide (中文)</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
+<p align="center">Offline · On your device · No account</p>
+<p align="center">Download　<strong><a href="https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.7.0/Daybreak_0.7.0_x64-setup.exe">Windows x64</a> · <a href="https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.7.0/Daybreak_0.7.0_universal.dmg">Mac Universal</a></strong></p>
+<p align="center"><a href="README.md" lang="zh-CN">简体中文</a> · <a href="docs/guide.md">Guide</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center">
   <img src="docs/images/today.webp" width="62%" alt="A completed four-item plan beside a blue whale postcard">
@@ -35,7 +36,7 @@ Star the one thing you want to get done this morning. Start a focus timer and wa
 
 Choose a journal excerpt, a completed plan or a special date. Pick an illustration or a local photo, edit the caption, then preview your card. Copy it or save it as a PNG in portrait, story or square format. Long entries can span several pages. Daybreak never posts on your behalf.
 
-Cards have no QR code before downloads open. Once available, you can choose whether to include a link to the Daybreak download page each time you make a card.
+Cards exported by 0.7.0 do not include a download QR code.
 
 <details>
 <summary><strong>See all eight paper styles</strong> · From Spring Letter to Pine Forest</summary>
@@ -57,9 +58,16 @@ Close the notebook from the top left to set it down on a sunlit wooden desk. Tap
 
 </details>
 
-## Try the desktop app
+## Download and install
 
-**0.7.0 · Preparing for release.** No public installers are available yet. The first release targets Windows x64 and macOS. Testing so far has focused on Windows. The interface is in Simplified Chinese.
+**[Daybreak 0.7.0 · 晨光书桌](https://github.com/QunfengLiao/Daybreak-Public/releases/tag/v0.7.0)** · [Download page](https://qunfengliao.github.io/daybreak/#download) · Simplified Chinese interface. If you used a development or portable build, [back up your notebook](docs/guide.md#打开与升级) and quit the previous app before installing.
+
+- [Windows x64 installer](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.7.0/Daybreak_0.7.0_x64-setup.exe) · Run the `.exe`, then open Daybreak from the Start menu. Desktop interactions, persistence, restarts and the upgrade flow were tested on Windows.
+- [Universal Mac installer](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.7.0/Daybreak_0.7.0_universal.dmg) · Open the `.dmg` and drag Daybreak to Applications. The app passed an automated first launch on Apple silicon. The Intel slice was verified but has not been tested on Intel hardware.
+
+The Windows installer has no publisher certificate. The Mac app is ad hoc signed and has not been notarized by Apple. Check the [SHA-256 hashes](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.7.0/SHA256SUMS) and [installation notes](docs/guide.md#首次安装) before opening.
+
+### Try it from source
 
 Install Node.js 24, pnpm 12, stable Rust and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/). In the repository root, run
 

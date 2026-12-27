@@ -4,13 +4,14 @@
 <h1 align="center">Daybreak</h1>
 <p align="center"><strong>一天一页的手帐，写计划，也写生活。</strong></p>
 <p align="center">离线可用 · 本机保存 · 无需注册</p>
+<p align="center"><strong><a href="https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.7.0/Daybreak_0.7.0_x64-setup.exe">下载 Windows 版</a>　·　<a href="https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.7.0/Daybreak_0.7.0_universal.dmg">下载 Mac 通用版</a></strong></p>
 <p align="center"><a href="README.en.md" lang="en">English</a> · <a href="docs/guide.md">使用指南</a> · <a href="CHANGELOG.md">版本记录</a> · <a href="CONTRIBUTING.md">一起开发</a></p>
 
 <p align="center">
   <img src="docs/images/today.webp" width="62%" alt="左页的四件事已完成，右页贴着一张蓝鲸明信片">
   <img src="docs/images/done.webp" width="35%" alt="同一张明信片生成的日签，仅显示完成进度 4/4">
 </p>
-<p align="center"><em>今天做完了 4 件事。分享进度，把细节留给自己。</em></p>
+<p align="center"><em>做完 4 件事，分享进度，保留细节。</em></p>
 
 ## 从今天这一页开始
 
@@ -35,7 +36,7 @@
 
 计划、日记和岁时里的日子都可以生成图片。挑一张插画或自己的照片，选纸上手帐、电影画幅或杂志封面。确认预览后，复制图片或保存为 PNG。支持 3∶4、9∶16 和正方形，长文可以分页。应用不会代你发布。
 
-下载页开放前，日签不带二维码。开放后，仍由你决定要不要在这次分享的图片上附下载码。
+0.7.0 导出的日签不带下载二维码。
 
 <details>
 <summary><strong>翻看八套纸张</strong>　从春日来信到松林夜读</summary>
@@ -57,9 +58,16 @@
 
 </details>
 
-## 获取和试用
+## 下载与安装
 
-**0.7.0 · 发布准备中**　目前没有公开安装包。首发计划支持 Windows x64 和 macOS。现阶段以 Windows 实机验证为主，界面使用简体中文。已有手帐请先看[备份与升级](docs/guide.md#打开与升级)。
+**[Daybreak 0.7.0 · 晨光书桌](https://github.com/QunfengLiao/Daybreak-Public/releases/tag/v0.7.0)**　[官网下载页](https://qunfengliao.github.io/daybreak/#download) · 简体中文界面。用过开发版或便携版，请先[备份手帐](docs/guide.md#打开与升级)并退出旧程序。
+
+- [Windows x64 安装包](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.7.0/Daybreak_0.7.0_x64-setup.exe)　运行 `.exe`，安装后从开始菜单打开。已在 Windows 上验证桌面交互、保存、重启和升级流程。
+- [Mac 通用安装包](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.7.0/Daybreak_0.7.0_universal.dmg)　打开 `.dmg`，将 Daybreak 拖入「应用程序」。已在 Apple 芯片的 Mac 上自动验证首次启动。已校验 Intel 架构，尚未在 Intel Mac 上实测。
+
+Windows 版没有发布者证书，Mac 版使用临时签名，未经 Apple 公证。安装前请核对[文件校验值](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.7.0/SHA256SUMS)并阅读[安装说明](docs/guide.md#首次安装)。
+
+### 从源码试用
 
 从源码试用需要 Node.js 24、pnpm 12、稳定版 Rust 和 [Tauri 2 的系统依赖](https://v2.tauri.app/start/prerequisites/)。在仓库根目录运行
 
