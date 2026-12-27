@@ -2,11 +2,13 @@
 
 从 0.7.0 起发布桌面安装包。0.5.0 和 0.6.0 是本地体验版。
 
-## 0.8.1 · 日程视图切换（未发布）
+## 0.8.1 · 2026-12-27 · 日程视图切换
+
+[下载 Windows x64 与 Apple 芯片 Mac 版](https://github.com/QunfengLiao/Daybreak-Public/releases/tag/v0.8.1) · [对应源码](https://github.com/QunfengLiao/Daybreak-Public/tree/v0.8.1)
 
 - 「日、周、月、年」和「待安排」固定在日程左页顶部。切换时按钮和键盘焦点保持原位，读取年度照片时保留已有计划和待安排数量。
 - 四种视图分别用太阳、周历、月历和四个季度方格标识。点选时图标和底色在原地变化。用键盘切换或开启「减少动态效果」后，选中状态立即更新。
-- 从 0.8.1 起，Mac 版只支持 Apple 芯片。Intel Mac 可继续使用 0.8.0 通用版。Windows 版仍支持 x64。
+- 从 0.8.1 起，Mac 版只支持 Apple 芯片。Intel Mac 可继续使用 [0.8.0 通用版](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.0/Daybreak_0.8.0_universal.dmg)。Windows 版仍支持 x64。
 
 ## 0.8.0 · 2026-12-27 · 日程手帐
 

@@ -7,11 +7,11 @@
 在 [GitHub 发布页](https://github.com/QunfengLiao/Daybreak-Public/releases/latest) 选择自己的平台。第一次安装只需一个文件。
 
 - **Windows x64**　运行文件名以 `_x64-setup.exe` 结尾的程序，安装完成后从开始菜单打开。
-- **Mac**　0.7.0 和 0.8.0 的通用安装包支持 Apple 芯片和 Intel。后续版本仅支持 Apple 芯片，请使用 `_aarch64.dmg`。打开磁盘映像，将 Daybreak 拖入「应用程序」，从那里启动。
+- **Mac**　Apple 芯片请使用 `_aarch64.dmg`，Intel Mac 请下载 [0.8.0 通用版](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.0/Daybreak_0.8.0_universal.dmg)。打开磁盘映像，将 Daybreak 拖入「应用程序」，从那里启动。
 
 Windows 安装包没有发布者证书，Mac 应用使用临时签名，未经 Apple 公证。系统可能提示风险或阻止打开。请核对下载来源，并将本机文件的 SHA-256 与同一发布页的 `SHA256SUMS` 比较。不一致时请停止安装。安全提示可参阅 [Microsoft 的说明](https://support.microsoft.com/zh-cn/windows/security/windows-security/app-browser-control-in-the-windows-security-app)和 [Apple 的说明](https://support.apple.com/zh-cn/102445)。
 
-已安装 0.7.0 时，先到「设置 → 备份与恢复」导出手帐，再到「设置 → 软件更新」点「检查更新」。下载并验证完成后点「重启并更新」。若 GitHub 暂时无法访问，可以稍后再试，或从同一发布页获取对应平台的安装包。请保留原数据目录。`.app.tar.gz`、`.sig` 和 `latest.json` 供更新器使用。
+已安装正式版时，先到「设置 → 备份与恢复」导出手帐，再到「设置 → 软件更新」点「检查更新」。下载并验证完成后点「重启并更新」。从 0.8.0 升到 0.8.1 无需转换数据。若 GitHub 暂时无法访问，可以稍后再试，或从同一发布页获取对应平台的安装包。请保留原数据目录。`.app.tar.gz`、`.sig` 和 `latest.json` 供更新器使用。
 
 ## 打开原来的手帐
 

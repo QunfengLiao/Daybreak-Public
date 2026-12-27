@@ -4,11 +4,11 @@
 <h1 align="center">Daybreak</h1>
 <p align="center"><strong>One page a day for the things you plan and the moments you keep.</strong></p>
 <p align="center">Offline · On your device · No account</p>
-<p align="center">Download　<strong><a href="https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.0/Daybreak_0.8.0_x64-setup.exe">Windows x64</a> · <a href="https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.0/Daybreak_0.8.0_universal.dmg">Mac Universal</a></strong></p>
+<p align="center">Download　<strong><a href="https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.1/Daybreak_0.8.1_x64-setup.exe">Windows x64</a> · <a href="https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.1/Daybreak_0.8.1_aarch64.dmg">Mac (Apple silicon)</a></strong> · <a href="https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.0/Daybreak_0.8.0_universal.dmg">Intel Mac (0.8.0)</a></p>
 <p align="center"><a href="README.md" lang="zh-CN">简体中文</a> · <a href="docs/guide.md">Guide</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center">
-  <img src="docs/images/today.webp" width="62%" alt="A completed four-item plan beside a blue whale postcard">
+  <img src="docs/images/today.webp" width="62%" alt="A completed four-item plan beside a postcard of fireworks over a bridge">
   <img src="docs/images/done.webp" width="35%" alt="The exported card shows 4 of 4 without task names">
 </p>
 <p align="center"><em>Four things done. Share the progress and keep the list to yourself.</em></p>
@@ -25,7 +25,7 @@ Pick the one thing you want to get done this morning. Start a focus timer and wa
 | Find a memory from a trip | **手记 (Journal)** · Search by date or keyword, or open 周回顾 (Weekly Review) in the toolbar. |
 | Remember a birthday | **岁时 (Important Dates)** · Track birthdays on the Gregorian or Chinese lunar calendar, count days together or count down to a trip. Star one date to keep it in front. |
 
-**0.8.0 · [Planning](docs/guide.md#日周月年计划)** · Save an idea in 待安排 (Inbox), choose a week, then drag it onto a day. Pin your priority for the day and use the heart to save postcards. Link plans to monthly goals and add photos to your wishes for the year.
+**0.8.1 · [Switching calendar views](docs/guide.md#日周月年计划)** · The day, week, month and year buttons stay in place at the top of the left page. Click a button or use the arrow keys and Enter. Save an idea in 待安排 (Inbox), choose a week, then drag it onto a day. Link plans to monthly goals and add photos to your wishes for the year.
 
 ## Make a card worth keeping
 
@@ -38,7 +38,7 @@ Pick the one thing you want to get done this morning. Start a focus timer and wa
 
 Choose a journal excerpt, a completed plan or a special date. Pick an illustration or a local photo, edit the caption, then preview your card. Copy it or save it as a PNG in portrait, story or square format. Long entries can span several pages. Daybreak never posts on your behalf.
 
-Cards exported by 0.8.0 do not include a download QR code.
+Cards exported by 0.8.1 do not include a download QR code.
 
 <details>
 <summary><strong>See all eight paper styles</strong> · From Spring Letter to Pine Forest</summary>
@@ -62,14 +62,15 @@ Close the notebook from the top left to set it down on a sunlit wooden desk. Tap
 
 ## Download and install
 
-**[Daybreak 0.8.0 · 日程手帐](https://github.com/QunfengLiao/Daybreak-Public/releases/tag/v0.8.0)** · [Download page](https://qunfengliao.github.io/daybreak/#download) · Simplified Chinese interface.
+**[Daybreak 0.8.1 · Switching calendar views](https://github.com/QunfengLiao/Daybreak-Public/releases/tag/v0.8.1)** · [Download page](https://qunfengliao.github.io/daybreak/#download) · Simplified Chinese interface.
 
-Using the 0.7.0 installer build? [Back up your notebook](docs/guide.md#打开与升级), open 设置 → 软件更新, and choose 重启并更新 when the download is ready. Earlier versions cannot read the upgraded database. If you used a portable or development build, back up your data and quit the old app before installing.
+Using an installed version? [Back up your notebook](docs/guide.md#打开与升级), open 设置 → 软件更新, and choose 重启并更新 when the download is ready. Upgrading from 0.8.0 keeps the same database format. If you may need to return to 0.7.0, quit the app and save a copy of its data folder before upgrading. If you used a portable or development build, back up your data and quit the old app before installing.
 
-- [Windows x64 installer](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.0/Daybreak_0.8.0_x64-setup.exe) · Run the `.exe`, then open Daybreak from the Start menu. Desktop interactions, persistence, restarts and the upgrade flow were tested on Windows.
-- [Universal Mac installer](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.0/Daybreak_0.8.0_universal.dmg) · Open the `.dmg` and drag Daybreak to Applications. The app passed an automated first launch on Apple silicon. The Intel slice was verified but has not been tested on Intel hardware.
+- [Windows x64 installer](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.1/Daybreak_0.8.1_x64-setup.exe) · Run the `.exe`, then open Daybreak from the Start menu. Desktop interactions, persistence, restarts and the upgrade flow were tested on Windows.
+- [Mac installer for Apple silicon](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.1/Daybreak_0.8.1_aarch64.dmg) · Open the `.dmg` and drag Daybreak to Applications. The app passed an automated first launch on Apple silicon.
+- [Intel Mac users can download the 0.8.0 universal installer](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.0/Daybreak_0.8.0_universal.dmg) and its [SHA-256 hashes](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.0/SHA256SUMS). Starting with 0.8.1, Mac releases require Apple silicon.
 
-The Windows installer has no publisher certificate. The Mac app is ad hoc signed and has not been notarized by Apple. Check the [SHA-256 hashes](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.0/SHA256SUMS) and [installation notes](docs/guide.md#首次安装) before opening.
+The Windows installer has no publisher certificate. The Mac app is ad hoc signed and has not been notarized by Apple. Check the [0.8.1 SHA-256 hashes](https://github.com/QunfengLiao/Daybreak-Public/releases/download/v0.8.1/SHA256SUMS) and [installation notes](docs/guide.md#首次安装) before opening.
 
 ### Try it from source
 
