@@ -53,10 +53,64 @@ async function setup(page) {
   return { math, wish }
 }
 
+// The next period must stay under the pointer even while the year photo loads.
+async function periodSwitching(p, range) {
+  const bar = p.locator('main.paper > .page-contents .periods')
+  const buttons = bar.locator('.segment')
+  const bounds = () => buttons.evaluateAll(items => items.map(item => {
+    const { x, y, width, height } = item.getBoundingClientRect()
+    return [x, y, width, height]
+  }))
+  for (const [width, height] of [[1440,900], [1060,800], [821,530], [480,844], [390,844], [320,640]]) {
+    await p.setViewportSize({width,height})
+    await p.locator('.day-plans').waitFor()
+    await p.evaluate(() => document.fonts.ready)
+    const initial = await bounds()
+    assert.equal(initial.length, 4)
+    assert(initial.every(([, , w, h]) => w >= 40 && h >= 30), 'Period targets too small at ' + width)
+    const icons = await bar.locator('svg').evaluateAll(items => items.map(icon => {
+      const box = icon.getBoundingClientRect(), button = icon.parentElement.getBoundingClientRect()
+      return [icon.dataset.period, box.width >= 16 && box.left >= button.left && box.right < button.right]
+    }))
+    assert.deepEqual(icons, ['day','week','month','year'].map(value => [value,true]))
+    for (const scope of ['周','月','年','日']) {
+      await range(p,scope)
+      assert.deepEqual(await bounds(),initial,scope + ' moved the period selector at ' + width)
+      if (scope === '年') {
+        await p.locator('button.annual-picture').waitFor()
+        assert.deepEqual(await bounds(),initial,'The year photo moved the selector at ' + width)
+      }
+    }
+  }
+  const moving = () => bar.evaluate(root => root.getAnimations({subtree:true}).length)
+  assert.equal(await moving(),0,'Reduced motion should switch immediately')
+  await p.emulateMedia({reducedMotion:'no-preference'})
+  // Inspect each replay during the click, before a slow host can finish the animation.
+  const played = await bar.evaluate(root => {
+    const keys = root.querySelectorAll('button')
+    return [3,3,2,1,0].map(i => {
+      keys[i].dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}))
+      const icons = [...root.querySelectorAll('svg')].filter(svg => svg.getAnimations({subtree:true}).length)
+      return icons.map(svg => svg.dataset.period)
+    })
+  })
+  assert.deepEqual(played,[['year'],['year'],['month'],['week'],['day']])
+  await buttons.first().focus()
+  for (const scope of ['周','月','年','日']) {
+    await p.keyboard.press('ArrowRight')
+    await bar.locator('.segment:focus').filter({hasText:scope}).waitFor()
+    await p.keyboard.press('Enter')
+    await bar.locator('.segment[data-state=on]:focus').filter({hasText:scope}).waitFor()
+    assert.equal(await moving(),0,'Keyboard selection should be immediate')
+  }
+  await p.emulateMedia({reducedMotion:'reduce'})
+}
+
 async function layouts(p, {range, choose, screenshot, click}) {
   const problems = []
   await p.emulateMedia({colorScheme:'light',reducedMotion:'reduce'})
   await p.mouse.move(0,0)
+  await periodSwitching(p,range)
   async function check(name,width,height) {
     await p.setViewportSize({width,height})
     const issues = await p.evaluate(async () => {
@@ -102,7 +156,7 @@ async function layouts(p, {range, choose, screenshot, click}) {
   }
   for (const [scope,name] of [['日','day'],['周','week'],['月','month'],['年','year']]) {
     if (scope!=='日') await range(p,scope)
-    if (name==='year') await p.locator('.annual-picture').waitFor()
+    if (name==='year') await p.locator('button.annual-picture').waitFor()
     for (const [w,h] of [[320,640],[390,844],[768,750],[821,530],[950,620],[1060,720],[1760,1040]]) {
       await check(name,w,h)
     }
@@ -148,11 +202,11 @@ export async function scheduleChecks({runWindow, button, choose, screenshot: cap
     await p.clock.setFixedTime(new Date(atNoon))
     await p.reload()
     await p.locator('.day-plans').waitFor()
-    await p.locator('main.paper:not(.closed) > .page-contents .date-line .pool-toggle:enabled').waitFor()
+    await p.locator('main.paper:not(.closed) > .page-contents .day-plans .pool-toggle:enabled').waitFor()
   }
   await runWindow(async p => {
     await click(p,'翻开手帐')
-    await p.locator('main.paper:not(.closed) > .page-contents .date-line .pool-toggle:enabled').waitFor()
+    await p.locator('main.paper:not(.closed) > .page-contents .day-plans .pool-toggle:enabled').waitFor()
     await range(p,'周')
     await p.locator('.week-slot').first().waitFor()
     await screenshot(p,'schedule-first-week')

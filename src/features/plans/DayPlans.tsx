@@ -19,15 +19,14 @@ import { toast } from 'sonner'
 import { motion } from 'motion/react'
 import { Button, Textarea } from '../../../controls/src/components/ui/fields'
 import { PaperPage, SelectField } from '../../../controls/src/components/ui/layers'
-import { Bookplate } from '../../components/Bookplate'
 import { desktop } from '../../platform/notebook'
 import { usePlanning } from '../schedule/useSchedule'
 import { displayTime } from '../focus/timer'
 import { CategoryDot, CategoryPicker } from '../focus/CategoryPicker'
 import type { useFocus } from '../focus/useFocus'
 import Places from '../notebook/Places'
-import { photoStyle, type Photo, type Skin } from '../skins/appearance'
-import { localDate, pageNumber } from './calendar'
+import { photoStyle, type Photo } from '../skins/appearance'
+import { localDate } from './calendar'
 import type { Plan } from './model'
 import type { Planner } from './usePlanner'
 import Postcard from './Postcard'
@@ -203,11 +202,8 @@ type Props = {
   planner: Planner
   calendar: ReactNode
   today: string
-  first: string
-  skin: Skin
   photoProof: boolean
   backdrop: Photo | null
-  dark: boolean
   timer: ReturnType<typeof useFocus>
   begin: (plan: Plan, minutes: number) => void
   resume: () => void
@@ -220,11 +216,8 @@ export default function DayPlans({
   planner: p,
   calendar,
   today,
-  first,
-  skin,
   photoProof,
   backdrop,
-  dark,
   timer,
   begin,
   resume,
@@ -313,7 +306,7 @@ export default function DayPlans({
     return () => window.removeEventListener('keydown', shortcut)
   }, [preview, locked, p.edit])
   return (
-    <section className="spread day-plans" aria-label="计划">
+    <>
       <div className="leaf agenda">
         {calendar}
         {running}
@@ -524,9 +517,6 @@ export default function DayPlans({
           <Postcard day={p.selected} preview={preview} proof={photoProof} backdrop={!!backdrop} />
         )}
       </div>
-      <div className="sea-border" aria-hidden>
-        <Bookplate skin={skin} dark={dark} date={p.selected} page={pageNumber(first, p.selected)} />
-      </div>
-    </section>
+    </>
   )
 }

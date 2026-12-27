@@ -16,7 +16,7 @@ import { usePlanner, view } from './features/plans/usePlanner'
 import { dayKey } from './features/plans/calendar'
 import DayPlans from './features/plans/DayPlans'
 import { PlanningContext, useSchedule } from './features/schedule/useSchedule'
-import { DailyDeadlines, PeriodBar } from './features/schedule/PeriodBar'
+import { DailyDeadlines } from './features/schedule/PeriodBar'
 import { ScheduleSpread } from './features/schedule/ScheduleSpread'
 import { ScheduleDialog } from './features/schedule/ScheduleDialog'
 import { dueOn } from './features/schedule/model'
@@ -196,7 +196,6 @@ export default function App() {
     return (
       <Calendar
         first={first}
-        tools={agenda && <PeriodBar period="day" />}
         deadlines={due.length ? <DailyDeadlines goals={due} /> : null}
         selected={day}
         today={today}
@@ -212,11 +211,8 @@ export default function App() {
     planner,
     calendar: calendar(selected, false, true),
     today,
-    first,
-    skin: appearance.skin,
     photoProof: preview === 'spread' && !!(targets.card || background?.presentation),
     backdrop: background?.presentation ? background : null,
-    dark,
     timer: clock,
     begin: async (item, minutes) => {
       setHistory(undefined)
@@ -226,6 +222,15 @@ export default function App() {
     resume: () => setPanel('focus'),
     backup: () => book.setSection('backup'),
     next: () => turner.current?.(1),
+  }
+  function planPages(day: string, preview = false, scope = period) {
+    return (
+      <ScheduleSpread day={day} period={scope} skin={appearance.skin} dark={dark} preview={preview}>
+        {scope === 'day' && (preview
+          ? <Underleaf key={day} {...planProps} calendar={calendar(day, true, true)} day={day} />
+          : <DayPlans key={day} {...planProps} />)}
+      </ScheduleSpread>
+    )
   }
   const jacket = jacketFor(appearance.skin, book.data.jacket)
   const bookmark = hasOpened || !closed ? { panel, day: dated ? selected : undefined } : undefined
@@ -385,13 +390,7 @@ export default function App() {
                 <div className="page-contents">
                   <i className="ribbon" aria-hidden />
                   <div className="chapter">
-                    {panel === 'journal' ? (
-                      journal(day, false, true)
-                    ) : period !== 'day' ? (
-                      <ScheduleSpread {...planProps} key={day} day={day} preview />
-                    ) : (
-                      <Underleaf key={day} {...planProps} calendar={calendar(day, true, true)} day={day} />
-                    )}
+                    {panel === 'journal' ? journal(day, false, true) : planPages(day, true)}
                   </div>
                 </div>
               ) : (
@@ -403,7 +402,7 @@ export default function App() {
             {readable && <i className="ribbon" aria-hidden />}
             {previewPlans && (
               <div className="chapter">
-                <Underleaf {...planProps} calendar={calendar(today, true, true)} day={today} />
+                {planPages(today, true, 'day')}
               </div>
             )}
             {readable && panel === 'plans' && (
@@ -414,9 +413,7 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.16 }}
               >
-                {period === 'day'
-                  ? <DayPlans key={selected} {...planProps} />
-                  : <ScheduleSpread {...planProps} day={selected} />}
+                {planPages(selected)}
               </motion.div>
             )}
             <motion.div

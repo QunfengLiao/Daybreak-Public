@@ -1,18 +1,16 @@
 import { Book, ChevronLeft, ChevronRight, Flag, Inbox, RotateCcw } from 'lucide-react'
-import { Button, Segmented } from '../../../controls/src/components/ui/fields'
+import { Button } from '../../../controls/src/components/ui/fields'
 import { Month } from '../../components/Calendar'
-import { adjacent, canFlip, inbox, scopeLabel, weekRange, yearOf, type Goal, type Period } from './model'
+import { adjacent, canFlip, scopeLabel, weekRange, yearOf, type Goal } from './model'
+import { PeriodSwitch } from './PeriodSwitch'
 import { usePlanning } from './useSchedule'
 
-const ranges = (Object.keys(scopeLabel) as Period[]).map(value => ({ value, label: scopeLabel[value] }))
-
-export function PeriodBar({ period }: { period: Period }) {
+export function PeriodBar() {
   const book = usePlanning()
-  const count = book.data?.entries.filter(e => e.at === inbox && !e.completed).length ?? 0
+  const { inboxCount } = book
   return (
     <div className="period-bar" data-no-turn>
-      <Segmented label="日程范围" value={period} options={ranges} onChange={p => book.go(p)}
-        disabled={book.locked} className="periods" />
+      <PeriodSwitch />
       {book.stale ? (
         <Button variant="ghost" className="pool-toggle" title={book.error} onClick={() => void book.reload()}>
           <RotateCcw />重试
@@ -20,7 +18,7 @@ export function PeriodBar({ period }: { period: Period }) {
       ) : (
         <Button variant="ghost" className="pool-toggle" aria-label="待安排" title="还没想好日期？先记在这里"
           disabled={book.locked || !book.ready} onClick={() => book.open({ kind: 'inbox' })}>
-          <Inbox /><span>待安排</span>{count > 0 && <small>{count}</small>}
+          <Inbox /><span>待安排</span>{inboxCount > 0 && <small>{inboxCount}</small>}
         </Button>
       )}
     </div>
@@ -45,7 +43,6 @@ export function PeriodHeading({ title, script, art }: { title: string; script: s
   </> : period === 'month' ? yearOf(day) + ' 年' : '年度扉页'
   return (
     <header className="period-heading">
-      <PeriodBar period={period} />
       <div className="range-paging">
         <button aria-label={atFirst ? '翻回封面' : period === 'month' ? '上个月' : '上一' + scopeLabel[period]} disabled={locked} onClick={() => turn(-1)}>
           {atFirst ? <Book /> : <ChevronLeft />}

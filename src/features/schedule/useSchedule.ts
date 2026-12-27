@@ -1,11 +1,11 @@
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { schedule } from '../../platform/schedule'
 import type { useFocus } from '../focus/useFocus'
 import type { Occasion } from '../life/dates'
 import type { Planner } from '../plans/usePlanner'
 import { createSchedule } from './store'
-import { atLabel, clamp, move, yearOf, type Change, type Edit, type Entry, type Goal, type Layout, type Period, type Sheet } from './model'
+import { atLabel, clamp, inbox, move, yearOf, type Change, type Edit, type Entry, type Goal, type Layout, type Period, type Sheet } from './model'
 
 const layoutKey = 'daybreak.schedule.weekLayout'
 function preferredLayout(): Layout {
@@ -28,7 +28,14 @@ export function useSchedule(planner: Planner, clock: ReturnType<typeof useFocus>
   const day = planner.selected
   const year = yearOf(day)
   const pictures = period === 'year'
-  const data = state.data?.year === year && (!pictures || state.data.pictures) ? state.data : undefined
+  const currentYear = state.data?.year === year ? state.data : undefined
+  // The light query includes the schedule but omits personal photos and the opening.
+  // Keep that snapshot read-only until the complete annual record is available.
+  const data = pictures && !currentYear?.pictures ? undefined : currentYear
+  const yearPreview = pictures && !data && !state.stale ? currentYear : undefined
+  // The inbox is shared by all years, including while the annual photos load.
+  const inboxCount = useMemo(() => state.data?.entries.filter(e => e.at === inbox && !e.completed).length ?? 0,
+    [state.data?.entries])
   const locked = planner.busy || state.busy
   const ready = !!data && !state.stale
   const sessions = clock.data.records
@@ -169,7 +176,7 @@ export function useSchedule(planner: Planner, clock: ReturnType<typeof useFocus>
     open({ kind: 'goal', id: goal.id })
   }
   return {
-    ...state, data, first, day, today, ready, locked, clock, sessions, events, showEvent,
+    ...state, data, yearPreview, inboxCount, first, day, today, ready, locked, clock, sessions, events, showEvent,
     placed: placed?.revision === data?.revision ? placed?.id : undefined,
     period, setPeriod, layout, setLayout, turn, go, open, dismiss, inspect, reload, sheet,
     trigger, sheetKey: frame?.key, undo, restore, depth: stack.length, apply, tasks, place, check, undoable,

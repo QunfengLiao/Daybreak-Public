@@ -22,7 +22,6 @@ type Props = {
   today: string
   busy: boolean
   events: Occasion[]
-  tools?: ReactNode
   deadlines?: ReactNode
   select: (day: string) => void
   cover: () => void
@@ -176,10 +175,9 @@ export default function Calendar(props: Props) {
   const alerts = reminders(events, selected)
   return (
     <div className="dates">
-      <div className="date-line" data-schedule={props.tools ? true : undefined}>
+      <div className="date-line">
         <Month {...props} />
         <span>{lunar && '农历' + lunarLabel(lunar)}</span>
-        {props.tools}
         {today !== selected ? (
           <Button variant="ghost" disabled={busy} onClick={() => select(today)}>
             今天
