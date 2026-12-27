@@ -486,9 +486,11 @@ await session(async p => {
   await screenshot(p,'edit-small')
   await button(p,'删除').click()
   await screenshot(p,'confirm-small')
-  assert(await button(p,'取消').evaluate(el=>document.activeElement===el))
+  await button(p,'取消').and(p.locator(':focus')).waitFor()
   await p.keyboard.press('Escape')
-  assert(await button(p,'删除').evaluate(el=>document.activeElement===el))
+  // The editor restores focus on the next animation frame, after it has
+  // remounted the edit actions. A visible button alone is not sufficient.
+  await button(p,'删除').and(p.locator(':focus')).waitFor()
   await button(p,'删除').click()
   await button(p,'确认删除').click()
   await p.setViewportSize({width:1060,height:800})
