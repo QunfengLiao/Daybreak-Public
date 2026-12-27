@@ -5,6 +5,33 @@ import jsQR from 'jsqr'
 
 const folder = resolve('test-results/posters')
 
+// WebView2 may encode toBlob and toDataURL with different PNG filters.
+// Compare the decoded print at native resolution, including every alpha byte.
+async function samePrint(page, preview, copy) {
+  assert.equal(copy.toString('hex', 0, 8), '89504e470d0a1a0a', 'Expected a PNG')
+  assert.deepEqual(copy.subarray(16, 24), preview.subarray(16, 24), 'Poster dimensions changed')
+  const mismatch = await page.evaluate(async sources => {
+    async function decode(src) {
+      const image = new Image()
+      image.src = src
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      ctx.drawImage(image, 0, 0)
+      return ctx.getImageData(0, 0, canvas.width, canvas.height).data
+    }
+    const [a, b] = await Promise.all(sources.map(decode))
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] !== b[i]) return { pixel: Math.floor(i / 4), channel: 'RGBA'[i % 4], expected: a[i], actual: b[i] }
+    }
+    return null
+  }, [preview, copy].map(data => 'data:image/png;base64,' + data.toString('base64')))
+  assert.equal(mismatch, null, 'Print differs from preview: ' + JSON.stringify(mismatch))
+  if (!preview.equals(copy)) console.log('✓ matching RGBA pixels with distinct PNG encodings')
+}
+
 // Exercise the real compositor with synthetic entries only. No OS clipboard writes,
 // no save dialogs, no privileged filesystem commands in the WebView.
 export async function posterChecks({ runWindow, button, visit, screenshot, download }) {
@@ -143,7 +170,7 @@ export async function posterChecks({ runWindow, button, visit, screenshot, downl
       await scan(stamped, download, true)
       await screenshot(p, 'share-qr-plan')
       await code.click()
-      assert(preview.equals(await poster('qr-restored')), 'Removing the code must restore the exact print')
+      await samePrint(p, preview, await poster('qr-restored'))
     } else assert.equal(await code.count(), 0)
     // Replace just the final clipboard write, with an in-memory PNG comparison.
     const supportsClipboard = await p.evaluate(() => {
@@ -178,11 +205,11 @@ export async function posterChecks({ runWindow, button, visit, screenshot, downl
       assert(copied?.startsWith('data:image/png;base64,'), 'Clipboard must contain a PNG')
       return Buffer.from(copied.split(',')[1], 'base64')
     }
-    assert(preview.equals(await copyProof()), 'Copied image differs from the preview')
+    await samePrint(p, preview, await copyProof())
     if (download) {
       await code.click()
       const bytes = await copyProof()
-      assert(bytes.equals(await poster('qr-copy')))
+      await samePrint(p, await poster('qr-copy'), bytes)
       await scan(bytes, download)
       await code.click()
     }
