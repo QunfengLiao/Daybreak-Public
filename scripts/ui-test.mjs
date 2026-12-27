@@ -944,7 +944,7 @@ if (!quick || managementOnly) {
   await clearSession()
 }
 if (!quick || jacketsOnly) {
-  await jacketChecks({ runWindow, button, screenshot, visit })
+  await jacketChecks({ runWindow, button, screenshot, visit, data })
   await clearSession()
 }
 if (!quick || statsOnly) {

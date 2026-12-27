@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { resizePage } from './resize-page.mjs'
 
 const editions = [
@@ -158,7 +159,7 @@ async function foldChecks(p, button, screenshot) {
   await title.fill('')
 }
 
-export async function jacketChecks({ runWindow, button, visit, screenshot }) {
+export async function jacketChecks({ runWindow, button, visit, screenshot, data }) {
   await runWindow(async p => {
     const action = name => button(p,name).click()
     const cover = p.locator('main>.hardcover')
@@ -185,6 +186,14 @@ export async function jacketChecks({ runWindow, button, visit, screenshot }) {
     await foldChecks(p,button,screenshot)
     await p.clock.setFixedTime(new Date(now))
     await p.evaluate(() => window.__TAURI_INTERNALS__.invoke('open_notebook', {today:'2026-11-01'}))
+    await p.addInitScript(() => {
+      window.testReminders = []
+      window.Notification = class {
+        static permission = 'granted'
+        constructor(title, options) { window.testReminders.push({title, ...options}) }
+      }
+      localStorage.setItem('daybreak.desktop', 'yes')
+    })
     await p.reload()
     await p.locator('#plan-title').waitFor()
     await p.locator('main .week [aria-label^="2026-12-24"]').click()
@@ -338,11 +347,30 @@ export async function jacketChecks({ runWindow, button, visit, screenshot }) {
     await cover.waitFor({state:'hidden'})
     await action('继续')
     await close()
-    await p.clock.setFixedTime(new Date(now + 26 * 60000))
-    await cover.locator('.cover-place').filter({hasText:'专注时间到'}).waitFor()
+    // Hold the writer on this disposable notebook. A slow commit must not
+    // leave the user at 00:00 or postpone the end-of-session reminder.
+    assert.match(basename(data), /^app\.daybreak\.qa[0-9a-f]{32}$/)
+    const writer = new DatabaseSync(join(data, 'daybreak.sqlite3'), {timeout: 1000})
+    try {
+      writer.exec('BEGIN IMMEDIATE')
+      await p.clock.setFixedTime(new Date(now + 26 * 60000))
+      await cover.locator('.cover-place').filter({hasText:'专注时间到'}).waitFor({timeout: 2300})
+      const alarms = await p.evaluate(() => {
+        window.dispatchEvent(new Event('focus'))
+        document.dispatchEvent(new Event('visibilitychange'))
+        return window.testReminders
+      })
+      assert.equal(alarms.length, 1)
+      assert.equal(alarms[0].silent, true)
+      assert(!JSON.stringify(alarms).includes('考试题目'))
+    } finally {
+      writer.close()
+    }
     assert(!/考试题目/.test(await cover.innerText()))
     await open()
     await p.locator('.finish-notice').filter({hasText:'未公开的考试题目'}).waitFor()
+    await button(p,'再专注 10 分钟').waitFor()
+    assert.equal(await p.evaluate(() => window.testReminders.length), 1)
   })
   await runWindow(async p => {
     await p.clock.setFixedTime(new Date(now + 27 * 60000))

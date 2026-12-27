@@ -217,7 +217,7 @@ export default function App() {
   }
   const jacket = jacketFor(appearance.skin, book.data.jacket)
   const bookmark = hasOpened || !closed ? { panel, day: dated ? selected : undefined } : undefined
-  const timer = clock.active ? { left: displayTime(clock.left), paused: clock.active.resumedAt === null }
+  const timer = clock.active ? { left: clock.left ? displayTime(clock.left) : '', paused: clock.active.resumedAt === null }
     : clock.finished ? { left: '', paused: false } : undefined
   const canVisitToday = today >= first && today <= '2100-12-31'
   const showCard = card.visible && canVisitToday

@@ -376,7 +376,7 @@ export default function FocusPage(props: Props) {
                 </span>
               ))}
             </span>
-            <span>{!active ? '准备专注' : paused ? '已暂停' : '专注中　·　' + deadline + ' 结束'}</span>
+            <span>{!active ? '准备专注' : !left ? '专注时间到' : paused ? '已暂停' : '专注中　·　' + deadline + ' 结束'}</span>
           </div>
           <Seascape scene={scene} dark={props.dark} progress={progress} paused={!props.visible || paused || !active} />
         </div>

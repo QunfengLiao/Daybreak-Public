@@ -32,6 +32,7 @@ export function useFocus(editPlans: Planner['editCategories']) {
   const minutes = selected ?? data.minutes
   const [now, setNow] = useState(Date.now)
   const [notice, setNotice] = useState('')
+  const notified = useRef(false)
   const [finished, setFinished] = useState<{ label: string; source?: PlanSource; category?: string }>()
   const left = active ? remaining(active, now) : data.minutes * 60_000
   const ambience = useAmbience(ready && !!active && active.resumedAt !== null && left > 0)
@@ -85,12 +86,11 @@ export function useFocus(editPlans: Planner['editCategories']) {
     }
   }
 
-  async function end(automatic = false) {
-    if (busy || !ready || !active) return
-    const current = Date.now()
-    const expired = remaining(active, current) === 0
-    if (automatic && !expired) return
-    if (!(await save(finish(data, current))) || !expired) return
+  // An alarm is tied to the deadline, not the completion of a database write.
+  // A wake event, the next tick and a save retry can all see the same expiry.
+  function notifyExpiry() {
+    if (!active || notified.current) return
+    notified.current = true
     setFinished({ label: active.label, source: active.source, category: active.category })
     setNotice('专注时间到 · ' + active.label)
     if (data.sound) void chime(false)
@@ -114,13 +114,22 @@ export function useFocus(editPlans: Planner['editCategories']) {
     }
   }
 
+  async function end(automatic = false) {
+    if (!active) return
+    const current = Date.now()
+    const expired = remaining(active, current) === 0
+    if (automatic && !expired) return
+    if (expired) notifyExpiry()
+    if (!busy && ready) await save(finish(data, current))
+  }
+
   // Check wall time on wake, with one application render per displayed second.
   const tick = useEffectEvent(() => {
     if (!active || active.resumedAt === null) return
     const current = Date.now()
     const ms = remaining(active, current)
     if (Math.ceil(ms / 1000) !== Math.ceil(left / 1000)) setNow(current)
-    if (!ms && !error) void end(true)
+    if (!ms && (!error || !notified.current)) void end(true)
   })
   useEffect(() => {
     if (!active || active.resumedAt === null) return
@@ -152,6 +161,7 @@ export function useFocus(editPlans: Planner['editCategories']) {
       },
     })
     if (saved) {
+      notified.current = false
       setSelected(minutes)
       setFinished(undefined)
       setNotice('')
@@ -225,7 +235,7 @@ export function useFocus(editPlans: Planner['editCategories']) {
     left,
     active,
     notice,
-    finished,
+    finished: active ? undefined : finished,
     clearNotice: () => {
       setNotice('')
       setFinished(undefined)
