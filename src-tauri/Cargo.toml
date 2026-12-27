@@ -1,6 +1,6 @@
 [package]
 name = "daybreak"
-version = "0.7.0"
+version = "0.8.0"
 description = "Daybreak, a local-first daily notebook"
 edition = "2021"
 publish = false

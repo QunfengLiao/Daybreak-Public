@@ -25,7 +25,7 @@ Pick the one thing you want to get done this morning. Start a focus timer and wa
 | Find a memory from a trip | **手记 (Journal)** · Search by date or keyword, or open 周回顾 (Weekly Review) in the toolbar. |
 | Remember a birthday | **岁时 (Important Dates)** · Track birthdays on the Gregorian or Chinese lunar calendar, count days together or count down to a trip. Star one date to keep it in front. |
 
-**In development** · The [Plans tab](docs/guide.md#日周月年计划开发版) in the source build now has day, week, month and year views. Save an idea in 待安排 (Inbox), choose a week, then drag it onto a day. The pin marks your priority for the day. The heart saves a postcard. These changes are not in the 0.7.0 downloads below.
+**0.8.0 · [Planning](docs/guide.md#日周月年计划)** · Save an idea in 待安排 (Inbox), choose a week, then drag it onto a day. Pin your priority for the day and use the heart to save postcards. Link plans to monthly goals and add photos to your wishes for the year.
 
 ## Make a card worth keeping
 

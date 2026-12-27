@@ -20,7 +20,7 @@ Daybreak 可以离线使用，不需要 Daybreak 账号。计划、日记、专�
 
 - **本机数据库和 .daybreak 备份没有加密。** 应用内遮挡和身份验证无法保护其他程序直接读取文件。请使用受保护的系统账号和存储位置。
 - Windows 常用手帐在 `%APPDATA%\app.daybreak.notebook`，独立体验版在 `%APPDATA%\app.daybreak.continuity`。明信片缓存使用对应标识下的本机 WebView 存储，可能与 SQLite 分开。开发实例的网页来源与安装版也可能不同。
-- 开发版的待安排事项、周计划、目标及年度照片保存在本机数据库，可随手帐导出。新结算的计划专注会保留关联编号。周版式偏好只留在本机 WebView。日程功能不增加联网请求。
+- 从 0.8.0 起，待安排事项、周计划、目标及年度照片保存在本机数据库，可随手帐导出。新结算的计划专注会保留关联编号。周版式偏好只留在本机 WebView。日程功能不增加联网请求。
 - [备份范围](docs/guide.md#打开与升级)不包含所有资料。清理缓存、更换电脑或回退旧版前，请额外保存照片、日签和需要保留的本机内容。
 - 分享预览默认隐藏计划条目、日记原文、日子原名和私人照片。发送前还要核对日期、配图、标题和自己输入的配文。
 - 下载开放后，「附下载二维码」每次打开日签时默认关闭。二维码由本机绘制，只含固定下载页地址，不含身份标识、分享编号或手帐内容。制图不访问下载页，接收者扫码打开网页时才会向网站发起请求。
@@ -30,7 +30,7 @@ Daybreak 可以离线使用，不需要 Daybreak 账号。计划、日记、专�
 
 Daybreak stores notebook entries locally. There is no Daybreak account or built-in cloud sync. **The local database and exported backups are not encrypted.** Windows Hello, where available, gates access to a screen. It does not encrypt the underlying files.
 
-In the development build, backups can include undated tasks, weekly plans, goals, year photos and references from focus records to tasks. The weekly layout preference stays in the local WebView. Planning adds no network requests.
+Starting with 0.8.0, backups can include undated tasks, weekly plans, goals, year photos and references from focus records to tasks. The weekly layout preference stays in the local WebView. Planning adds no network requests.
 
 The installed app checks GitHub Releases and downloads available updates by default. You can disable this in **设置 → 软件更新**. Daily Photography is optional and downloads images from Flickr. Neither feature needs journal entries, task titles or personal photos. Hosts may see connection metadata and requested files.
 
