@@ -12,6 +12,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
 import { verifyArtifact } from './release.mjs'
+import { freshEndpoint } from './qa-webview.mjs'
 
 assert.equal(process.platform, 'win32')
 assert.equal(process.arch, 'x64')
@@ -82,24 +83,39 @@ function offer(version, signature, content) {
   }
 }
 
-async function connect(previousPort) {
+async function connect(previous) {
   const marker = join(profile, 'EBWebView/DevToolsActivePort')
-  let port
-  for (let i = 0; i < 300; i++) {
-    const line = await readFile(marker, 'utf8').catch(() => '')
-    port = Number(line.split('\n')[0])
-    if (port && port !== previousPort) break
+  const until = Date.now() + 45000
+  let endpoint, lastError
+  do {
+    const value = await readFile(marker, 'utf8').catch(error => {
+      if (error.code === 'ENOENT' || error.code === 'EBUSY') return ''
+      throw error
+    })
+    endpoint = freshEndpoint(value, previous)
+    if (endpoint) {
+      try {
+        browser = await chromium.connectOverCDP(endpoint, { timeout: 2000 })
+        break
+      } catch (error) {
+        // The marker can precede the socket listener on a busy hosted VM.
+        lastError = error
+      }
+    }
     await delay(150)
+  } while (Date.now() < until)
+  if (!browser?.isConnected()) {
+    const stage = previous ? 'after upgrade' : 'on first launch'
+    if (lastError) throw Error('Test WebView not reachable ' + stage, { cause: lastError })
+    throw Error('No fresh test WebView marker ' + stage)
   }
-  assert(port && port !== previousPort, 'No fresh test WebView found')
-  browser = await chromium.connectOverCDP('http://127.0.0.1:' + port, { timeout: 8000 })
   const context = browser.contexts()[0]
   page = context.pages()[0] ?? await context.waitForEvent('page', { timeout: 8000 })
   page.setDefaultTimeout(12000)
   await page.waitForURL(url => url.hostname === 'tauri.localhost')
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
   await page.locator('main.paper').waitFor()
-  return port
+  return endpoint
 }
 
 const button = label => page.getByRole('button', { name: label, exact: true })
@@ -121,8 +137,11 @@ try {
   execFileSync(oldPackage.path, ['/S', '/NS'], { windowsHide: true, timeout: 60000 })
   assert.equal(await realpath(exe), exe)
   console.log('QA install', name, id)
-  child = spawn(exe, [], { windowsHide: true, stdio: 'ignore' })
-  const port = await connect()
+  const env = { ...process.env }
+  delete env.WEBVIEW2_USER_DATA_FOLDER
+  delete env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
+  child = spawn(exe, [], { windowsHide: true, stdio: 'ignore', env })
+  const first = await connect()
   await button('翻开手帐').click()
   const title = page.locator('#plan-title')
   await title.fill('周末去书店')
@@ -205,7 +224,7 @@ try {
   })
   await Promise.race([exited, delay(20000, null, { ref: false }).then(() => { throw Error('Old version did not exit') })])
   await browser.close().catch(() => {})
-  await connect(port)
+  await connect(first)
   await page.getByText('周末去书店', { exact: true }).first().waitFor()
   assert.equal(await page.locator('#plan-title').inputValue(), '待续的草稿')
   await openUpdates()

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { desktopRequired, releaseMatrix, repository, runners, verified } from './ci.mjs'
 import { targets } from './release.mjs'
+import { freshEndpoint } from './qa-webview.mjs'
 
 const sha = 'a'.repeat(40)
 
@@ -63,4 +64,14 @@ test('reuse only a completed matching check step on a trusted push for this plat
     assert.equal(await check({}, patch), false)
   }
   assert.equal(await verified(sha, 'windows-x86_64', () => { throw Error('offline') }), false)
+})
+
+test('the upgrade probe distinguishes a new WebView even when Windows reuses the port', () => {
+  const old = '/devtools/browser/fee30087-a1ce-4968-a93d-36373d109c01'
+  const next = '/devtools/browser/983958af-6f0b-4f15-b875-29a78d38be99'
+  const first = freshEndpoint('50301\r\n' + old)
+  assert.equal(first, 'ws://127.0.0.1:50301' + old)
+  assert.equal(freshEndpoint('50301\n' + next, first), 'ws://127.0.0.1:50301' + next)
+  for (const stale of ['', '50301', '50301\n' + old, '50302\n' + old, '0\n' + next, '65536\n' + next,
+    '50301\n/devtools/browser/abc', '50301\n//example.com']) assert.equal(freshEndpoint(stale, first), undefined)
 })
