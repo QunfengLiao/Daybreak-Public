@@ -157,22 +157,30 @@
   .agenda>.dates .day-alerts { max-height:46px }
   .print-leaf:has(>.running-plan) .postcard:not([data-print-mode=personal]) { width:min(77%,40vh,510px) }
 }
-/* Keep the first three tasks and the editor usable below the shared range bar. */
-@media(max-height:820px) and (min-width:821px) {
+/* Leave room for three tasks below the period switch and a week with holiday badges. */
+@media(max-height:900px) and (min-width:821px) {
   .plan-foot { padding-top:4px }
   .row-run { margin:9px 0 0 }
+  .plan-rows li+li { padding-block:2px }
+  .plan-rows li.next { padding-bottom:6px }
   .day-plans .month { min-height:33px }
   .day-plans .week { padding:3px 0 6px; margin-top:1px }
   .day-plans .week button { min-height:46px; gap:1px }
   .plan-heading { min-height:35px; margin:5px 0 3px }
   .plan-heading .key,.plan-foot .key { --hit:36px }
+}
+@media(max-height:830px) and (min-width:821px) {
+  .next .row-title { font-size:22px }
   .paper-input .plan-detail { max-height:3lh; margin-block:10px }
 }
-@media(max-height:750px) and (min-width:821px) {
+@media(max-height:799px) and (min-width:821px) {
   .next .row-title { font-size:20px; line-height:1.35 }
-  .row-copy .note { font-size:14px; line-height:1.5; -webkit-line-clamp:1 }
+  .row-copy .note { font-size:14px; line-height:1.5 }
   .more-tasks { min-height:31px }
   .row-run .key { --hit:38px }
+}
+@media(max-height:750px) and (min-width:821px) {
+  .row-copy .note { -webkit-line-clamp:1 }
 }
 @media(max-width:820px) {
   .chapter[data-photo-proof] { padding-bottom:108px }

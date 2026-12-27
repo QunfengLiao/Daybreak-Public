@@ -994,6 +994,7 @@ if (!quick || calendarOnly) await runWindow(async p => {
   // Anchor this throwaway notebook to a Monday so all three New Year days
   // share one row. Continue exercising this fixture after 2027 as well.
   await p.evaluate(() => window.__TAURI_INTERNALS__.invoke('open_notebook', {today: '2026-12-21'}))
+  await p.clock.setFixedTime(new Date(2026, 11, 28, 12))
   await p.reload()
   const week = p.locator('main > .page-contents .week')
   const start = await week.locator('[aria-pressed=true]').getAttribute('aria-label')
@@ -1023,6 +1024,29 @@ if (!quick || calendarOnly) await runWindow(async p => {
   await p.setViewportSize({ width: 1060, height: 800 })
   await screenshot(p, 'holiday-week')
   assert(await markedWeekFits(), 'Holiday week displaces the default agenda')
+
+  // Keep the first three plans, a note and the remaining count visible below the holiday badges.
+  await button(p, '今天').click()
+  await week.locator('[aria-label^="2026-12-28"][aria-pressed=true]').waitFor()
+  const title = p.locator('#plan-title')
+  for (const text of [first, second, '预约羽毛球场', '给绿萝浇水']) {
+    if (text !== first) await button(p, '添加计划').click()
+    await title.fill(text)
+    if (text === first) {
+      await button(p, '加便签').click()
+      await p.locator('#plan-note').fill(note)
+    }
+    await title.press('Control+Enter')
+  }
+  await button(p, '还有 1 件').waitFor()
+  await p.locator('.next .note').waitFor()
+  await week.locator('.day-mark').first().waitFor()
+  for (const [width, height] of [[1060,800], [1060,820], [1060,821], [1440,800]]) {
+    await p.setViewportSize({width, height})
+    assert.equal(await p.locator('.plan-rows li').count(), 3)
+    const overflow = await p.locator('.agenda-body').evaluate(el => el.scrollHeight - el.clientHeight)
+    assert(overflow <= 1, 'Holiday plans overflow by ' + overflow + 'px at ' + width + '×' + height)
+  }
 })
 if (!quick || calendarOnly) await clearSession()
 console.log('OK · Windows WebView2 → Tauri → SQLite → restart')
