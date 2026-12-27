@@ -2,7 +2,7 @@
 
 ## 用户如何更新
 
-从 0.7.0 开始，首次使用安装包，后续在「设置 → 软件更新」完成。Windows x64 使用 `_x64-setup.exe`。Mac 根据「关于本机」选择 Apple 芯片的 `_aarch64.dmg` 或 Intel 的 `_x64.dmg`，将 Daybreak 拖入「应用程序」后再打开。签名文件和 `.app.tar.gz` 供更新器使用。
+从 0.7.0 开始，首次使用安装包，后续在「设置 → 软件更新」完成。Windows x64 使用 `_x64-setup.exe`。Mac 使用兼容 Apple 芯片和 Intel 的 `_universal.dmg`，将 Daybreak 拖入「应用程序」后再打开。签名文件和 `.app.tar.gz` 供更新器使用。
 
 - 正在使用常用版便携程序时，先确认保存，结束专注，退出所有旧窗口，备份原数据目录，再安装。Windows 从开始菜单打开安装版。若「更新」仍显示便携版，请检查快捷方式的目标。常用版沿用 `app.daybreak.notebook`，新版首次打开会把数据库升级到 v6，旧程序需要升级前的副本。独立体验版保留自己的手帐。
 - 默认在进入手帐约 10 秒后和每 6 小时检查 GitHub。发现更高的正式版本后，后台下载并校验，设置按钮会显示一个圆点。选择「重启并更新」才安装。可以先关面板继续写，完全退出会释放已下载的更新包。关闭「自动检查并下载」后仍可手动检查和下载。
@@ -20,12 +20,30 @@
 
 发布工作流会在构建安装包前复查跟踪文件、文档引用、配图来源和提示音。可在本机运行 `pnpm run check:public` 复现。文件名检查只覆盖常见风险，仍需人工审阅变更内容、图片和提交历史。
 
-源码和安装包共用 [QunfengLiao/Daybreak](https://github.com/QunfengLiao/Daybreak)。客户端读取固定的[更新清单](https://github.com/QunfengLiao/Daybreak/releases/latest/download/latest.json)。仓库和第一份带清单的 Release 就绪前，手动检查可能提示暂未找到清单。
+源码和安装包共用 [QunfengLiao/Daybreak-Public](https://github.com/QunfengLiao/Daybreak-Public)。客户端读取固定的[更新清单](https://github.com/QunfengLiao/Daybreak-Public/releases/latest/download/latest.json)。
 
 1. 确认源码、历史提交和资源适合公开，再将代码放到这个**公开仓库**的默认分支并启用 Actions。标准托管运行器在公开仓库可[免费使用](https://docs.github.com/en/actions/concepts/billing-and-usage)。本方案需要匿名读取发布附件，私有仓库不会触发发版。请勿把 GitHub 令牌放进客户端。
 2. 备份更新签名密钥。保留加密的 `updater.key`、配对公钥和独立保管的签名密码。Windows 本机默认从 `%USERPROFILE%\.tauri\daybreak\` 读取，`password.dpapi` 只供原 Windows 用户在原机解密。换机或重装前请将密码存入受保护的密码管理器。GitHub Secrets 不能用作可读备份。丢失原密钥或密码会使旧客户端无法验证用新密钥签发的更新。
-3. 在持有密钥的 Windows 电脑上，用有该仓库管理权限的账号登录 [GitHub CLI](https://cli.github.com/)。先执行 `pnpm run release:secrets` 做离线核对。**确定要上传两个仓库机密时**，再执行 `pnpm run release:secrets -Upload`。脚本只允许写入上述公开仓库，任一同名机密已存在时停止。也可在 Settings → Secrets and variables → Actions 手工设置 `TAURI_SIGNING_PRIVATE_KEY` 为加密私钥的完整文件内容，`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` 为对应密码。请勿粘贴本机路径、DPAPI 文件内容或公钥。限制可以修改工作流和推送发布标签的人员。
-4. 核对[本次更新说明](release-notes.md)和版本，进入 Actions → **Release Daybreak** → **Run workflow**，选择默认分支。首次可直接发布当前 0.7.0。待工作流完成，检查 Releases 的最新版本、安装包、`SHA256SUMS` 及 `latest.json` 是否能匿名下载。其他人装上 0.7.0 后，可从下一个更高版本开始体验自动更新。
+3. 在持有密钥的 Windows 电脑上运行 `pnpm run release:secrets`，默认只在本机核对公钥、更新地址和凭据可用性。日常操作无需上传密钥。
+4. 核对[本次更新说明](release-notes.md)和版本。进入 Actions → **Release Daybreak** → **Run workflow**，选择默认分支并保持发布选项关闭。工作流在干净的 Windows 和 Mac 上编译，检查更新安装、两种 Mac 架构和磁盘映像，生成两个构建附件。此时没有公开版本。
+
+### 在本机签名和发布
+
+确认运行记录、仓库、分支、提交号和两个平台的检查结果。选择这一次运行下的 `release-windows-x86_64`、`release-darwin-universal`，从各平台的 **Record package digests for the maintainer** 步骤独立取得三个 SHA-256 值。不要签署来源不明的文件。下面的 PowerShell 示例在仓库根目录运行，使用干净的版本目录，已有文件时先核对。
+
+```powershell
+$tag = node scripts/release.mjs validate
+$path = "artifacts/releases/$tag"
+$run = Read-Host '已核对的 Release Daybreak 运行编号'
+$sha = gh run view $run --json headSha --jq .headSha
+if ($sha -ne (git rev-parse HEAD) -or (Test-Path -LiteralPath $path)) { throw 'Check the commit and output folder.' }
+gh run download $run --pattern 'release-*' --dir $path --merge
+powershell.exe -NoProfile -NonInteractive -File scripts/sign-staged.ps1 -WindowsSha256 $exeHash -MacUpdateSha256 $tarHash -MacDmgSha256 $dmgHash
+```
+
+把三个校验值分别赋给 `$exeHash`、`$tarHash`、`$dmgHash` 再运行签名脚本。脚本只接受指定的三个文件，在本机签署两个更新载荷并用应用公钥复核版本及签名。清单中两种 Mac 架构指向同一个通用更新包。DMG 用于首次安装。
+
+核对 `SHA256SUMS`、`latest.json`、两个安装包、一个 Mac 更新包和两份签名。以已验证的完整提交号为目标创建 Release 草稿，核对全部附件和说明后再发布。不要把密钥、密码、日志或测试数据附到版本里。发布后匿名访问安装包和更新清单，并复核下载文件的 SHA-256。
 
 ## 后续发版
 
@@ -35,12 +53,13 @@
 pnpm run release:version 0.7.1
 ```
 
-命令只同步四处版本号。更新 [release-notes.md](release-notes.md)，用简短的纯文本说明这次具体变化。运行 `pnpm run check`，提交并推送经审核的代码。然后任选一种方式发版。
+命令只同步四处版本号。更新 [release-notes.md](release-notes.md)，用简短的纯文本说明这次具体变化。运行 `pnpm run check`，提交并推送经审核的代码。默认沿用本机签名流程。
 
-- 从 GitHub Actions 的 **Release Daybreak** 选择默认分支运行。工作流从代码读取版本，按选中的提交创建标签和 Release。
-- 在要发布的提交创建并推送同名版本标签，例如 `v0.7.1`。标签必须与代码版本一致。
+### 可选的 Actions 签名
 
-普通分支推送不会发布。不要提前在 Releases 页面发布空版本，它可能让「最新版本」暂时失去更新清单。工作流会为 Windows x64、Apple 芯片和 Intel Mac 构建安装包，只在打包时传入签名密钥。所有平台完成后再次检查更新签名、版本和文件集合，生成一份合并清单和 SHA-256 校验文件。GitHub CLI [先创建草稿、上传附件，再公开](https://cli.github.com/manual/gh_release_create)。下载和发布失败时检查工作流日志与遗留草稿，避免覆盖已发布的同名文件。
+仅在维护者另行授权上传机密后使用。用有管理权限的 GitHub CLI 账号运行 `pnpm run release:secrets -Upload`，配置加密私钥和密码两个仓库机密。限制可以修改工作流和创建版本标签的人员。此时可在默认分支运行 **Release Daybreak** 并勾选签名发布，或把仓库变量 `DAYBREAK_CI_SIGNING` 设为 `true` 后推送与版本匹配的标签。
+
+普通分支推送不会发布。工作流只在打包时使用更新签名密钥。两个平台都通过才会校验签名、汇总清单并发布。若上传失败，请检查工作流日志和遗留草稿，避免覆盖同名文件。
 
 ## 本机检查与恢复
 

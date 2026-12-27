@@ -17,7 +17,7 @@
 
 ## 3. 获得发布授权后
 
-- [ ] 先确认目标仓库、可见性和公开的分支范围。当前更新地址使用 `QunfengLiao/Daybreak`。改名或 Fork 时同步改更新源、构建标识、签名公钥与发版工作流。
+- [ ] 先确认目标仓库、可见性和公开的分支范围。当前更新地址使用 `QunfengLiao/Daybreak-Public`。改名或 Fork 时同步核对更新源、构建标识、签名公钥与发版工作流。
 - [ ] 配置维护者权限、受保护分支和发版标签。启用并验证 [GitHub 私密漏洞报告](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability)。若此功能不可用，先取得负责人同意，在 [SECURITY.md](../SECURITY.md) 中写入真实的私下联络渠道。
 - [ ] 开放代码与上传签名凭据、创建版本标签、分发安装包分别确认。日常 PR 不需要任何发布密钥。保护签名备份，限制发版工作流的修改和执行权限。
 - [ ] 首个标签应能定位到构建所用的确切源码。验证下载地址、文件校验、签名、许可文本与更新清单。再同步更新[中文首页](../README.md)、[英文首页](../README.en.md)、[版本记录](../CHANGELOG.md)和独立网站上的下载说明。

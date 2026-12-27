@@ -4,7 +4,7 @@
 
 ## 打开原来的手帐
 
-从 **0.7.0** 起，Windows x64 安装版和 macOS 应用支持在「设置 → 软件更新」接收新版本。Windows 首次运行 `Daybreak_<版本>_x64-setup.exe`，随后从开始菜单打开 Daybreak。Mac 按芯片选择对应的 DMG，将 Daybreak 拖入「应用程序」。安装包未使用 Windows 发布者证书或 Apple 公证，系统可能提示无法验证发布者。请先核对来源。
+从 **0.7.0** 起，Windows x64 安装版和 macOS 应用支持在「设置 → 软件更新」接收新版本。Windows 首次运行 `Daybreak_<版本>_x64-setup.exe`，随后从开始菜单打开 Daybreak。Mac 下载通用 DMG，将 Daybreak 拖入「应用程序」，兼容 Apple 芯片与 Intel。安装包未使用 Windows 发布者证书或 Apple 公证，系统可能提示无法验证发布者。请先核对来源。
 
 使用过便携版的用户需要先安装一次。若原桌面快捷方式仍指向 `artifacts/windows-x64/Daybreak/Daybreak.exe`，请改用安装版入口。开发时在 OpenIDEA 选择 **Daybreak 桌面开发** 或运行 `pnpm run desktop`。从源码刷新本机便携版及其桌面快捷方式仍可用 `pnpm run update:windows`。
 

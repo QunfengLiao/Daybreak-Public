@@ -1,7 +1,7 @@
 # Offline by default. Only -Upload grants this script permission to write repository secrets.
 param([switch]$Upload)
 $ErrorActionPreference = 'Stop'
-$repository = 'QunfengLiao/Daybreak'
+$repository = 'QunfengLiao/Daybreak-Public'
 $root = Split-Path -Parent $PSScriptRoot
 $config = Get-Content -LiteralPath (Join-Path $root 'src-tauri\tauri.conf.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $expected = "https://github.com/$repository/releases/latest/download/latest.json"

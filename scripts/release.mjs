@@ -15,8 +15,7 @@ const tag = 'v' + version
 const root = resolve('artifacts/releases', tag)
 export const targets = {
   'windows-x86_64': { asset: 'Daybreak_' + version + '_x64-setup.exe', triple: '' },
-  'darwin-aarch64': { asset: 'Daybreak_' + version + '_aarch64.app.tar.gz', triple: 'aarch64-apple-darwin' },
-  'darwin-x86_64': { asset: 'Daybreak_' + version + '_x64.app.tar.gz', triple: 'x86_64-apple-darwin' },
+  'darwin-universal': { asset: 'Daybreak_' + version + '_universal.app.tar.gz', triple: 'universal-apple-darwin' },
 }
 
 const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
@@ -102,32 +101,45 @@ function desktop(command, target) {
   assert.equal(process.platform, mac ? 'darwin' : 'win32')
   if (!mac) assert.equal(process.arch, 'x64')
   const cli = resolve('node_modules/@tauri-apps/cli/tauri.js')
-  const args = [cli, command, '--ci']
+  const staging = command === 'stage'
+  const args = [cli, staging ? 'bundle' : command, '--ci']
   if (triple) args.push('--target', triple)
   if (command === 'build') {
     execFileSync(process.execPath, [...args, '--no-bundle', '--', '--locked'], { stdio: 'inherit' })
     return
   }
-  assert(process.env.TAURI_SIGNING_PRIVATE_KEY, 'Missing TAURI_SIGNING_PRIVATE_KEY')
-  assert(process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD, 'Missing TAURI_SIGNING_PRIVATE_KEY_PASSWORD')
+  if (staging) {
+    assert(!process.env.TAURI_SIGNING_PRIVATE_KEY && !process.env.TAURI_SIGNING_PRIVATE_KEY_PATH &&
+      !process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD, 'Do not stage with signing credentials')
+  } else {
+    assert(process.env.TAURI_SIGNING_PRIVATE_KEY, 'Missing TAURI_SIGNING_PRIVATE_KEY')
+    assert(process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD, 'Missing TAURI_SIGNING_PRIVATE_KEY_PASSWORD')
+  }
   const resources = Object.fromEntries(notices.map(([file, name]) => ['../' + file, 'licenses/' + name]))
   const config = { bundle: {
-    createUpdaterArtifacts: true, resources,
+    createUpdaterArtifacts: !staging, resources,
     ...(mac ? { macOS: { signingIdentity: '-' } } : { windows: { allowDowngrades: false } }),
   } }
   args.push('--bundles', mac ? 'app,dmg' : 'nsis', '--config', JSON.stringify(config))
   execFileSync(process.execPath, args, { stdio: 'inherit' })
   const build = resolve(process.env.CARGO_TARGET_DIR || 'src-tauri/target', triple, 'release/bundle')
   const path = mac ? join(build, 'macos/Daybreak.app.tar.gz') : join(build, 'nsis', asset)
-  verifyArtifact(readFileSync(path), text(path + '.sig'), updater.pubkey, version)
+  // Keep the ad-hoc macOS application signature and executable permissions.
+  // The updater signature is attached only on the maintainer's machine.
+  if (staging && mac) {
+    execFileSync('tar', ['-czf', path, '-C', join(build, 'macos'), 'Daybreak.app'], {
+      stdio: 'inherit', env: { ...process.env, COPYFILE_DISABLE: '1' },
+    })
+  }
+  if (!staging) verifyArtifact(readFileSync(path), text(path + '.sig'), updater.pubkey, version)
   mkdirSync(root, { recursive: true })
   copyFileSync(path, join(root, asset))
-  copyFileSync(path + '.sig', join(root, asset + '.sig'))
+  if (!staging) copyFileSync(path + '.sig', join(root, asset + '.sig'))
   if (mac) {
     const dmg = asset.replace('.app.tar.gz', '.dmg')
     copyFileSync(join(build, 'dmg', dmg), join(root, dmg))
   }
-  console.log('Verified ' + target + ' → ' + root)
+  console.log((staging ? 'Staged ' : 'Verified ') + target + ' → ' + root)
 }
 
 export function assemble(dir, repository, notes, publicKey = updater.pubkey) {
@@ -139,7 +151,10 @@ export function assemble(dir, repository, notes, publicKey = updater.pubkey) {
     const bytes = readFileSync(path)
     assert(bytes.length > 0 && bytes.length <= 192 * 1024 * 1024, 'Unsupported update size')
     verifyArtifact(bytes, signature, publicKey, version)
-    platforms[platform] = { signature, url: 'https://github.com/' + repository + '/releases/download/' + tag + '/' + asset }
+    const cpus = platform === 'darwin-universal' ? ['darwin-aarch64', 'darwin-x86_64'] : [platform]
+    for (const cpu of cpus) {
+      platforms[cpu] = { signature, url: 'https://github.com/' + repository + '/releases/download/' + tag + '/' + asset }
+    }
     files.push(asset, asset + '.sig')
     if (platform.startsWith('darwin-')) {
       const dmg = asset.replace('.app.tar.gz', '.dmg')
@@ -163,7 +178,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const [command, target] = process.argv.slice(2)
   if (command === 'validate') console.log(tag)
   else if (command === 'bump') bump(target)
-  else if (command === 'build' || command === 'bundle') desktop(command, target)
+  else if (['build', 'bundle', 'stage'].includes(command)) desktop(command, target)
   else if (command === 'manifest') assemble(root, repository, text('docs/release-notes.md'))
-  else throw Error('Expected validate, bump, build, bundle or manifest')
+  else throw Error('Expected validate, bump, build, stage, bundle or manifest')
 }

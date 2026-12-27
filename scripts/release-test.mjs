@@ -10,7 +10,7 @@ import { assemble, targets } from './release.mjs'
 
 const native = JSON.parse(readFileSync('src-tauri/tauri.conf.json', 'utf8'))
 const tag = 'v' + native.version
-const repo = 'QunfengLiao/Daybreak'
+const repo = 'QunfengLiao/Daybreak-Public'
 const cli = resolve('scripts/release.mjs')
 
 function temporary(t) {
@@ -75,13 +75,15 @@ test('one manifest covers all CPUs and excludes unverified or incomplete package
   const output = manifest()
   assert.equal(output.version, native.version)
   assert.deepEqual(Object.keys(output.platforms).sort(), ['darwin-aarch64', 'darwin-x86_64', 'windows-x86_64'])
+  assert.deepEqual(output.platforms['darwin-aarch64'], output.platforms['darwin-x86_64'])
   for (const [platform, asset] of Object.entries(output.platforms)) {
-    assert.equal(asset.url, 'https://github.com/' + repo + '/releases/download/' + tag + '/' + basename(path(platform)))
-    assert.equal(asset.signature, readFileSync(path(platform) + '.sig', 'utf8').trim())
+    const file = path(platform.startsWith('darwin-') ? 'darwin-universal' : platform)
+    assert.equal(asset.url, 'https://github.com/' + repo + '/releases/download/' + tag + '/' + basename(file))
+    assert.equal(asset.signature, readFileSync(file + '.sig', 'utf8').trim())
   }
   assert.deepEqual(JSON.parse(readFileSync(join(root, 'latest.json'))), output)
   const hashes = readFileSync(join(root, 'SHA256SUMS'), 'utf8').trim().split('\n')
-  assert.equal(hashes.length, 9)
+  assert.equal(hashes.length, 6)
   for (const line of hashes) {
     const [digest, file] = line.split('  ')
     assert.equal(digest, createHash('sha256').update(readFileSync(join(root, file))).digest('hex'))
@@ -91,10 +93,10 @@ test('one manifest covers all CPUs and excludes unverified or incomplete package
   writeFileSync(extra, 'private')
   assert.throws(manifest, /Unexpected or missing/)
   unlinkSync(extra)
-  const file = path('darwin-x86_64')
+  const file = path('darwin-universal')
   writeFileSync(file, 'wrong file')
   assert.throws(manifest, /signature is invalid/)
-  writeFileSync(file, 'darwin-x86_64')
+  writeFileSync(file, 'darwin-universal')
   sign('sign', '-f', key, '--app-version', '0.0.0', file)
   assert.throws(manifest, /different version/)
   unlinkSync(path('windows-x86_64') + '.sig')

@@ -10,7 +10,7 @@ file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 This notice covers the original Daybreak source code, build scripts, tests, and documentation in this desktop repository, except where a file carries its own notice or is covered by the asset terms below. Third-party components retain their own licenses. The complete [Mozilla Public License 2.0](LICENSE) accompanies this source tree. Distributions include it as `MPL-2.0.txt`.
 
-For an official release, obtain the corresponding source from https://github.com/QunfengLiao/Daybreak at the tag `v` followed by the version shown in the window title, for example `v0.7.0`. The repository and release tags must be available before distributing binaries. Distributors of modified builds must tell recipients where to obtain the corresponding covered source, including their changes.
+For an official release, obtain the corresponding source from https://github.com/QunfengLiao/Daybreak-Public at the tag `v` followed by the app version, for example `v0.7.0`. The repository and release tags must be available before distributing binaries. Distributors of modified builds must tell recipients where to obtain the corresponding covered source, including their changes.
 
 ## 标识、插画和展示图
 

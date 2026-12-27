@@ -4,9 +4,9 @@
 
 如果问题可能让他人读到日记、绕过访问保护、损坏备份或安装非预期的更新，请不要创建公开 Issue 或在 PR 中附上复现材料。
 
-仓库开放并启用私密报告后，在 GitHub 仓库的 **Security → Advisories → Report a vulnerability** 提交。[GitHub 操作说明](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability)
+已启用 GitHub 私密报告。请[提交私密漏洞报告](https://github.com/QunfengLiao/Daybreak-Public/security/advisories/new)，或在仓库的 **Security → Advisories → Report a vulnerability** 提交。[GitHub 操作说明](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability)
 
-若入口暂不可用，只向维护者询问私下联系方式。请不要公开漏洞细节。当前没有指定公共安全邮箱。维护者须在仓库对外开放前设置并验证私密报告入口。
+若入口暂不可用，只向维护者询问私下联系方式。请不要公开漏洞细节。当前没有指定公共安全邮箱。
 
 请提供版本、操作系统、安装来源、预期行为、实际影响和最小复现步骤。用新建的虚构手帐代替原件。请勿发送原数据库、备份文件、真实日记、私人照片、账号令牌或签名密钥。
 

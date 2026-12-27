@@ -4,6 +4,12 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Sign and publish in Actions (requires signing secrets). Leave off to sign locally.'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -15,9 +21,10 @@ concurrency:
 jobs:
   prepare:
     if: >-
-      github.repository == 'QunfengLiao/Daybreak' &&
+      github.repository == 'QunfengLiao/Daybreak-Public' &&
       !github.event.repository.private &&
-      (github.ref_type == 'tag' || github.ref_name == github.event.repository.default_branch)
+      ((github.ref_type == 'tag' && vars.DAYBREAK_CI_SIGNING == 'true') ||
+       (github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -60,9 +67,7 @@ jobs:
           - os: windows-latest
             platform: windows-x86_64
           - os: macos-latest
-            platform: darwin-aarch64
-          - os: macos-latest
-            platform: darwin-x86_64
+            platform: darwin-universal
     env:
       PLATFORM: ${{ matrix.platform }}
       RUSTUP_TOOLCHAIN: stable
@@ -80,8 +85,7 @@ jobs:
       - if: runner.os == 'macOS'
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - if: matrix.platform != 'darwin-x86_64'
-        run: pnpm run check
+      - run: pnpm run check
       - if: runner.os == 'Windows'
         run: pnpm run test:updates
       - name: Build without signing credentials
@@ -89,13 +93,18 @@ jobs:
         env:
           DAYBREAK_DOWNLOAD_URL: ${{ vars.DAYBREAK_DOWNLOAD_URL }}
         run: node scripts/release.mjs build "$PLATFORM"
+      - name: Package for local signing
+        if: github.ref_type != 'tag' && !inputs.publish
+        shell: bash
+        run: node scripts/release.mjs stage "$PLATFORM"
       - name: Package and verify the signed update
+        if: github.ref_type == 'tag' || inputs.publish
         shell: bash
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: node scripts/release.mjs bundle "$PLATFORM"
-      - name: Check the macOS app inside the signed archive
+      - name: Verify the macOS archive and both slices of the disk image
         if: runner.os == 'macOS'
         env:
           TAG: ${{ needs.prepare.outputs.tag }}
@@ -106,19 +115,32 @@ jobs:
           app="$extracted/Daybreak.app"
           codesign --verify --deep --strict "$app"
           binary=$(plutil -extract CFBundleExecutable raw -o - "$app/Contents/Info.plist")
-          arch=x86_64
-          if [[ "$PLATFORM" == darwin-aarch64 ]]; then arch=arm64; fi
-          lipo "$app/Contents/MacOS/$binary" -verify_arch "$arch"
+          lipo "$app/Contents/MacOS/$binary" -verify_arch arm64 x86_64
+          lipo "$app/Contents/MacOS/$binary" -archs
+          test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" = "${TAG#v}"
           hdiutil verify "$files/"*.dmg
+          mount="$extracted/disk"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$files/"*.dmg
+          trap 'hdiutil detach "$mount"' EXIT
+          codesign --verify --deep --strict "$mount/Daybreak.app"
+          cmp "$app/Contents/MacOS/$binary" "$mount/Daybreak.app/Contents/MacOS/$binary"
+      - name: Record package digests for the maintainer
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          cd "artifacts/releases/$TAG"
+          if [[ "$RUNNER_OS" == macOS ]]; then shasum -a 256 ./*; else sha256sum ./*; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ matrix.platform }}
           path: artifacts/releases/${{ needs.prepare.outputs.tag }}/*
           if-no-files-found: error
           compression-level: 0
-          retention-days: 1
+          retention-days: 3
 
   publish:
+    if: github.ref_type == 'tag' || inputs.publish
     needs: [prepare, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
