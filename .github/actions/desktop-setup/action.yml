@@ -1,0 +1,32 @@
+name: Daybreak desktop dependencies
+description: Install the pinned JS toolchain and reuse Rust dependencies across desktop runs
+inputs:
+  profile:
+    description: Keep debug checks and release builds in separate caches
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        cache: true
+        cache_dependency_path: pnpm-lock.yaml
+    - shell: bash
+      run: rustup toolchain install stable --profile minimal --component rustfmt,clippy --no-self-update
+    - if: runner.os == 'macOS' && inputs.profile == 'release'
+      shell: bash
+      run: rustup target add aarch64-apple-darwin
+    # The action additionally keys by host OS, CPU, rustc, build flags and dependencies.
+    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        workspaces: src-tauri -> target
+        shared-key: daybreak-${{ inputs.profile }}
+        cache-bin: false
+        cache-workspace-crates: false
+        cache-on-failure: false
+        save-if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    - shell: bash
+      run: pnpm install --frozen-lockfile --ignore-scripts

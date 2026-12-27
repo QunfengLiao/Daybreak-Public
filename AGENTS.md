@@ -36,7 +36,7 @@ Daybreak 是一本可离线使用的每日手帐。桌面端用 React 和 TypeSc
 | [scripts/](scripts/) | 开发启动、素材生成、桌面回归、打包与发版。`desktop.mjs` 调用 Tauri，`toolchain.mjs` 处理本机工具链，`edition.mjs` 区分体验版，`ui-test.mjs` 组织窗口测试 |
 | [tests/](tests/) | 按功能组织的 Vitest 测试。Rust 测试在 [src-tauri/src/tests.rs](src-tauri/src/tests.rs) 和各模块的测试块中 |
 | [docs/](docs/) | 工程计划、架构与数据契约、升级指南、发版说明。详细流程留在对应文档，入口见上表 |
-| [.github/workflows/](.github/workflows/) · [.openidea/](.openidea/) | `check.yml` 执行 Windows 和 macOS 检查，`release.yml` 构建和发布安装包。[run.toml](.openidea/run.toml) 定义 OpenIDEA 本地运行配置 |
+| [.github/workflows/](.github/workflows/) · [.openidea/](.openidea/) | `check.yml` 按改动执行 Windows 和 macOS 检查，`release.yml` 构建和发布安装包。两者共用 [desktop-setup](.github/actions/desktop-setup/action.yml) 安装依赖。[run.toml](.openidea/run.toml) 定义 OpenIDEA 本地运行配置 |
 
 ### 客户端功能
 
@@ -78,7 +78,7 @@ Daybreak 是一本可离线使用的每日手帐。桌面端用 React 和 TypeSc
 | 改动范围 | 检查方式 |
 | --- | --- |
 | 项目说明或协作规则 | 执行 `pnpm run check:public`，核对路径、链接、命令和规则一致性，检查 Git 差异与空白字符 |
-| 前端逻辑、Rust 或跨层契约 | `pnpm test` 跑前端单测。综合检查用 `pnpm run check`，含应用与控件类型检查和构建、Vitest、发版清单测试、Rust 格式检查、Clippy 和测试 |
+| 前端逻辑、Rust 或跨层契约 | `pnpm test` 跑前端单测。综合检查用 `pnpm run check`，含应用与控件类型检查和构建、Vitest、持续集成和发版清单测试、Rust 格式检查、Clippy 和测试 |
 | 桌面交互与持久化 | Windows 用 `pnpm run test:ui` 检查 WebView2、Tauri、SQLite 和重启。发布构建复测用 `pnpm run test:ui:release`。检查窄屏、暗色、键盘操作和保存失败后的恢复 |
 | 共享控件 | `pnpm run test:controls`，影响客户端时补测对应页面 |
 | 环境声、日历、明信片、皮肤或日签 | Windows 用 `node scripts/ui-test.mjs` 分别带 `--sounds-only`、`--calendar-only`、`--postcards-only`、`--skins-only` 或 `--posters-only` 做定向回归 |

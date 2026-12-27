@@ -1,32 +1,64 @@
 name: Daybreak checks
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      desktop: ${{ steps.changes.outputs.desktop }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Check public files and audio once
+        run: |
+          node scripts/check-public.mjs
+          node scripts/make-chime.mjs --check
+      - id: changes
+        name: Select desktop checks from the complete push or merged PR
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/ci.mjs scope >> "$GITHUB_OUTPUT"
+
   verify:
+    needs: scope
+    if: needs.scope.outputs.desktop != 'false'
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
+    # A documentation-only push must not cancel a pending code check.
+    concurrency:
+      group: desktop-${{ github.event_name }}-${{ github.ref }}-${{ matrix.os }}
+      cancel-in-progress: true
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env:
       RUSTUP_TOOLCHAIN: stable
+      CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: ./.github/actions/desktop-setup
         with:
-          node-version: 24
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy --no-self-update
-      - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: pnpm run check:public
-      - run: pnpm run check
+          profile: checks
+      - name: Typecheck and test
+        run: pnpm run check
       - if: runner.os == 'Windows'
         run: pnpm run test:ui
       - if: runner.os == 'macOS'
