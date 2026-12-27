@@ -188,7 +188,7 @@ export async function dailyChecks({ runWindow, screenshot, visit, button, choose
     await title.fill('计划'.repeat(60))
     await button(p,'加便签').click()
     await detail.fill(('在这一页保留一段很长的中文便签。'.repeat(5)+'\n').repeat(8))
-    for (const [width,height] of [[1060,530],[370,530],[320,560],[390,760]]) {
+    for (const [width,height] of [[1060,530],[370,530],[360,520],[320,560],[390,760]]) {
       await p.setViewportSize({width,height})
       await p.locator('.chapter:visible').evaluate(el=>el.scrollTop=0)
       await screenshot(p, 'daily-write-' + width)
