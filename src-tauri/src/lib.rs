@@ -11,6 +11,7 @@ mod places;
 mod plans;
 mod poster;
 mod privacy;
+mod schedule;
 mod storage;
 #[cfg(test)]
 mod tests;
@@ -87,6 +88,8 @@ pub fn run() {
             poster::save_postcard,
             poster::save_poster,
             commands::get_day,
+            commands::get_schedule,
+            commands::edit_schedule,
             commands::cycle_privacy,
             commands::backup_settings,
             commands::journal_entries,

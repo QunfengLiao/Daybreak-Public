@@ -5,6 +5,8 @@ fn main() {
     }
     let manifest = tauri_build::AppManifest::new().commands(&[
         "get_day",
+        "get_schedule",
+        "edit_schedule",
         "desktop_update",
         "fetch_postcard",
         "save_postcard",

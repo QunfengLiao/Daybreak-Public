@@ -42,7 +42,7 @@ fn upgrading_v5_keeps_legacy_categories_and_never_assigns_an_important_day() {
     assert_eq!(
         conn.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        6
+        7
     );
 }
 
@@ -700,7 +700,7 @@ fn upgrade_v2_keeps_all_existing_rows_and_supports_reopen_and_continuation() {
     assert_eq!(
         conn.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        6
+        7
     );
     assert_eq!(
         conn.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0))

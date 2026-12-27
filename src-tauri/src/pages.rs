@@ -175,6 +175,8 @@ pub struct Session {
     label: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     category: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    plan_id: Option<Uuid>,
     ended_at: u64,
     elapsed_ms: u64,
 }
@@ -223,7 +225,7 @@ fn require(valid: bool) -> Result<()> {
     valid.then_some(()).ok_or(PlanError::InvalidPage)
 }
 
-fn check_image(src: &str, max: usize) -> Result<()> {
+pub(crate) fn check_image(src: &str, max: usize) -> Result<()> {
     let image = src
         .strip_prefix("data:image/jpeg;base64,")
         .ok_or(PlanError::InvalidPage)?;
@@ -241,6 +243,10 @@ fn valid_label(text: &str) -> bool {
 }
 
 impl Page {
+    pub(crate) fn needs_archive_v7(&self) -> bool {
+        matches!(self, Self::Focus { records, .. } if records.iter().any(|r| r.plan_id.is_some()))
+    }
+
     pub(crate) fn needs_archive_v6(&self) -> bool {
         matches!(
             self,

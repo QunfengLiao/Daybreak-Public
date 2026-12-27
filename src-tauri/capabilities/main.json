@@ -11,6 +11,8 @@
     "allow-open-capture",
     "allow-set-capture-shortcut",
     "allow-get-day",
+    "allow-get-schedule",
+    "allow-edit-schedule",
     "allow-desktop-update",
     "allow-fetch-postcard",
     "allow-save-postcard",

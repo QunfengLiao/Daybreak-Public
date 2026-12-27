@@ -5,6 +5,7 @@ use std::{path::PathBuf, time::Duration};
 #[derive(Clone)]
 pub struct Database {
     path: PathBuf,
+    pub(crate) last_schedule: std::sync::Arc<std::sync::Mutex<Option<crate::schedule::Undo>>>,
     pub(crate) access: std::sync::Arc<std::sync::Mutex<crate::privacy::Access>>,
 }
 
@@ -18,6 +19,7 @@ impl Database {
     pub fn new(path: PathBuf) -> Self {
         Self {
             path,
+            last_schedule: Default::default(),
             access: Default::default(),
         }
     }
@@ -45,7 +47,7 @@ impl Database {
         let mut conn = Connection::open(&self.path)?;
         conn.busy_timeout(Duration::from_secs(3))?;
         conn.pragma_update(None, "foreign_keys", true)?;
-        if version(&conn)? < 6 {
+        if version(&conn)? < 7 {
             let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
             if version(&tx)? == 0 {
                 tx.execute_batch(include_str!("../migrations/001_plans.sql"))?;
@@ -64,6 +66,9 @@ impl Database {
             }
             if version(&tx)? == 5 {
                 tx.execute_batch(include_str!("../migrations/006_notebook_choices.sql"))?;
+            }
+            if version(&tx)? == 6 {
+                tx.execute_batch(include_str!("../migrations/007_schedule.sql"))?;
             }
             tx.commit()?;
         }
@@ -92,6 +97,16 @@ impl Database {
         } = input;
         check_day(&day)?;
         let id = id.to_string();
+        let mut undo_slot = if matches!(value, Action::Remove) {
+            Some(
+                self.last_schedule
+                    .lock()
+                    .map_err(|_| PlanError::Unavailable)?,
+            )
+        } else {
+            None
+        };
+        let mut recovery = None;
         let mut conn = self.open()?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         tx.execute(
@@ -117,6 +132,7 @@ impl Database {
                 )?
             }
             Action::Remove => {
+                recovery = Some(crate::schedule::before_delete(&tx, &id, &day)?);
                 tx.execute("DELETE FROM plans WHERE day=?1 AND id=?2", params![day, id])?
             }
             Action::Priority(active) => {
@@ -131,32 +147,7 @@ impl Database {
                     params![day, id, active],
                 )?
             }
-            Action::Complete(done) => {
-                if done {
-                    tx.execute(
-                        "INSERT INTO completed_priority(day,plan_id)
-                         SELECT day,id FROM plans WHERE day=?1 AND id=?2 AND priority=1
-                         ON CONFLICT(day) DO UPDATE SET plan_id=excluded.plan_id",
-                        params![day, id],
-                    )?;
-                }
-                let changed = tx.execute(
-                    "UPDATE plans SET
-                       completed_at=CASE WHEN ?3 THEN coalesce(completed_at, unixepoch()) END,
-                       priority=CASE WHEN ?3 THEN 0 WHEN completed_at IS NULL THEN priority
-                         ELSE EXISTS(SELECT 1 FROM completed_priority WHERE day=?1 AND plan_id=?2) END,
-                       updated_at=unixepoch()
-                     WHERE day=?1 AND id=?2",
-                    params![day, id, done],
-                )?;
-                if !done {
-                    tx.execute(
-                        "DELETE FROM completed_priority WHERE day=?1 AND plan_id=?2",
-                        params![day, id],
-                    )?;
-                }
-                changed
-            }
+            Action::Complete(done) => complete(&tx, &day, &id, done)?,
         };
         if affected != 1 {
             return Err(PlanError::Missing);
@@ -172,18 +163,61 @@ impl Database {
                 return Err(PlanError::Stale);
             }
         }
-        let result = snapshot(&tx, &day)?;
+        let mut result = snapshot(&tx, &day)?;
         tx.commit()?;
+        if let Some(slot) = undo_slot.as_deref_mut() {
+            result.undo_revision = recovery.as_ref().map(|u| u.revision);
+            *slot = recovery;
+        }
         Ok(result)
     }
 }
 
+pub(crate) fn complete(conn: &Connection, day: &str, id: &str, done: bool) -> Result<usize> {
+    if done {
+        conn.execute(
+            "INSERT INTO completed_priority(day,plan_id)
+                         SELECT day,id FROM plans WHERE day=?1 AND id=?2 AND priority=1
+                         ON CONFLICT(day) DO UPDATE SET plan_id=excluded.plan_id",
+            params![day, id],
+        )?;
+    }
+    let changed = conn.execute(
+                    "UPDATE plans SET
+                       completed_at=CASE WHEN ?3 THEN coalesce(completed_at, unixepoch()) END,
+                       priority=CASE WHEN ?3 THEN 0 WHEN completed_at IS NULL THEN priority
+                         ELSE EXISTS(SELECT 1 FROM completed_priority WHERE day=?1 AND plan_id=?2) END,
+                       updated_at=unixepoch()
+                     WHERE day=?1 AND id=?2",
+                    params![day, id, done],
+                )?;
+    if !done {
+        conn.execute(
+            "DELETE FROM completed_priority WHERE day=?1 AND plan_id=?2",
+            params![day, id],
+        )?;
+    }
+    Ok(changed)
+}
+
 fn version(conn: &Connection) -> Result<u32> {
     let value: u32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if value > 6 {
+    if value > 7 {
         return Err(PlanError::NewerDatabase);
     }
     Ok(value)
+}
+
+pub(crate) fn plan_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Plan> {
+    Ok(Plan {
+        id: row.get(0)?,
+        title: row.get(1)?,
+        note: row.get(2)?,
+        priority: row.get(3)?,
+        completed: row.get(4)?,
+        category: row.get(5)?,
+        goal: row.get(6)?,
+    })
 }
 
 pub(crate) fn snapshot(conn: &Connection, day: &str) -> Result<Day> {
@@ -194,23 +228,15 @@ pub(crate) fn snapshot(conn: &Connection, day: &str) -> Result<Day> {
         .optional()?
         .unwrap_or(0);
     let mut query = conn.prepare(
-        "SELECT id, title, note, priority, completed_at IS NOT NULL, category FROM plans
+        "SELECT id, title, note, priority, completed_at IS NOT NULL, category, goal FROM plans
          WHERE day=?1 ORDER BY priority DESC, completed_at IS NOT NULL, position",
     )?;
     let plans = query
-        .query_map([day], |row| {
-            Ok(Plan {
-                id: row.get(0)?,
-                title: row.get(1)?,
-                note: row.get(2)?,
-                priority: row.get(3)?,
-                completed: row.get(4)?,
-                category: row.get(5)?,
-            })
-        })?
+        .query_map([day], plan_row)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(Day {
         day: day.to_owned(),
+        undo_revision: None,
         revision,
         plans,
     })

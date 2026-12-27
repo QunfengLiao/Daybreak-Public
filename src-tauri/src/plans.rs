@@ -19,6 +19,8 @@ pub enum PlanError {
     AlreadyScheduled,
     VerifierUnavailable,
     VerificationRequired,
+    InFocus,
+    PendingDraft,
 }
 
 #[derive(Debug, Serialize, Deserialize, Eq, PartialEq)]
@@ -29,6 +31,8 @@ pub struct Plan {
     pub note: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub category: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub goal: Option<String>,
     pub priority: bool,
     pub completed: bool,
 }
@@ -39,6 +43,12 @@ pub struct Day {
     pub day: String,
     pub revision: u32,
     pub plans: Vec<Plan>,
+    #[serde(
+        rename = "undoRevision",
+        skip_serializing_if = "Option::is_none",
+        skip_deserializing
+    )]
+    pub undo_revision: Option<u32>,
 }
 
 #[derive(Debug, Deserialize)]

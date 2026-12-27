@@ -40,7 +40,7 @@ impl Database {
             "SELECT min(d) FROM (
                 SELECT ?1 d
                 UNION ALL SELECT json_extract(content,'$') FROM notebook_pages WHERE key='origin'
-                UNION ALL SELECT min(day) FROM plans
+                UNION ALL SELECT min(day) FROM plans WHERE length(day)=10
                 UNION ALL SELECT date(min(created_at),'unixepoch','localtime') FROM plans
                 UNION ALL SELECT min(substr(key,9)) FROM notebook_pages
                     WHERE key LIKE 'journal:%' AND (length(trim(json_extract(content,'$.body')))>0 OR json_extract(content,'$.image') IS NOT NULL)
@@ -108,6 +108,8 @@ mod portable {
         version: u16,
         #[serde(default)]
         first_day: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        schedule: Option<crate::schedule::Extras>,
         days: Vec<Day>,
         pages: Vec<Page>,
     }
@@ -138,8 +140,16 @@ mod portable {
                 }
                 pages.push(page);
             }
+            let schedule = crate::schedule::Extras::collect(&tx)?;
+            let has_schedule = schedule.is_some()
+                || days
+                    .iter()
+                    .any(|day| day.day.len() != 10 || day.plans.iter().any(|p| p.goal.is_some()))
+                || pages.iter().any(Page::needs_archive_v7);
             Ok(Archive {
-                version: if pages.iter().any(Page::needs_archive_v6) {
+                version: if has_schedule {
+                    7
+                } else if pages.iter().any(Page::needs_archive_v6) {
                     6
                 } else if days.iter().any(|d| d.plans.iter().any(|p| p.category.is_some()))
                     || pages.iter().any(Page::needs_archive_v5) {
@@ -161,6 +171,7 @@ mod portable {
                     [],
                     |r| r.get(0),
                 )?,
+                schedule,
                 days,
                 pages,
             })
@@ -192,7 +203,13 @@ mod portable {
                 let _ = std::fs::remove_file(path);
                 return Err(PlanError::Unavailable);
             }
-            Ok(archive.days.len() + archive.pages.len() + usize::from(archive.first_day.is_some()))
+            Ok(archive.days.len()
+                + archive.pages.len()
+                + archive
+                    .schedule
+                    .as_ref()
+                    .map_or(0, crate::schedule::Extras::len)
+                + usize::from(archive.first_day.is_some()))
         }
         fn restore_archive(&self, path: &Path) -> Result<usize> {
             let file = std::fs::File::open(path).map_err(|_| PlanError::Unavailable)?;
@@ -208,7 +225,11 @@ mod portable {
             }
             let archive: Archive =
                 serde_json::from_slice(&bytes).map_err(|_| PlanError::InvalidPage)?;
-            if !matches!(archive.version, 1..=6) {
+            if !matches!(archive.version, 1..=7)
+                || (archive.version < 7
+                    && (archive.schedule.is_some()
+                        || archive.pages.iter().any(Page::needs_archive_v7)))
+            {
                 return Err(PlanError::InvalidPage);
             }
             let mut conn = self.open()?;
@@ -218,30 +239,61 @@ mod portable {
                 inserted += remember_first(&tx, &first)?;
             }
             let mut keys = HashSet::new();
+            let mut plan_ids = HashSet::new();
+            if let Some(extras) = archive.schedule {
+                inserted += extras.restore(&tx)?;
+            }
             for day in archive.days {
-                check_day(&day.day)?;
+                crate::schedule::check_bucket(&day.day)?;
+                let dated = day.day.len() == 10;
+                if archive.version < 7 && (!dated || day.plans.iter().any(|p| p.goal.is_some())) {
+                    return Err(PlanError::InvalidPage);
+                }
                 if !keys.insert(day.day.clone()) || day.plans.is_empty() {
                     return Err(PlanError::InvalidPage);
                 }
-                if tx.query_row(
-                    "SELECT EXISTS(SELECT 1 FROM plans WHERE day=?1)",
-                    [&day.day],
-                    |r| r.get::<_, bool>(0),
-                )? {
-                    continue;
-                }
-                tx.execute("INSERT INTO days(day,revision) VALUES(?1,1) ON CONFLICT(day) DO UPDATE SET revision=revision+1",[&day.day])?;
+                let occupied = dated
+                    && tx.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM plans WHERE day=?1)",
+                        [&day.day],
+                        |r| r.get::<_, bool>(0),
+                    )?;
+                let mut added = false;
                 for item in day.plans {
                     let id = uuid::Uuid::parse_str(&item.id).map_err(|_| PlanError::InvalidPage)?;
+                    if !plan_ids.insert(id)
+                        || (!dated && item.priority)
+                        || (item.priority && item.completed)
+                    {
+                        return Err(PlanError::InvalidPage);
+                    }
+                    if let Some(goal) = &item.goal {
+                        crate::schedule::check_link(&tx, goal)?;
+                    }
                     let text = Text {
                         title: item.title,
                         note: item.note,
                         category: item.category,
                     };
                     let (title, note) = text.validate()?;
+                    // An old copy may now live on a different day or in a pool.
+                    // Never move it back or duplicate it during a merge.
+                    if occupied
+                        || tx.query_row(
+                            "SELECT EXISTS(SELECT 1 FROM plans WHERE id=?1)",
+                            [id.to_string()],
+                            |r| r.get::<_, bool>(0),
+                        )?
+                    {
+                        continue;
+                    }
+                    if !added {
+                        tx.execute("INSERT INTO days(day,revision) VALUES(?1,1) ON CONFLICT(day) DO UPDATE SET revision=revision+1",[&day.day])?;
+                        added = true;
+                    }
                     tx.execute(
-                        "INSERT INTO plans(day,id,title,note,priority,completed_at,category)
-                        VALUES(?1,?2,?3,?4,?5,CASE WHEN ?6 THEN unixepoch() END,?7)",
+                        "INSERT INTO plans(day,id,title,note,priority,completed_at,category,goal)
+                        VALUES(?1,?2,?3,?4,?5,CASE WHEN ?6 THEN unixepoch() END,?7,?8)",
                         params![
                             day.day,
                             id.to_string(),
@@ -249,11 +301,12 @@ mod portable {
                             note,
                             item.priority,
                             item.completed,
-                            text.category
+                            text.category,
+                            item.goal
                         ],
                     )?;
                 }
-                inserted += 1;
+                inserted += usize::from(added);
             }
             for mut page in archive.pages {
                 let key = page.key()?;
@@ -296,6 +349,74 @@ mod portable {
                     .transpose()
             }
         }
+    }
+
+    #[test]
+    fn portable_schedule_links_survive_moves_merges_and_invalid_photos() {
+        use serde_json::{from_value, json, to_value, Value};
+        use uuid::Uuid;
+        let dir = tempfile::tempdir().unwrap();
+        let source = Database::new(dir.path().join("source.db"));
+        let date = "2027-01-04";
+        let id = Uuid::from_u128;
+        let photo = "data:image/jpeg;base64,/9j/";
+        let mut revision = 0;
+        for change in [
+            json!({"kind":"opening","opening":{"year":2027,"motto":"写给春天","picture":photo}}),
+            json!({"kind":"goal","goal":{"id":id(1),"period":"2027","title":"云游","done":false,"picture":photo}}),
+            json!({"kind":"goal","goal":{"id":id(2),"period":"2027-01","title":"出发","done":false,"parent":id(1)}}),
+            json!({"kind":"tasks","edits":[
+                {"kind":"save","at":"week:2027-01-04","id":id(3),"text":{"title":"查车次","note":""},"goal":id(2)},
+                {"kind":"save","at":"inbox","id":id(4),"text":{"title":"买雨伞","note":""}},
+                {"kind":"save","at":date,"id":id(5),"text":{"title":"订车票","note":""},"goal":id(2)}
+            ]}),
+        ] {
+            let view = source
+                .edit_schedule(2027, true, revision, from_value(change).unwrap())
+                .unwrap();
+            revision = to_value(view).unwrap()["revision"].as_u64().unwrap() as u32;
+        }
+        let session = json!({"kind":"focus","active":null,"minutes":25,"sound":false,"records":[
+            {"label":"订车票","planId":id(5),"elapsedMs":1000,"endedAt":1798012800000u64}]});
+        source
+            .save_page(0, from_value(session.clone()).unwrap())
+            .unwrap();
+        let path = dir.path().join("plans.daybreak");
+        assert_eq!(source.write_archive(&path), Ok(7));
+        let mut file: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(file["version"], 7);
+        let target = Database::new(dir.path().join("target.db"));
+        assert_eq!(target.restore_archive(&path), Ok(7));
+        let full = to_value(target.schedule(2027, true).unwrap()).unwrap();
+        let small = to_value(target.schedule(2027, false).unwrap()).unwrap();
+        assert_eq!(full["opening"]["picture"], photo);
+        assert_eq!(full["goals"][0]["picture"], photo);
+        assert!(!small.to_string().contains(photo));
+        assert_eq!(
+            to_value(target.page("focus").unwrap().page).unwrap(),
+            session
+        );
+        assert_eq!(full["entries"].as_array().unwrap().len(), 3);
+        let change =
+            json!({"kind":"tasks","edits":[{"kind":"move","id":id(5),"from":date,"at":"inbox"}]});
+        target
+            .edit_schedule(
+                2027,
+                false,
+                full["revision"].as_u64().unwrap() as u32,
+                from_value(change).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(target.restore_archive(&path), Ok(0));
+        assert!(target.read(date).unwrap().plans.is_empty());
+        let other = Database::new(dir.path().join("bad.db"));
+        file["schedule"]["openings"][0]["picture"] = json!("https://example.invalid/import");
+        std::fs::write(&path, file.to_string()).unwrap();
+        assert_eq!(other.restore_archive(&path), Err(PlanError::InvalidPage));
+        assert_eq!(
+            to_value(other.schedule(2027, true).unwrap()).unwrap()["goals"],
+            json!([])
+        );
     }
 
     #[test]

@@ -9,7 +9,7 @@ export interface Timer {
 export function validMinutes(value: number) {
   return Number.isInteger(value) && value >= 1 && value <= 180
 }
-export interface Session { label: string; endedAt: number; elapsedMs: number; category?: string }
+export interface Session { planId?: string; label: string; endedAt: number; elapsedMs: number; category?: string }
 export interface WeeklyGoal { week: string; category?: string; minutes: number }
 export interface Focus {
   kind: 'focus'
@@ -33,7 +33,11 @@ export function finish(focus: Focus, now: number): Focus {
   const elapsedMs = focus.minutes * 60_000 - remaining(timer, now)
   // When resuming after sleep, include only the requested time and use the original deadline.
   const endedAt = timer.resumedAt === null ? now : Math.min(now, timer.resumedAt + timer.remainingMs)
-  const record = { label: timer.label, endedAt, elapsedMs, ...(timer.category && { category: timer.category }) }
+  const record = {
+    label: timer.label, endedAt, elapsedMs,
+    ...(timer.category && { category: timer.category }),
+    ...(timer.source && { planId: timer.source.id }),
+  }
   return { ...focus, active: null, records: elapsedMs > 0 ? [record, ...focus.records] : focus.records }
 }
 

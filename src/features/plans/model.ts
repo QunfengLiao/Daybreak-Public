@@ -3,6 +3,7 @@ import type { PageRepository } from '../../platform/pages'
 export interface PlanText { title: string; note: string; category?: string }
 export interface Plan extends PlanText {
   id: string
+  goal?: string
   priority: boolean
   completed: boolean
 }
@@ -10,6 +11,7 @@ export interface Plan extends PlanText {
 export interface Day {
   day: string
   revision: number
+  undoRevision?: number
   plans: Plan[]
 }
 

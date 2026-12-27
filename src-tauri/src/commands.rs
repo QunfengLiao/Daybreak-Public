@@ -78,6 +78,29 @@ pub async fn get_day(db: State<'_, Database>, day: String) -> Result<Day> {
 }
 
 #[tauri::command]
+pub async fn get_schedule(
+    db: State<'_, Database>,
+    year: u16,
+    pictures: bool,
+) -> Result<crate::schedule::Schedule> {
+    execute(db, move |store| store.schedule(year, pictures)).await
+}
+
+#[tauri::command]
+pub async fn edit_schedule(
+    db: State<'_, Database>,
+    year: u16,
+    pictures: bool,
+    revision: u32,
+    change: crate::schedule::Change,
+) -> Result<crate::schedule::Schedule> {
+    execute(db, move |store| {
+        store.edit_schedule(year, pictures, revision, change)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn journal_entries(
     db: State<'_, Database>,
     query: String,

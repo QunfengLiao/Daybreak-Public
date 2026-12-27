@@ -91,9 +91,9 @@ describe('focus by subject', () => {
   it('freezes the selected category and buckets sleeping timers on the local deadline', () => {
     const end = new Date(today + 'T00:01').getTime()
     const data = finish({ ...empty, active: {
-      label: '线性代数', category: '数学', resumedAt: end - 45 * minute, remainingMs: 45 * minute,
+      label: '线性代数', category: '数学', source: { day: today, id: 'original' }, resumedAt: end - 45 * minute, remainingMs: 45 * minute,
     } }, end + 26 * 60 * minute)
-    expect(data.records[0]).toMatchObject({ endedAt: end, elapsedMs: 45 * minute, category: '数学' })
+    expect(data.records[0]).toMatchObject({ endedAt: end, elapsedMs: 45 * minute, category: '数学', planId: 'original' })
     expect([...indexSessions(data.records).keys()]).toEqual([today])
     expect(finish(data, end + 2)).toBe(data)
   })
