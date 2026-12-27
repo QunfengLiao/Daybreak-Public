@@ -56,6 +56,7 @@
   rotate:-5deg; background:#f0dba4a6; clip-path:polygon(0 0,100% 0,99% 37%,100% 100%,0 100%,1% 68%);
 }
 .annual-picture img { display:block; width:100%; height:100%; object-fit:cover }
+.annual-picture[aria-hidden]::after { content:""; display:block; height:100%; background:var(--wash) }
 .annual-picture>span { position:absolute; right:5%; bottom:8%; display:flex; gap:6px; align-items:center; font-size:12px; color:white; padding:6px 9px; background:#152620ad; border-radius:7px }
 .annual-picture>span svg { width:15px; height:15px }
 .year-motto { margin:clamp(14px,2.6vh,30px) auto 0; color:var(--accent); justify-content:center; font:550 clamp(16px,4.2cqw,24px)/1.6 var(--pen); padding:3px 6px; overflow-wrap:anywhere }

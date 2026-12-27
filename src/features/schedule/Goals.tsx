@@ -156,15 +156,20 @@ export function YearSpread({ data }: { data: Schedule }) {
     <div className="leaf range-leaf annual-leaf">
       <PeriodHeading title={String(year)} script="A year to remember" />
       <div className="year-polaroid">
-        <button className="annual-picture" onClick={edit} aria-label="更换年度照片">
-          <img alt="" src={picture(cover, 9)} draggable={false} /><span><ImagePlus />换照片</span>
-        </button>
-        <button className="year-motto" onClick={edit} aria-label="编辑年度寄语">
-          <span>{cover?.motto || '写一句给今年自己的话'}</span><Pencil />
-        </button>
+        {data.pictures ? <>
+          <button className="annual-picture" onClick={edit} aria-label="更换年度照片">
+            <img alt="" src={picture(cover, 9)} draggable={false} /><span><ImagePlus />换照片</span>
+          </button>
+          <button className="year-motto" onClick={edit} aria-label="编辑年度寄语">
+            <span>{cover?.motto || '写一句给今年自己的话'}</span><Pencil />
+          </button>
+        </> : <>
+          <div className="annual-picture" aria-hidden />
+          <div className="year-motto" role="status">正在翻阅…</div>
+        </>}
       </div>
     </div>
-    <div className="leaf range-leaf year-right">
+    <div className="leaf range-leaf year-right" inert={!data.pictures}>
       <GoalList data={data} period={String(year)} />
       <div className="schedule-rule months-head"><h3>翻到某个月</h3><i className="rule" /></div>
       <div className="year-months">
