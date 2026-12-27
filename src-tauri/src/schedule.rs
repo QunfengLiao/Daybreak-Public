@@ -110,7 +110,7 @@ fn check_origin(db: &Connection, at: &str) -> Result<()> {
     Ok(())
 }
 
-fn revision(db: &Connection) -> Result<u32> {
+pub(crate) fn revision(db: &Connection) -> Result<u32> {
     Ok(db.query_row("SELECT revision FROM schedule_clock", [], |r| r.get(0))?)
 }
 fn advance(db: &Connection) -> Result<()> {

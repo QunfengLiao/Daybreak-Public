@@ -12,6 +12,7 @@ export interface Day {
   day: string
   revision: number
   undoRevision?: number
+  scheduleRevision?: number
   plans: Plan[]
 }
 

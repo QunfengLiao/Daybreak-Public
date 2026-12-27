@@ -73,8 +73,8 @@ pub async fn transfer_notebook(db: State<'_, Database>, restore: bool) -> Result
 }
 
 #[tauri::command]
-pub async fn get_day(db: State<'_, Database>, day: String) -> Result<Day> {
-    execute(db, move |store| store.read(&day)).await
+pub async fn get_day(db: State<'_, Database>, day: String) -> Result<crate::storage::CurrentDay> {
+    execute(db, move |store| store.read_current(&day)).await
 }
 
 #[tauri::command]

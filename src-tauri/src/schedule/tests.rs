@@ -247,4 +247,17 @@ fn daily_delete_can_be_reversed_and_dates_respect_the_first_page() {
     assert_eq!(day.plans.len(), 2);
     assert_eq!(day.plans[0].id, id(1).to_string());
     assert_eq!(day.undo_revision, None);
+    let read = db.read_current(DAY).unwrap();
+    assert_eq!(
+        read.schedule_revision,
+        db.schedule(2027, false).unwrap().revision
+    );
+    assert!(read.schedule_revision > deleted.undo_revision.unwrap());
+    let message = serde_json::to_value(read).unwrap();
+    assert_eq!(message["day"], DAY);
+    assert!(message["scheduleRevision"].is_number());
+    assert!(serde_json::to_value(day)
+        .unwrap()
+        .get("scheduleRevision")
+        .is_none());
 }

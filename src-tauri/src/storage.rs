@@ -2,6 +2,16 @@ use crate::plans::{check_day, Action, Change, Day, Plan, PlanError, Result};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use std::{path::PathBuf, time::Duration};
 
+// The schedule clock belongs to a read, not to the day's content. Never write
+// it into a backup or change the identity of a day when another date is edited.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CurrentDay {
+    #[serde(flatten)]
+    pub value: Day,
+    pub schedule_revision: u32,
+}
+
 #[derive(Clone)]
 pub struct Database {
     path: PathBuf,
@@ -75,11 +85,19 @@ impl Database {
         Ok(conn)
     }
 
+    #[cfg(test)]
     pub fn read(&self, day: &str) -> Result<Day> {
+        Ok(self.read_current(day)?.value)
+    }
+
+    pub fn read_current(&self, day: &str) -> Result<CurrentDay> {
         check_day(day)?;
         let mut conn = self.open()?;
         let tx = conn.transaction()?;
-        let result = snapshot(&tx, day)?;
+        let result = CurrentDay {
+            value: snapshot(&tx, day)?,
+            schedule_revision: crate::schedule::revision(&tx)?,
+        };
         tx.commit()?;
         Ok(result)
     }
