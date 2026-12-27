@@ -1,5 +1,6 @@
 @import './week-spread.css';
 @import './goals.css';
+@import './period-switch.css';
 
 /* One persistent first row on the left. The facing page keeps its full height. */
 .plan-spread { position:relative; isolation:isolate; padding-bottom:var(--seaside) }
@@ -16,15 +17,6 @@
   display:flex; align-items:center; gap:6px;
 }
 .period-bar { container-type:inline-size; min-width:0; justify-content:space-between }
-.periods.segments {
-  --hit:36px; --inset:3px; --radius:10px; flex:none; width:clamp(150px,46cqw,222px);
-  background:color-mix(in srgb,var(--ink) 6%,transparent); box-shadow:inset 0 0 0 var(--hair) var(--fine);
-}
-.periods .segment { font-size:14px; padding-inline:0; color:var(--muted); min-width:0 }
-.periods .segment:enabled:active { transform:none }
-.periods .segment[data-state=on] { color:var(--accent-ink); font-weight:610 }
-.periods .selection { background:var(--accent); border:none; box-shadow:0 1px 1px #1b270e14 }
-.periods:has(:disabled) { opacity:1 }
 .period-bar .pool-toggle { --hit:36px; padding-inline:5px; font-size:13px; color:var(--ink); gap:6px; letter-spacing:0 }
 .pool-toggle small { padding:0 5px; min-width:19px; border-radius:12px; font:520 11px/19px var(--font-sans); color:var(--accent); background:var(--wash) }
 .period-bar .lucide { width:17px }
@@ -32,8 +24,13 @@
 @media(min-width:821px) and (min-height:821px) {
   .day-plans .date-line { margin-top:clamp(6px,1vh,12px) }
 }
+@container(max-width:365px) {
+  .period-bar .pool-toggle { gap:4px; padding-inline:2px; font-size:12px }
+}
+@container(max-width:300px) {
+  .period-bar .pool-toggle span { display:none }
+}
 @container(max-width:310px) {
-  .period-bar .pool-toggle { gap:4px; padding-inline:2px }
   .day-plans .date-line>span { display:none }
 }
 .plan-rows li:has(.day-arrange) { grid-template-columns:36px minmax(0,1fr) 32px 34px }
@@ -189,7 +186,6 @@
   .schedule-spread .sea-border { display:flex; height:calc(var(--seaside) + 5px); opacity:.85 }
   .range-leaf+.range-leaf { margin-top:22px }
   .range-right { padding-bottom:6px; min-height:44px }
-  .periods.segments { --hit:40px; width:clamp(162px,52cqw,248px) }
   .period-bar .pool-toggle { min-height:40px }
   .period-heading { margin-bottom:10px }
   .period-title { margin-top:3px }

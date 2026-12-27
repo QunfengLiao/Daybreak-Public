@@ -1,18 +1,16 @@
 import { Book, ChevronLeft, ChevronRight, Flag, Inbox, RotateCcw } from 'lucide-react'
-import { Button, Segmented } from '../../../controls/src/components/ui/fields'
+import { Button } from '../../../controls/src/components/ui/fields'
 import { Month } from '../../components/Calendar'
-import { adjacent, canFlip, scopeLabel, weekRange, yearOf, type Goal, type Period } from './model'
+import { adjacent, canFlip, scopeLabel, weekRange, yearOf, type Goal } from './model'
+import { PeriodSwitch } from './PeriodSwitch'
 import { usePlanning } from './useSchedule'
-
-const ranges = (Object.keys(scopeLabel) as Period[]).map(value => ({ value, label: scopeLabel[value] }))
 
 export function PeriodBar() {
   const book = usePlanning()
-  const { period, inboxCount } = book
+  const { inboxCount } = book
   return (
     <div className="period-bar" data-no-turn>
-      <Segmented label="日程范围" value={period} options={ranges} onChange={p => book.go(p)}
-        disabled={book.locked} className="periods" />
+      <PeriodSwitch />
       {book.stale ? (
         <Button variant="ghost" className="pool-toggle" title={book.error} onClick={() => void book.reload()}>
           <RotateCcw />重试
