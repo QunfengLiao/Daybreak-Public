@@ -260,19 +260,20 @@ export default function App() {
   }
   const showingJournal = readable && panel === 'journal'
   const previewCover = preview === 'cover' && !closed
+  const covered = closed || previewCover
   const previewPlans = (viaCard || (preview === 'spread' && !!(targets.card || background)))
     && (panel !== 'plans' || selected !== today)
   const journalDays = showingJournal && !dirty.includes(selected) ? [...dirty, selected] : dirty
   const animate = reduced || peeling ? false : { opacity: 0, y: 5 }
   const workspace = (
-    <div className="workspace" data-card={previewCover ? 'proof' : showCard ? 'show' : 'hide'}>
+    <div className="workspace" data-closed={covered || undefined} data-card={previewCover ? 'proof' : showCard ? 'show' : 'hide'}>
       {background && (
         <div className="paper-photo" data-scene={background.presentation ? '' : undefined} aria-hidden style={{ opacity: background.opacity / 100 }}>
           <img src={background.src} style={photoStyle(background)} alt="" />
         </div>
       )}
       <MorningDesk today={today} closed={closed && !peeling} visible={showCard && !previewCover} disabled={coverBusy} onToday={openToday} />
-      <header className={'desk-nav' + (closed || previewCover ? ' covered' : '')} inert={closed}>
+      <header className={'desk-nav' + (covered ? ' covered' : '')} inert={closed}>
         <div className="desk-home">
           <Masthead />
           <Button className="cover-trigger" variant="ghost" aria-label="合上手帐" title="合上手帐，再翻开回到此页"
@@ -349,7 +350,7 @@ export default function App() {
         </div>
       </header>
       <div className="book" data-jacket={jacket}>
-        <main className={'paper' + (closed || previewCover ? ' closed' : '')}>
+        <main className={'paper' + (covered ? ' closed' : '')}>
           {closed && <BookCover {...linkedCover} onTurn={() => turner.current?.(1)} />}
           {previewCover && <BookCover {...linkedCover} preview />}
           <PageTurn

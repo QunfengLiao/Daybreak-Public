@@ -171,6 +171,11 @@ export async function jacketChecks({ runWindow, button, visit, screenshot, data 
     const close = async () => {
       await action('合上手帐')
       await cover.waitFor()
+      await p.locator('.morning-desk:not([inert])').waitFor()
+      if (await p.locator('.desk-card').count()) {
+        await p.locator('.desk-card:enabled').waitFor()
+        await checkFit(p, 'closed notebook')
+      }
     }
     const style = async (name, key) => {
       await action('换封面')
@@ -207,6 +212,7 @@ export async function jacketChecks({ runWindow, button, visit, screenshot, data 
     assert.match(await cover.innerText(),/12 月 24 日/)
     assert.match(await cover.innerText(),/继续写手记/)
     const card = p.locator('.desk-card')
+    await card.locator('.desk-verse').waitFor()
     assert.match(await card.innerText(),/隔着一面玻璃/)
     assert.match(await card.locator('img').getAttribute('src'),/postcards\/p06\.webp$/)
     assert(!/下雪天/.test(await card.innerText()))

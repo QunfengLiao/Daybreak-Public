@@ -13,8 +13,8 @@
   position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
   background:#e3cfac; visibility:hidden; opacity:0;
 }
-.workspace:has(.paper.closed) .morning-desk { visibility:visible; opacity:1 }
-.book:has(> .paper.closed:not(.closing-book)),.paper.closed:not(.closing-book) { position:static }
+.workspace[data-closed] .morning-desk { visibility:visible; opacity:1 }
+.workspace[data-closed] .book:not(.folding),.paper.closed:not(.closing-book) { position:static }
 .desk-rest,.paper.closed:not(.closing-book)>.hardcover {
   position:absolute; width:var(--desk-width); height:var(--desk-height);
   inset:var(--desk-y) auto auto var(--desk-x); transform:translate(-50%,-50%);

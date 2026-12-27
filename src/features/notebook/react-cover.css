@@ -14,7 +14,7 @@
     repeating-linear-gradient(-55deg,#170d0912 0 1px,transparent 1px 3px);
   --lamplight:radial-gradient(ellipse at 33% 0%,#fffcde16,transparent 59%,#10090b20);
 }
-.book:has(> .paper.closed),.book .paper.closed {
+.workspace[data-closed] .book,.book .paper.closed {
   background:transparent; box-shadow:none; overflow:visible; pointer-events:none;
 }
 .workspace .paper.closed:not(.closing-book)>.hardcover { transform:translate(-50%,-50%) rotate(var(--desk-angle)); pointer-events:auto }
