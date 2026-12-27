@@ -259,19 +259,20 @@ export default function App() {
     )
   }
   const showingJournal = readable && panel === 'journal'
+  const previewCover = preview === 'cover' && !closed
   const previewPlans = (viaCard || (preview === 'spread' && !!(targets.card || background)))
     && (panel !== 'plans' || selected !== today)
   const journalDays = showingJournal && !dirty.includes(selected) ? [...dirty, selected] : dirty
   const animate = reduced || peeling ? false : { opacity: 0, y: 5 }
   const workspace = (
-    <div className="workspace" data-card={showCard ? 'show' : 'hide'}>
+    <div className="workspace" data-card={previewCover ? 'proof' : showCard ? 'show' : 'hide'}>
       {background && (
         <div className="paper-photo" data-scene={background.presentation ? '' : undefined} aria-hidden style={{ opacity: background.opacity / 100 }}>
           <img src={background.src} style={photoStyle(background)} alt="" />
         </div>
       )}
-      <MorningDesk today={today} closed={closed && !peeling} visible={showCard} disabled={coverBusy} onToday={openToday} />
-      <header className={'desk-nav' + (closed ? ' covered' : '')} inert={closed}>
+      <MorningDesk today={today} closed={closed && !peeling} visible={showCard && !previewCover} disabled={coverBusy} onToday={openToday} />
+      <header className={'desk-nav' + (closed || previewCover ? ' covered' : '')} inert={closed}>
         <div className="desk-home">
           <Masthead />
           <Button className="cover-trigger" variant="ghost" aria-label="合上手帐" title="合上手帐，再翻开回到此页"
@@ -348,9 +349,9 @@ export default function App() {
         </div>
       </header>
       <div className="book" data-jacket={jacket}>
-        <main className={'paper' + (closed ? ' closed' : '')}>
+        <main className={'paper' + (closed || previewCover ? ' closed' : '')}>
           {closed && <BookCover {...linkedCover} onTurn={() => turner.current?.(1)} />}
-          {preview === 'cover' && <BookCover {...linkedCover} preview />}
+          {previewCover && <BookCover {...linkedCover} preview />}
           <PageTurn
             key={panel + closed}
             control={turner}
@@ -388,9 +389,10 @@ export default function App() {
                 <Underleaf {...planProps} calendar={calendar(today)} day={today} />
               </div>
             )}
-            {readable && panel === 'plans' && !previewPlans && (
+            {readable && panel === 'plans' && (
               <motion.div
                 className="chapter"
+                hidden={previewPlans}
                 initial={animate}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.16 }}
@@ -445,7 +447,7 @@ export default function App() {
               </motion.div>
             )}
           </div>
-          {clock.notice && !closed && (
+          {clock.notice && !closed && !previewCover && (
             <div className="finish-notice" role="status">
               <span>{clock.notice}</span>
               {clock.finished && (

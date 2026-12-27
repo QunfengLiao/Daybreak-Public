@@ -24,10 +24,6 @@
   color:var(--foil); user-select:none; cursor:pointer; font-family:var(--font-sans);
   --curve:2.3cqw 3.2cqw 3.2cqw 2.3cqw;
 }
-/* The skin studio also shows a noninteractive proof over the open paper. */
-.paper:not(.closed)>.hardcover {
-  width:min(74vw,54dvh); aspect-ratio:.719; margin:auto; height:auto;
-}
 .cover-back,.cover-pages,.hardcover .linen { position:absolute; inset:0; border-radius:var(--curve) }
 .cover-back {
   translate:.3cqw 1.85cqw; background:color-mix(in srgb,var(--cloth),#21150c 31%);

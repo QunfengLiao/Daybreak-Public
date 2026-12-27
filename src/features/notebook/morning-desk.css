@@ -117,6 +117,11 @@
   .desk-card { top:84.7%; width:82vw; height:25vw }
   .desk-today { font-size:max(11px,4.1cqw) }
 }
+/* Reserve the bottom of the desk for the skin studio's return and apply bar. */
+.workspace[data-card=proof] {
+  --desk-width:min(78vw,calc((100dvh - 106px) * .61));
+  --desk-y:calc(50dvh - 42px); --desk-x:47.5vw;
+}
 @media(prefers-reduced-motion:reduce) {
   .morning-desk .desk-card:enabled,.desk-today svg { transition:none }
   .morning-desk button.desk-card:enabled:active { scale:none }
