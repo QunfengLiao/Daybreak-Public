@@ -27,6 +27,8 @@
 3. 在持有密钥的 Windows 电脑上运行 `pnpm run release:secrets`，默认只在本机核对公钥、更新地址和凭据可用性。日常操作无需上传密钥。
 4. 核对[本次更新说明](release-notes.md)和版本。进入 Actions → **Release Daybreak** → **Run workflow**，选择默认分支并保持发布选项关闭。工作流在干净的 Windows 和 Mac 上编译，检查更新安装、两种 Mac 架构和磁盘映像，生成两个构建附件。此时没有公开版本。
 
+构建机会安装 Windows 安装包，或从已挂载的 DMG 复制 Mac 应用，核对许可文件，启动程序并只读检查手帐首页是否初始化。此测试仅供 GitHub 临时托管运行器执行，遇到现有数据会停止。它只覆盖构建机当前的处理器架构，仍需另行检查另一种 Mac 芯片、下载提示与实际操作。
+
 ### 在本机签名和发布
 
 确认运行记录、仓库、分支、提交号和两个平台的检查结果。选择这一次运行下的 `release-windows-x86_64`、`release-darwin-universal`，从各平台的 **Record package digests for the maintainer** 步骤独立取得三个 SHA-256 值。不要签署来源不明的文件。下面的 PowerShell 示例在仓库根目录运行，使用干净的版本目录，已有文件时先核对。
@@ -37,7 +39,10 @@ $path = "artifacts/releases/$tag"
 $run = Read-Host '已核对的 Release Daybreak 运行编号'
 $sha = gh run view $run --json headSha --jq .headSha
 if ($sha -ne (git rev-parse HEAD) -or (Test-Path -LiteralPath $path)) { throw 'Check the commit and output folder.' }
-gh run download $run --pattern 'release-*' --dir $path --merge
+foreach ($name in 'release-windows-x86_64', 'release-darwin-universal') {
+  gh run download $run --name $name --dir $path
+  if ($LASTEXITCODE) { throw "Download failed for $name" }
+}
 powershell.exe -NoProfile -NonInteractive -File scripts/sign-staged.ps1 -WindowsSha256 $exeHash -MacUpdateSha256 $tarHash -MacDmgSha256 $dmgHash
 ```
 

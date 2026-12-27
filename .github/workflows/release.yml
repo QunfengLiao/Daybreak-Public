@@ -104,10 +104,16 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: node scripts/release.mjs bundle "$PLATFORM"
-      - name: Verify the macOS archive and both slices of the disk image
+      - name: Install and start the packaged Windows application
+        if: runner.os == 'Windows'
+        env:
+          DAYBREAK_TEST_HOST: ${{ runner.environment }}
+        run: node scripts/installed-test.mjs
+      - name: Verify both Mac architectures and start the application from the DMG
         if: runner.os == 'macOS'
         env:
           TAG: ${{ needs.prepare.outputs.tag }}
+          DAYBREAK_TEST_HOST: ${{ runner.environment }}
         run: |
           files="artifacts/releases/$TAG"
           extracted=$(mktemp -d "$RUNNER_TEMP/daybreak.XXXXXX")
@@ -124,6 +130,7 @@ jobs:
           trap 'hdiutil detach "$mount"' EXIT
           codesign --verify --deep --strict "$mount/Daybreak.app"
           cmp "$app/Contents/MacOS/$binary" "$mount/Daybreak.app/Contents/MacOS/$binary"
+          node scripts/installed-test.mjs "$mount"
       - name: Record package digests for the maintainer
         shell: bash
         env:
