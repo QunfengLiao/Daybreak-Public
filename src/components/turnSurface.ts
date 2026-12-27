@@ -47,10 +47,19 @@ export function turnSurface(leaf: HTMLElement, kind: TurnKind, direction: number
   const stack = leaf.querySelector<HTMLElement>('.turn-stack')!
   const wash = leaf.querySelector<HTMLElement>('.turn-wash')!
   const single = matchMedia('(max-width:820px)').matches
-  const binding = kind === 'close' || (kind === 'open' && !single)
+  const binding = kind === 'close' || kind === 'open'
+  const desk = book.parentElement!.querySelector<HTMLElement>('.morning-desk')!
   const jacket = kind === 'open' ? cover! : reveal
   const height = paper.clientHeight
-  const clearance = Math.max(1, innerHeight - paper.getBoundingClientRect().bottom)
+  const spreadBox = paper.getBoundingClientRect()
+  const clearance = Math.max(1, innerHeight - spreadBox.bottom)
+  // Read the CSS landing spot once. Keeping the print at its final aspect
+  // ratio prevents the lettering and photos stretching on wide monitors.
+  const rest = binding ? desk.querySelector('.desk-rest')!.getBoundingClientRect() : spreadBox
+  const x = rest.left + rest.width / 2 - spreadBox.left - width / 2
+  const y = rest.top + rest.height / 2 - spreadBox.top - spreadBox.height / 2
+  const scaleX = rest.width / (single ? width : width / 2)
+  const scaleY = rest.height / spreadBox.height
   const depth = Math.max(7, height / (2.6 * clearance))
   const maxGrip = Math.min(1, clearance * 30 / width)
   let back = false
@@ -77,7 +86,12 @@ export function turnSurface(leaf: HTMLElement, kind: TurnKind, direction: number
   }
   function bind(progress: number) {
     const pose = bindingPose(progress, width, single, kind === 'open')
-    book.style.translate = `0 calc(var(--closed-y) * ${pose.translate})`
+    const t = pose.translate
+    const zoomX = 1 + (scaleX - 1) * t
+    const zoomY = 1 + (scaleY - 1) * t
+    paper.style.transform = `translate(${x * t}px,${y * t}px) rotate(calc(var(--desk-angle) * ${t})) scale(${zoomX},${zoomY})`
+    desk.style.opacity = String(t * t * (3 - 2 * t))
+    desk.style.visibility = 'visible'
     nav.style.visibility = 'visible'
     nav.style.opacity = String(pose.toolbar)
     current.style.transform = wash.style.transform = pose.right
@@ -88,7 +102,7 @@ export function turnSurface(leaf: HTMLElement, kind: TurnKind, direction: number
     shade.style.opacity = String(.92 - pose.lift * .35)
     stack.style.transform = pose.leftEdge
     rim.style.transform = pose.rightEdge
-    jacket.style.transform = pose.cloth
+    jacket.style.transform = pose.cloth + ` scale(${1 / scaleX},${1 / scaleY})`
     if (kind === 'open') jacket.style.opacity = pose.showCover ? '1' : '0'
     else jacket.style.visibility = pose.showCover ? 'visible' : 'hidden'
     panel.style.visibility = pose.showCover ? 'hidden' : ''
@@ -111,16 +125,16 @@ export function turnSurface(leaf: HTMLElement, kind: TurnKind, direction: number
   function peel(progress: number, grip: number) {
     const lift = Math.sin(Math.PI * progress)
     const edge = width * (1 - progress)
-    if (kind === 'open' && cover) cover.style.clipPath = `inset(0 ${progress * 100}% 0 0)`
-    else reveal.style.clipPath = direction > 0
+    reveal.style.clipPath = direction > 0
       ? `inset(0 0 0 ${edge}px)` : `inset(0 ${edge}px 0 0)`
     const x = direction > 0 ? edge : width - edge
-    const slant = kind === 'open' ? 0 : (grip * 3 - direction * 1.5) * lift
+    const slant = (grip * 3 - direction * 1.5) * lift
     rim.style.transform = `translateX(${x}px) skewX(${slant}deg) scaleX(${direction * lift})`
     shade.style.transform = `translateX(${x}px) scaleX(${direction * lift})`
     shade.style.opacity = String(lift)
   }
   return {
+    travel: Math.max(1, rest.right - spreadBox.left),
     paint: binding ? bind : kind === 'spread' ? spread : peel,
     destroy() {
       observer.disconnect()
@@ -131,11 +145,12 @@ export function turnSurface(leaf: HTMLElement, kind: TurnKind, direction: number
         jacket.style.removeProperty('opacity')
         nav.style.removeProperty('visibility')
         nav.style.removeProperty('opacity')
-        book.style.removeProperty('translate')
+        paper.style.removeProperty('transform')
+        desk.style.removeProperty('opacity')
+        desk.style.removeProperty('visibility')
         book.classList.remove('folding')
         paper.classList.remove('closing-book')
       }
-      if (kind === 'open') cover?.style.removeProperty('clip-path')
       for (const layer of [reveal, panel, shade, wash, light, rim, stack]) layer.removeAttribute('style')
       panel.classList.remove('left')
       leaf.classList.remove('back')

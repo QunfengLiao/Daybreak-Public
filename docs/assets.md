@@ -5,6 +5,7 @@
 | 内容 | 仓库位置和来源 | 随包声明 |
 | --- | --- | --- |
 | 读书小黑猫 | [SVG 源稿](../assets/daybreak.svg) 与 [各平台图标](../src-tauri/icons/) | Daybreak-notice.txt |
+| 晨光书桌 | [木桌背景](../src/assets/morning-light.webp) 由 OpenAI 图像工具为 Daybreak 生成，保留原尺寸并编码为 WebP。书皮、日签、印章和文字由应用绘制 | 图形见 Daybreak-notice.txt，代码按 MPL-2.0 |
 | 每日插画 | [绘制脚本](../scripts/illustrations/README.md) 和 [49 张离线画面](../public/postcards/)，编号见 [editions.json](../src/features/postcards/editions.json) | Daybreak-notice.txt |
 | 每日一句 | [短句日历](../src/features/postcards/almanac.ts) 内置为 Daybreak 编写的 366 条中文短句，无第三方摘录或联网接口 | 随源码按 MPL-2.0 |
 | 初版风景和皮肤 | [灯塔](../src/assets/beacon.svg)、[湖畔](../src/assets/lake.svg)、[山脊](../src/assets/ridge.svg)。[八套皮肤](../src/features/skins/) 和 [页脚绘制代码](../src/components/BookplateArt.tsx) | 图形见 NOTICE，代码按 MPL-2.0 |

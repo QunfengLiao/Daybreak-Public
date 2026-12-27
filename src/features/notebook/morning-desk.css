@@ -1,0 +1,123 @@
+/* One viewport-relative footprint for the resting cover and both directions
+   of the hinge. The open paper retains its own layout even during resize. */
+.workspace {
+  --desk-width:min(43vw,60dvh);
+  --desk-height:calc(var(--desk-width) / .719);
+  --desk-x:50.5vw;
+  --desk-y:48.6dvh;
+  --desk-angle:-1.2deg;
+  --desk-serif:Georgia,"Times New Roman","Songti SC",SimSun,serif;
+}
+.workspace[data-card=hide] { --desk-x:50vw }
+.morning-desk {
+  position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
+  background:#e3cfac; visibility:hidden; opacity:0;
+}
+.workspace:has(.paper.closed) .morning-desk { visibility:visible; opacity:1 }
+.book:has(> .paper.closed:not(.closing-book)),.paper.closed:not(.closing-book) { position:static }
+.desk-rest,.paper.closed:not(.closing-book)>.hardcover {
+  position:absolute; width:var(--desk-width); height:var(--desk-height);
+  inset:var(--desk-y) auto auto var(--desk-x); transform:translate(-50%,-50%);
+}
+.desk-rest { visibility:hidden }
+.desk-light { width:100%; height:100%; object-fit:cover; user-select:none }
+.morning-desk::before {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(130deg,#fffded22,transparent 50%,#5b341116);
+}
+:root[data-theme=dark] .desk-light { filter:brightness(.54) saturate(.84) }
+:root[data-theme=dark] .morning-desk::after {
+  content:""; position:absolute; inset:0; z-index:-1; background:#271f15;
+}
+:root[data-theme=dark] .desk-card { filter:brightness(.82) }
+.desk-card {
+  position:absolute; width:min(20.7vw,31dvh); aspect-ratio:.776;
+  top:62%; left:14.6%; padding:0; text-align:left; translate:-50% -50%; rotate:-8deg;
+  background:linear-gradient(147deg,#fffdf5,#f9f1df); color:#48382b; container-type:inline-size;
+  box-shadow:0 1px 0 #b29d79,.45vw .72vw 1vw -.35vw #4f321a56,.59vw 1vw 2.2vw -.33vw #4020082b;
+  cursor:pointer; touch-action:manipulation; user-select:none;
+}
+.morning-desk:not([inert]) .desk-card { pointer-events:auto }
+.morning-desk .desk-card:enabled { transition:rotate .25s var(--out),translate .25s var(--out),scale .16s var(--out) }
+.morning-desk .desk-card:focus-visible { outline:3px solid #79351d; outline-offset:5px }
+.morning-desk button.desk-card:enabled:active { transform:none; scale:.985 }
+.desk-print { position:absolute; inset:5% 6% 53.3%; overflow:hidden }
+.desk-print img { width:100%; height:100%; object-fit:cover; pointer-events:none }
+.desk-card::before {
+  content:""; position:absolute; z-index:1; left:28%; width:44%; height:9.2%; top:-3.3%; rotate:2.8deg;
+  box-shadow:0 1px #5b381e26;
+  background:repeating-linear-gradient(95deg,#edd3a365 0 1px,#c1a36859 1px 1.5px),linear-gradient(100deg,#ffe4aeaa,#edd7aaa8);
+  clip-path:polygon(0 0,100% 0,99% 14%,100% 30%,99.3% 60%,100% 79%,99% 100%,0 99%,1.2% 80%,0% 67%,1.3% 49%,0% 22%);
+}
+.desk-date {
+  position:absolute; top:50.4%; left:7.8%; right:7.2%; display:flex; gap:5.2cqw; align-items:center;
+  font-family:var(--font-sans);
+}
+.desk-date b { font:500 23cqw/.93 var(--desk-serif); font-variant-numeric:lining-nums; letter-spacing:-1.6cqw; color:#a34125 }
+.desk-date>span { font-size:6.4cqw; line-height:1.4; letter-spacing:.4cqw; white-space:nowrap }
+.desk-date small { display:block; font-size:5.7cqw; line-height:1.4; color:#785937 }
+.desk-postmark { margin-left:auto; width:20cqw; height:20cqw; color:#b44a26; opacity:.83; rotate:16deg }
+.desk-verse {
+  position:absolute; top:70%; left:9%; right:7%; text-wrap:balance;
+  font:500 7.9cqw/1.42 var(--pen); line-break:strict; letter-spacing:0;
+}
+.desk-today {
+  font:500 6.1cqw/1.4 var(--font-sans); color:#8d472e; display:flex; gap:1.27cqw; align-items:center;
+  position:absolute; right:6.5%; bottom:3.2%;
+}
+.desk-today svg { width:1em; height:1em; transition:translate .18s var(--out) }
+.desk-card:not(:has(.desk-verse)) .desk-print { bottom:43% }
+.desk-card:not(:has(.desk-verse)) .desk-date { top:61% }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .desk-card:enabled:hover .desk-today svg { translate:3px }
+}
+@media (hover:hover) and (min-aspect-ratio:118/100) and (prefers-reduced-motion:no-preference) {
+  .desk-card:enabled:hover { translate:-50% -52%; rotate:-5.5deg }
+}
+@media (min-aspect-ratio:8/5) {
+  .desk-card { width:min(20.5vw,32dvh); left:calc(50% - 55dvh) }
+}
+@media (min-aspect-ratio:183/100) {
+  .desk-light { object-position:50% 33% }
+}
+@media (min-aspect-ratio:195/100) {
+  .desk-card { width:33dvh; left:calc(50% - 57.5dvh) }
+}
+
+/* A landscape slip fits below the ribbon on phones and tall tablets. */
+@media (aspect-ratio < 1.18) {
+  .workspace { --desk-width:min(72vw,52.6dvh); --desk-y:42.1dvh; --desk-x:47.8vw; --desk-angle:-1.35deg }
+  .workspace[data-card=hide] { --desk-width:min(79vw,58dvh); --desk-y:48dvh; --desk-x:47vw }
+  .desk-light { object-position:12% 50% }
+  .desk-card {
+    width:min(79vw,60dvh); height:min(17dvh,24vw); aspect-ratio:auto; top:88.8%; left:50%; rotate:-2.4deg;
+    box-shadow:0 1px 0 #b29d79,1px 3px 5px #4f321a4a,4px 7px 14px -3px #40200830;
+  }
+  .desk-card .desk-print,.desk-card:not(:has(.desk-verse)) .desk-print { inset:10% auto 10% 2.7%; width:26% }
+  .desk-card::before,.desk-postmark,.desk-verse br { display:none }
+  .desk-date { left:33%; top:10.5%; height:35%; gap:2cqw; right:3% }
+  .desk-date b { font-size:10cqw; letter-spacing:-.4cqw }
+  .desk-date>span { font-size:4cqw; display:flex; gap:2cqw }
+  .desk-date small { font-size:4cqw }
+  .desk-verse { top:46%; left:33%; right:2%; font-size:4.25cqw; white-space:nowrap }
+  .desk-verse[data-long] { font-size:3.55cqw }
+  .desk-today { font-size:4cqw; bottom:5%; right:4% }
+  .desk-card:not(:has(.desk-verse)) .desk-date { top:20% }
+  .desk-card:not(:has(.desk-verse)) .desk-today { bottom:12% }
+}
+@media (.78 <= aspect-ratio < 1.18) {
+  .workspace { --desk-width:46dvh; --desk-y:38.7dvh; --desk-x:49vw }
+  .desk-card { width:61dvh; height:19dvh; top:87% }
+}
+@media (.67 < aspect-ratio < .78) {
+  .workspace { --desk-width:49.7dvh; --desk-y:40.5dvh }
+}
+@media (aspect-ratio < .57) {
+  .workspace { --desk-width:min(78vw,51dvh); --desk-y:42.6dvh; --desk-x:47vw }
+  .desk-card { top:84.7%; width:82vw; height:25vw }
+  .desk-today { font-size:max(11px,4.1cqw) }
+}
+@media(prefers-reduced-motion:reduce) {
+  .morning-desk .desk-card:enabled,.desk-today svg { transition:none }
+  .morning-desk button.desk-card:enabled:active { scale:none }
+}

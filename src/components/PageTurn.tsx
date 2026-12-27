@@ -5,7 +5,7 @@ import { shift } from '../features/plans/calendar'
 import { turnSurface } from './turnSurface'
 import './turn.css'
 
-export type TurnCommand = (direction: number | 'cover') => void
+export type TurnCommand = (direction: number | 'cover' | 'today') => void
 type TurnProps = {
   day: string
   first: string
@@ -13,8 +13,8 @@ type TurnProps = {
   dated: boolean
   busy: boolean
   control: RefObject<TurnCommand | null>
-  onVisit: (day: string) => void
-  onPeel: (peel: boolean) => void
+  onVisit: (day: string, viaCard: boolean) => void
+  onPeel: (peel: boolean, viaCard: boolean) => void
   preview: (day: string) => ReactNode
 }
 
@@ -22,12 +22,13 @@ function bindTurn(
   leaf: HTMLElement,
   props: TurnProps,
   busy: () => boolean,
-  visit: (day: string) => void,
-  onReveal: (dir: number, dest: string | null) => void,
+  visit: TurnProps['onVisit'],
+  onReveal: (dir: number, dest: string | null, viaCard: boolean) => void,
 ) {
   const paper = leaf.parentElement!
   let direction = 0
   let closing = false
+  let viaCard = false
   function target(dir: number) {
     if (props.closed) return props.day
     if (closing) return ''
@@ -72,10 +73,11 @@ function bindTurn(
         const kind = props.closed ? 'open' : !destination ? 'close'
           : matchMedia('(max-width:820px)').matches ? 'single' : 'spread'
         surface = turnSurface(leaf, kind, dir, width)
-        onReveal(dir, destination)
+        onReveal(dir, destination, viaCard)
       }
-      // The outside edge travels from 75% of the spread to its left edge.
-      if (props.closed && !matchMedia('(max-width:820px)').matches) width *= .75
+      // The jacket may sit above a postcard or beside it. Pick up the
+      // actual distance from the resting fore-edge to the open left edge.
+      if (props.closed && surface) width = surface.travel
       paint(0)
     }
     return true
@@ -90,10 +92,11 @@ function bindTurn(
     if (surface) {
       surface.destroy()
       surface = undefined
-      if (!keepPrint) onReveal(0, null)
+      if (!keepPrint) onReveal(0, null, false)
     }
     direction = 0
     closing = false
+    viaCard = false
     offset = 0
     paper.classList.remove('turning')
   }
@@ -101,6 +104,7 @@ function bindTurn(
   function settle(commit: boolean, velocity = 0) {
     if (!direction) return
     const destination = target(direction)
+    const fromCard = viaCard
     const from = offset
     const to = commit ? width : 0
     const distance = Math.abs(to - from) / width
@@ -127,24 +131,25 @@ function bindTurn(
         // faces can expose the previous spread for one frame.
         flushSync(() => {
           reset(!!destination && !props.closed && !reduced.matches)
-          visit(destination)
+          visit(destination, fromCard)
         })
       }
     }
     step(start)
   }
-  function turn(command: number | 'cover') {
-    const dir = command === 'cover' ? -1 : command
+  function turn(command: Parameters<TurnCommand>[0]) {
+    const dir = command === 'cover' ? -1 : command === 'today' ? 1 : command
     if (allowed(dir) && !pointer) {
       if (direction && target(direction) === (command === 'cover' ? '' : target(dir))) return
       if (command === 'cover') {
         clear()
         closing = true
       }
+      viaCard = command === 'today'
       if (reduced.matches) {
         const destination = target(dir)
         clear()
-        visit(destination)
+        visit(destination, command === 'today')
       } else if (begin(dir)) settle(true)
     }
   }
@@ -320,10 +325,10 @@ export default function PageTurn(props: TurnProps) {
       el,
       props,
       () => callbacks.current.busy,
-      (day) => callbacks.current.onVisit(day),
-      (dir, day) => {
+      (day, viaCard) => callbacks.current.onVisit(day, viaCard),
+      (dir, day, viaCard) => {
         el.hidden = dir === 0
-        if (props.closed) callbacks.current.onPeel(dir !== 0)
+        if (props.closed) callbacks.current.onPeel(dir !== 0, viaCard)
         else setDest(day)
       },
     )

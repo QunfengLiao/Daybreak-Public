@@ -82,10 +82,10 @@
   border-block:1px solid var(--cloth); border-right:7px solid var(--cloth);
 }
 .closing-book .turn-leaf[data-turn=close] .reveal,.book .paper.closing-book>.hardcover {
-  inset-inline:50% 0; transform-origin:left center; z-index:3;
-  box-shadow:var(--jacket-edge),14px 5px 29px -11px #160e0652,inset 0 2px 3px #fffee430,inset -1px -3px 5px #0c131765;
+  inset:50% auto auto 50%; width:var(--desk-width); height:var(--desk-height);
+  translate:0 -50%; transform-origin:left center; z-index:3;
 }
-.closing-book .turn-leaf[data-turn=close] .reveal { visibility:hidden; background:var(--cloth) }
+.closing-book .turn-leaf[data-turn=close] .reveal { visibility:hidden; background:transparent }
 @media(max-width:820px) {
   .closing-book>.page-contents,.closing-book .turn-wash {
     clip-path:none; transform-origin:left center; box-shadow:0 1px 0 1px var(--cover);
@@ -97,18 +97,13 @@
   .closing-book .turn-wash { background:linear-gradient(90deg,#130c0380,#1d140736 42%,var(--glint) 98%) }
   .closing-book :is(.turn-rim,.turn-stack,.turn-shadow) { left:0 }
   .closing-book .turn-shadow { width:100% }
-  .closing-book .turn-leaf[data-turn=close] .reveal { inset-inline:0 }
+  .closing-book .turn-leaf[data-turn=close] .reveal,.book .paper.closing-book>.hardcover { left:0 }
 }
 
-/* Single leaves have no central binding. Peel from the outside, leaving
-   scrolling vertical. The cover retains its familiar opening direction. */
-.paper:not(.closing-book)>.turn-leaf:is([data-turn=open],[data-turn=single]) { overflow:hidden }
-.paper:not(.closing-book)>.turn-leaf:is([data-turn=open],[data-turn=single]) .turn-shadow { left:0; width:min(35%,190px) }
+/* Single leaves peel from the outside, leaving scrolling vertical. */
+.turn-leaf[data-turn=single] { overflow:hidden }
+.turn-leaf[data-turn=single] .turn-shadow { left:0; width:min(35%,190px) }
 .turn-leaf[data-turn=open] .reveal { display:none }
-.paper:not(.closing-book)>.turn-leaf[data-turn=open] .turn-rim {
-  width:min(64px,10%); background:linear-gradient(90deg,#1516106b,#ffffff30 9%,transparent 24%,#13150f14 68%,#110f1185 98%,var(--foil)),var(--cloth);
-  box-shadow:inset -3px 0 #d8cc9e,12px 0 26px #1b251c45;
-}
 .turn-leaf[data-turn=single] .turn-rim {
   width:min(98px,19%); top:-8%; height:116%;
   border-radius:45% 6% 9% 50% / 56% 50% 50% 44%;

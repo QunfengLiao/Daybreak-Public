@@ -26,6 +26,7 @@ import { useLife } from './features/life/useLife'
 import NotebookSettings, { useNotebook } from './features/notebook/Notebook'
 import WeekReview from './features/notebook/WeekReview'
 import BookCover from './features/notebook/BookCover'
+import MorningDesk, { useDeskCard } from './features/notebook/MorningDesk'
 import { jacketFor } from './features/notebook/jackets'
 import SkinStudio, { useSkinEditor } from './features/skins/SkinStudio'
 import { photoStyle } from './features/skins/appearance'
@@ -81,6 +82,8 @@ export default function App() {
   const [failed, setFailed] = useState(false)
   const [closed, setClosed] = useState(false)
   const [peeling, setPeeling] = useState(false)
+  const [viaCard, setViaCard] = useState(false)
+  const card = useDeskCard()
   const [panel, setPanel] = useState<Section>('plans')
   const editor = useSkinEditor()
   const { value: appearance, targets, preview } = editor
@@ -153,11 +156,15 @@ export default function App() {
     if (busy || closed) return
     turner.current?.('cover')
   }
-  function visit(day: string) {
+  function visit(day: string, fromCard = false) {
     setHasOpened(true)
     setPeeling(false)
+    setViaCard(false)
     setClosed(!day)
-    if (day) select(day)
+    if (fromCard) {
+      setPanel('plans')
+      select(today)
+    } else if (day) select(day)
   }
   if (!first)
     return (
@@ -209,22 +216,18 @@ export default function App() {
     next: () => turner.current?.(1),
   }
   const jacket = jacketFor(appearance.skin, book.data.jacket)
-  const sectionName = sections.find(([id]) => id === panel)?.[1]
-  const bookmark = (hasOpened || !closed) && sectionName
-    ? sectionName + (dated ? ' · ' + Number(selected.slice(5, 7)) + '月' + Number(selected.slice(8)) + '日' : '')
-    : undefined
-  const timerNote = clock.active
-    ? (clock.active.resumedAt === null ? '已暂停 ' : '专注中 ') + displayTime(clock.left)
-    : clock.finished ? '专注时间到' : undefined
-  const cover = { book, today, first, skin: appearance.skin, bookmark, timerNote }
+  const bookmark = hasOpened || !closed ? { panel, day: dated ? selected : undefined } : undefined
+  const timer = clock.active ? { left: displayTime(clock.left), paused: clock.active.resumedAt === null }
+    : clock.finished ? { left: '', paused: false } : undefined
+  const canVisitToday = today >= first && today <= '2100-12-31'
+  const showCard = card.visible && canVisitToday
+  const openToday = () => turner.current?.('today')
+  const coverBusy = busy || book.busy || book.processing
   const coverPhoto = targets.cover?.src ?? book.data.cover
   const linkedCover = {
-    ...cover,
+    book, today, first, skin: appearance.skin, bookmark, timer, card,
     linked: targets.cover,
-    onToday: (!dated || selected !== today) && today >= first ? () => {
-      if (!dated) setPanel('plans')
-      visit(today)
-    } : undefined,
+    onToday: !showCard && canVisitToday && (panel !== 'plans' || selected !== today) ? openToday : undefined,
     unlink: async () => {
       const photo = editor.data.photo
       if (!photo || editor.busy) return false
@@ -256,16 +259,18 @@ export default function App() {
     )
   }
   const showingJournal = readable && panel === 'journal'
-  const previewPlans = preview === 'spread' && !!(targets.card || background) && (panel !== 'plans' || selected !== today)
+  const previewPlans = (viaCard || (preview === 'spread' && !!(targets.card || background)))
+    && (panel !== 'plans' || selected !== today)
   const journalDays = showingJournal && !dirty.includes(selected) ? [...dirty, selected] : dirty
   const animate = reduced || peeling ? false : { opacity: 0, y: 5 }
   const workspace = (
-    <div className="workspace">
+    <div className="workspace" data-card={showCard ? 'show' : 'hide'}>
       {background && (
         <div className="paper-photo" data-scene={background.presentation ? '' : undefined} aria-hidden style={{ opacity: background.opacity / 100 }}>
           <img src={background.src} style={photoStyle(background)} alt="" />
         </div>
       )}
+      <MorningDesk today={today} closed={closed && !peeling} visible={showCard} disabled={coverBusy} onToday={openToday} />
       <header className={'desk-nav' + (closed ? ' covered' : '')} inert={closed}>
         <div className="desk-home">
           <Masthead />
@@ -353,9 +358,12 @@ export default function App() {
             day={selected}
             first={first}
             closed={closed}
-            busy={busy || (closed && (book.busy || book.processing))}
+            busy={closed ? coverBusy : busy}
             onVisit={visit}
-            onPeel={setPeeling}
+            onPeel={(turning, today) => {
+              setPeeling(turning)
+              setViaCard(turning && today)
+            }}
             preview={(day) =>
               day ? (
                 <div className="page-contents">
@@ -373,17 +381,14 @@ export default function App() {
               )
             }
           />
-          {previewPlans && (
-            <div className="page-contents" inert>
-              <i className="ribbon" aria-hidden />
+          <div className="page-contents" inert={closed}>
+            {readable && <i className="ribbon" aria-hidden />}
+            {previewPlans && (
               <div className="chapter">
                 <Underleaf {...planProps} calendar={calendar(today)} day={today} />
               </div>
-            </div>
-          )}
-          <div className="page-contents" inert={closed} hidden={previewPlans}>
-            {readable && <i className="ribbon" aria-hidden />}
-            {readable && panel === 'plans' && (
+            )}
+            {readable && panel === 'plans' && !previewPlans && (
               <motion.div
                 className="chapter"
                 initial={animate}
@@ -395,7 +400,7 @@ export default function App() {
             )}
             <motion.div
               className="chapter"
-              hidden={!readable || panel !== 'focus'}
+              hidden={previewPlans || !readable || panel !== 'focus'}
               initial={false}
               animate={panel === 'focus' || reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
               transition={{ duration: 0.2 }}
@@ -416,7 +421,7 @@ export default function App() {
               />
             </motion.div>
             {journalDays.map((day) => (
-              <div className="chapter" key={'journal:' + day} hidden={!showingJournal || day !== selected}>
+              <div className="chapter" key={'journal:' + day} hidden={previewPlans || !showingJournal || day !== selected}>
                 {book.error && (
                   <div role="alert">
                     {book.error}
@@ -431,7 +436,7 @@ export default function App() {
             {panel === 'life' && (
               <motion.div
                 className="chapter"
-                hidden={!readable}
+                hidden={!readable || previewPlans}
                 initial={animate}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.18 }}

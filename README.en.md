@@ -53,7 +53,7 @@ Cards have no QR code before downloads open. Once available, you can choose whet
   <img src="docs/images/paper-forest.webp" width="23%" alt="Pine Forest">
 </p>
 
-Each paper style has its own page footer. Close the notebook from the top left and open it again to resume where you left off. The eight covers can match the paper or be pinned independently. You can also use your own photo. All 49 daily illustrations are bundled for offline use.
+Close the notebook from the top left to set it down on a sunlit wooden desk. Tap the book to pick up where you left off, or the postcard to see today’s schedule. The tab on the right lets you pin a cover, add your own photo or put the postcard away. All eight paper styles and 49 daily illustrations work offline.
 
 </details>
 

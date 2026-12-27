@@ -14,7 +14,7 @@ For an official release, obtain the corresponding source from https://github.com
 
 ## 标识、插画和展示图
 
-本仓库内 Daybreak 自有的应用标识、三幅内置风景、明信片和虚构示例图按本节说明使用。涉及 `assets/daybreak.svg`、`src-tauri/icons/`、`src/assets/*.svg`、`public/postcards/` 和 `docs/images/`。绘图脚本、皮肤布局与样式中的源代码仍按 MPL-2.0 提供。
+本仓库内 Daybreak 自有的应用标识、三幅内置风景、晨光书桌背景、明信片和虚构示例图按本节说明使用。涉及 `assets/daybreak.svg`、`src-tauri/icons/`、`src/assets/*.svg`、`src/assets/morning-light.webp`、`public/postcards/` 和 `docs/images/`。绘图脚本、皮肤布局与样式中的源代码仍按 MPL-2.0 提供。
 
 - 可以随 Daybreak、修改版或分支构建、使用、修改和再分发这些配套图形，保留本说明。可以在介绍、评测和贡献说明中展示产品画面。
 - 用户可以保存、打印和分享自己生成的日签，无需另行申请许可。使用自己选择的摄影和文字时，请确认有权公开这些内容。
