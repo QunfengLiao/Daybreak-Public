@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
-import { assemble, targets } from './release.mjs'
+import { assemble, targets, verifyPublished } from './release.mjs'
 
 const native = JSON.parse(readFileSync('src-tauri/tauri.conf.json', 'utf8'))
 const tag = 'v' + native.version
@@ -56,7 +56,7 @@ test('only Apple silicon and Windows x64 are release targets', () => {
   })
 })
 
-test('the manifest excludes Intel Macs and unverified or incomplete packages', t => {
+function signedFixture(t) {
   const work = temporary(t)
   const root = join(work, 'assets')
   const key = join(work, 'fixture.key')
@@ -79,6 +79,11 @@ test('the manifest excludes Intel Macs and unverified or incomplete packages', t
     if (platform.startsWith('darwin-')) writeFileSync(file.replace('.app.tar.gz', '.dmg'), platform)
   }
   const manifest = () => assemble(root, repo, '测试更新', pubkey)
+  return { root, path, sign, key, pubkey, manifest }
+}
+
+test('the manifest excludes Intel Macs and unverified or incomplete packages', t => {
+  const { root, path, sign, key, pubkey, manifest } = signedFixture(t)
   const output = manifest()
   assert.equal(output.version, native.version)
   assert.deepEqual(Object.keys(output.platforms).sort(), ['darwin-aarch64', 'windows-x86_64'])
@@ -108,4 +113,42 @@ test('the manifest excludes Intel Macs and unverified or incomplete packages', t
   assert.throws(manifest, /different version/)
   unlinkSync(path('windows-x86_64') + '.sig')
   assert.throws(manifest, /ENOENT/)
+})
+
+test('anonymous verification checks the latest feed first, then every published file without modifying it', async t => {
+  const { root, pubkey, manifest } = signedFixture(t)
+  manifest()
+  const feed = 'https://github.com/' + repo + '/releases/latest/download/latest.json'
+  const release = 'https://github.com/' + repo + '/releases/download/' + tag + '/'
+  const files = readdirSync(root).sort()
+  const original = files.map(file => readFileSync(join(root, file)))
+  const seen = []
+  const request = async (url, options) => {
+    assert.equal(options.credentials, 'omit')
+    assert.equal(options.headers, undefined)
+    if (!seen.length) assert.equal(url, feed)
+    else assert(url.startsWith(release))
+    seen.push(basename(url))
+    return new Response(readFileSync(join(root, basename(url))))
+  }
+  const urls = await verifyPublished(root, repo, pubkey, request)
+  assert.deepEqual(seen.sort(), files)
+  assert.equal(urls.filter(url => /\.(exe|dmg)$/.test(url)).length, 2)
+  assert.deepEqual(files.map(file => readFileSync(join(root, file))), original)
+})
+
+test('a stale endpoint stops downloads, and truncated or missing published files fail verification', async t => {
+  const { root, pubkey, manifest } = signedFixture(t)
+  manifest()
+  const probe = request => verifyPublished(root, repo, pubkey, request)
+  let calls = 0
+  await assert.rejects(probe(async () => { calls++; return new Response('old feed') }), /latest.json/)
+  assert.equal(calls, 1)
+  await assert.rejects(probe(async url => {
+    if (url.endsWith('.dmg')) return new Response(null, { status: 404 })
+    if (url.endsWith('.exe')) return new Response('wrong bytes')
+    return new Response(readFileSync(join(root, basename(url))))
+  }), /_aarch64.dmg · HTTP 404[\s\S]*setup.exe · Download differs/)
+  writeFileSync(join(root, 'SHA256SUMS'), 'replaced')
+  await assert.rejects(probe(async () => { throw Error('network should not be reached') }), /Local checksums/)
 })

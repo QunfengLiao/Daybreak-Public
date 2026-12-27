@@ -142,7 +142,7 @@ function desktop(command, target) {
   console.log((staging ? 'Staged ' : 'Verified ') + target + ' → ' + root)
 }
 
-export function assemble(dir, repository, notes, publicKey = updater.pubkey) {
+function verifiedPackages(dir, repository, publicKey) {
   const files = []
   const platforms = {}
   for (const [platform, { asset }] of Object.entries(targets)) {
@@ -159,15 +159,67 @@ export function assemble(dir, repository, notes, publicKey = updater.pubkey) {
       files.push(dmg)
     }
   }
-  const manifest = { version, notes, pub_date: new Date().toISOString(), platforms }
   assert.deepEqual(readdirSync(dir).filter(n => !['latest.json', 'SHA256SUMS'].includes(n)).sort(), files.sort(),
     'Unexpected or missing release assets')
+  return { files, platforms }
+}
+
+function checksums(dir, files) {
+  return new Map([...files, 'latest.json'].sort().map(file =>
+    [file, createHash('sha256').update(readFileSync(join(dir, file))).digest('hex')]))
+}
+
+function formatHashes(hashes) {
+  return [...hashes].map(([file, hash]) => hash + '  ' + file).join('\n') + '\n'
+}
+
+export function assemble(dir, repository, notes, publicKey = updater.pubkey) {
+  const { files, platforms } = verifiedPackages(dir, repository, publicKey)
+  const manifest = { version, notes, pub_date: new Date().toISOString(), platforms }
   assert(Buffer.byteLength(JSON.stringify(manifest, null, 2)) < 128 * 1024)
   writeFileSync(join(dir, 'latest.json'), JSON.stringify(manifest, null, 2) + '\n')
-  files.push('latest.json')
-  const hashes = files.sort().map(file => createHash('sha256').update(readFileSync(join(dir, file))).digest('hex') + '  ' + file)
-  writeFileSync(join(dir, 'SHA256SUMS'), hashes.join('\n') + '\n')
+  writeFileSync(join(dir, 'SHA256SUMS'), formatHashes(checksums(dir, files)))
   return manifest
+}
+
+// Recheck local signatures, then compare anonymous downloads against those exact
+// bytes. Probe the app's latest URL first so a stale feed costs no binary downloads.
+export async function verifyPublished(dir, repository, publicKey = updater.pubkey, request = fetch) {
+  const { files, platforms } = verifiedPackages(dir, repository, publicKey)
+  const manifest = JSON.parse(text(join(dir, 'latest.json')))
+  assert.equal(manifest.version, version)
+  assert.deepEqual(manifest.platforms, platforms, 'Unexpected local platform, URL or signature')
+  const expected = checksums(dir, files)
+  const sums = formatHashes(expected)
+  assert.equal(readFileSync(join(dir, 'SHA256SUMS'), 'utf8'), sums, 'Local checksums do not match')
+  expected.set('SHA256SUMS', createHash('sha256').update(sums).digest('hex'))
+  const base = 'https://github.com/' + repository + '/releases/'
+  async function check(name) {
+    const url = base + (name === 'latest.json' ? 'latest/download/' : 'download/' + tag + '/') + name
+    const response = await request(url, { credentials: 'omit', signal: AbortSignal.timeout(180000) })
+    if (response.status !== 200) {
+      await response.body?.cancel()
+      throw Error('HTTP ' + response.status)
+    }
+    const size = statSync(join(dir, name)).size
+    const hash = createHash('sha256')
+    let bytes = 0
+    for await (const chunk of response.body) {
+      bytes += chunk.length
+      assert(bytes <= size, 'Oversized download')
+      hash.update(chunk)
+    }
+    assert(bytes === size && hash.digest('hex') === expected.get(name), 'Download differs from signed release')
+    return url
+  }
+  async function verifyGroup(names) {
+    const results = await Promise.allSettled(names.map(check))
+    const failures = results.flatMap((r, i) => r.status === 'rejected' ? [names[i] + ' · ' + r.reason.message] : [])
+    if (failures.length) throw Error('Check the published release before retrying verification.\n' + failures.join('\n'))
+    return results.map(r => r.value)
+  }
+  await verifyGroup(['latest.json'])
+  return verifyGroup([...files, 'SHA256SUMS'])
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -177,5 +229,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   else if (command === 'bump') bump(target)
   else if (['build', 'bundle', 'stage'].includes(command)) desktop(command, target)
   else if (command === 'manifest') assemble(root, repository, text('docs/release-notes.md'))
-  else throw Error('Expected validate, bump, build, stage, bundle or manifest')
+  else if (command === 'verify') {
+    const urls = await verifyPublished(root, repository)
+    console.log(tag + ' · 已匿名核对更新清单、安装包、更新包、签名和 SHA-256。')
+    for (const url of urls) if (/\.(exe|dmg)$/.test(url)) console.log(url)
+  } else throw Error('Expected validate, bump, build, stage, bundle, manifest or verify')
 }

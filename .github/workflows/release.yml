@@ -211,3 +211,5 @@ jobs:
           gh release create "$TAG" "artifacts/releases/$TAG/"* "${options[@]}" \
             --repo "$GITHUB_REPOSITORY" --title "Daybreak $TAG" \
             --notes-file docs/release-notes.md --latest
+      - name: Verify anonymous downloads after publishing
+        run: node scripts/release.mjs verify
