@@ -202,6 +202,12 @@ impl Batch {
 }
 
 fn move_to(db: &Connection, id: &str, at: &str) -> Result<()> {
+    // “安排明天” guards the original pair of consecutive days. Rescheduling
+    // either plan breaks that pair. Batch::restore also restores these edges.
+    db.execute(
+        "DELETE FROM continuations WHERE source=?1 OR destination=?1",
+        [id],
+    )?;
     db.execute("DELETE FROM completed_priority WHERE plan_id=?1", [id])?;
     db.execute(
         "UPDATE plans SET day=?1,priority=0,updated_at=unixepoch() WHERE id=?2",

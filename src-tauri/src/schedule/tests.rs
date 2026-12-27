@@ -50,6 +50,50 @@ fn weekly_entries_keep_their_identity_and_never_become_mondays() {
 }
 
 #[test]
+fn rescheduling_either_end_of_a_continuation_allows_a_new_tomorrow_and_undo_restores_the_link() {
+    let next = "2027-01-02";
+    let later = "2027-01-08";
+    for (moved, from, source, tomorrow) in [(2, next, DAY, next), (1, DAY, later, "2027-01-09")] {
+        let (_dir, db) = setup();
+        db.origin(DAY).unwrap();
+        edit(&db, 0, changes(json!([add(1, DAY)]))).unwrap();
+        let carry = |day: &str, target: &str, n| {
+            db.continue_plan(crate::plans::Change {
+                day: day.into(),
+                revision: db.read(day).unwrap().revision,
+                id: id(1),
+                value: crate::continuity::Continuation {
+                    next_revision: db.read(target).unwrap().revision,
+                    next_id: id(n),
+                    note: "接着做".into(),
+                },
+            })
+        };
+        carry(DAY, next, 2).unwrap();
+        let revision = db.schedule(2027, false).unwrap().revision;
+        // Distinct titles ensure the duplicate check really uses provenance.
+        let renamed = edit(
+            &db,
+            revision,
+            changes(json!([{
+                "kind":"save","id":id(2),"from":next,"at":next,"text":{"title":"次日复盘","note":""}
+            }])),
+        )
+        .unwrap();
+        let action = changes(json!([{"kind":"move","id":id(moved),"from":from,"at":later}]));
+        let moved_view = edit(&db, renamed.revision, action.clone()).unwrap();
+        let restored = edit(&db, moved_view.revision, json!({"kind":"undo"})).unwrap();
+        assert!(matches!(
+            carry(DAY, next, 3),
+            Err(PlanError::AlreadyScheduled)
+        ));
+        edit(&db, restored.revision, action).unwrap();
+        assert_eq!(carry(source, tomorrow, 3).unwrap().day, tomorrow);
+        assert_eq!(db.read(later).unwrap().plans[0].id, id(moved).to_string());
+    }
+}
+
+#[test]
 fn duplicate_ids_bad_buckets_and_mid_batch_failures_are_atomic() {
     let (_dir, db) = setup();
     for at in [
